@@ -31,8 +31,6 @@ jobs:
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "Auto-test : délai dépassé" }
           "SELFTEST exit=$($p.ExitCode)"
           Get-Content selftest.txt | ForEach-Object { "SELFTEST | $_" }
-          $pm = "$env:LOCALAPPDATA\Pulsar\tools\PresentMon-2.6.1.exe"
-          "SELFTEST embarqué : " + (Select-String -Path publish\Pulsar.exe -Pattern "Pulsar.PresentMon.exe" -SimpleMatch -Quiet)
           "SELFTEST taille exe : " + [math]::Round((Get-Item publish\Pulsar.exe).Length / 1MB, 1) + " Mo"
           if ($p.ExitCode -ne 0) { throw "Auto-test en échec" }
       - name: Test de démarrage (lance l'application, capture chaque page)

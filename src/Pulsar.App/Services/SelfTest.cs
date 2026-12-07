@@ -22,6 +22,10 @@ public static class SelfTest
             var st = Workloads.StorageSequential(Path.Combine(Path.GetTempPath(), "PulsarSelfTest"), 16);
             Line($"Stockage : écriture {st.WriteMBps:0} Mo/s, lecture {st.ReadMBps:0} Mo/s (cache contourné : {st.BypassedSystemCache})");
 
+            var tool = PresentMonTool.TryPrepare(out var pmPath, out var pmError);
+            Line("PresentMon : " + (tool ? $"extrait et vérifié (SHA-256) → {pmPath}" : "indisponible : " + pmError));
+            ok &= tool;
+
             var db = Path.Combine(Path.GetTempPath(), "pulsar-selftest-" + Guid.NewGuid().ToString("N") + ".db");
             try
             {

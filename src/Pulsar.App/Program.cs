@@ -14,6 +14,15 @@ public static class Program
         AppDomain.CurrentDomain.UnhandledException += (_, e) => App.Log("Exception fatale : " + e.ExceptionObject);
         try
         {
+            // Modes sans interface (assistants élevés et auto-test) : traités avant de créer l'application WPF,
+            // le code de sortie est alors exactement celui de l'action.
+            if (args.Length == 1 && args[0] == Services.RestorePointService.HelperArgument)
+                return Services.RestorePointService.CreateInProcess();
+            if (args.Length == 5 && args[0] == Services.FpsCaptureService.HelperArgument)
+                return Services.FpsCaptureService.RunHelper(args.Skip(1).ToArray());
+            if (args.Length == 2 && args[0] == "--selftest")
+                return Services.SelfTest.Run(args[1]);
+
             var app = new App();
             app.InitializeComponent();
             return app.Run();

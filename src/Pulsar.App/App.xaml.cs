@@ -20,29 +20,6 @@ public partial class App : Application
     {
         Args = e.Args;
 
-        // Mode « assistant » élevé : exécute uniquement la création d'un point de restauration, sans interface.
-        if (e.Args.Length == 1 && e.Args[0] == RestorePointService.HelperArgument)
-        {
-            var code = RestorePointService.CreateInProcess();
-            Environment.ExitCode = code;
-            Shutdown(code);
-            return;
-        }
-        // Mode « assistant » élevé de la mesure FPS : lance uniquement PresentMon (vérifié) puis se ferme.
-        if (e.Args.Length == 5 && e.Args[0] == FpsCaptureService.HelperArgument)
-        {
-            var code = FpsCaptureService.RunHelper(e.Args.Skip(1).ToArray());
-            Environment.ExitCode = code;
-            Shutdown(code);
-            return;
-        }
-        if (e.Args.Length == 2 && e.Args[0] == "--selftest")
-        {
-            var code = SelfTest.Run(e.Args[1]);
-            Environment.ExitCode = code;
-            Shutdown(code);
-            return;
-        }
         Settings.Load();
         Context = new PulsarContext(Settings, Dispatcher);
         Context.Monitoring.Start();
