@@ -33,15 +33,6 @@
                     <StackPanel Orientation="Horizontal">
                         <Ellipse Width="10" Height="10" Fill="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,2,10,0">
                             <Ellipse.Effect><DropShadowEffect Color="#00E5FF" BlurRadius="14" ShadowDepth="0" Opacity="0.9" /></Ellipse.Effect>
-                            <Ellipse.Triggers>
-                                <EventTrigger RoutedEvent="Loaded">
-                                    <BeginStoryboard>
-                                        <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.35" Duration="0:0:1.1" />
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </EventTrigger>
-                            </Ellipse.Triggers>
                         </Ellipse>
                         <TextBlock Text="PULSAR" FontSize="26" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
                     </StackPanel>
