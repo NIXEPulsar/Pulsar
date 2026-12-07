@@ -1,10 +1,15 @@
+using Pulsar.App.Services;
+
 namespace Pulsar.App.ViewModels;
 
 public enum ImplementationState { Implemented, NotImplemented }
 
-/// <summary>Une page de la barre latérale. L'état d'implémentation est affiché honnêtement à l'utilisateur.</summary>
+/// <summary>Une page de la barre latérale. Une page non réalisée le dit : elle ne simule rien.</summary>
 public class PageViewModel : ViewModelBase
 {
+    private bool _isSelected;
+    private bool _isActive;
+
     public PageViewModel(string title, string icon, string description,
         ImplementationState state = ImplementationState.NotImplemented)
     {
@@ -21,27 +26,31 @@ public class PageViewModel : ViewModelBase
     public ImplementationState State { get; }
     public bool IsNotImplemented => State == ImplementationState.NotImplemented;
 
-    private bool _isSelected;
     /// <summary>Page actuellement affichée (reflétée dans la barre latérale).</summary>
-    public bool IsSelected
+    public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
+
+    /// <summary>Vrai uniquement quand la page est visible : les pages cachées ne consomment pas de CPU.</summary>
+    public bool IsActive
     {
-        get => _isSelected;
-        set => Set(ref _isSelected, value);
+        get => _isActive;
+        set { if (Set(ref _isActive, value)) OnActiveChanged(); }
     }
+
+    protected virtual void OnActiveChanged() { }
 }
 
 public static class PageCatalog
 {
     // Ordre = ordre de la barre latérale (cahier des charges §12).
-    public static IReadOnlyList<PageViewModel> CreateAll() => new PageViewModel[]
+    public static IReadOnlyList<PageViewModel> CreateAll(PulsarContext ctx) => new PageViewModel[]
     {
-        new("Dashboard",         "", "État général du PC, utilisation CPU/GPU/RAM, températures, stockage et analyse."),
-        new("Hardware Monitor",  "", "Une carte par composant : températures, fréquences, utilisation, consommation, historique."),
-        new("Pulsar Boost",      "", "Analyse, recommandations expliquées, validation explicite, sauvegarde, application, vérification, rapport."),
-        new("Gaming Center",     "", "Jeux détectés, FPS, frametime, 1% low et profils par jeu."),
-        new("Performance Test",  "", "Benchmarks CPU, GPU, RAM, stockage, avec comparaison avant/après."),
-        new("Advanced Tools",    "", "Processus, démarrage Windows, pilotes, alimentation, réseau, disques."),
-        new("Security & Recovery","", "Historique, sauvegardes, restauration individuelle ou par ensemble, journal."),
-        new("Settings",          "", "Langue, démarrage, overlay, raccourcis, actualisation, notifications, thème, historique."),
+        new DashboardViewModel(ctx, "Dashboard", "", "État général du PC, utilisation, températures, stockage et analyse."),
+        new HardwareMonitorViewModel(ctx, "Hardware Monitor", "", "Une carte par composant : températures, fréquences, utilisation, consommation, historique."),
+        new PageViewModel("Pulsar Boost", "", "Analyse, recommandations expliquées, validation explicite, sauvegarde, application, vérification, rapport."),
+        new PageViewModel("Gaming Center", "", "Jeux détectés, FPS, frametime, 1% low et profils par jeu."),
+        new PageViewModel("Performance Test", "", "Benchmarks CPU, GPU, RAM, stockage, avec comparaison avant/après."),
+        new PageViewModel("Advanced Tools", "", "Processus, démarrage Windows, pilotes, alimentation, réseau, disques."),
+        new PageViewModel("Security & Recovery", "", "Historique, sauvegardes, restauration individuelle ou par ensemble, journal."),
+        new SettingsViewModel(ctx, "Settings", "", "Langue, démarrage, overlay, raccourcis, actualisation, notifications, thème, historique."),
     };
 }

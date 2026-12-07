@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using Pulsar.App.Services;
 using Pulsar.Core.Settings;
 
 namespace Pulsar.App;
@@ -8,13 +9,16 @@ public partial class App : Application
 {
     public static SettingsService Settings { get; } = new(SettingsService.DefaultPath());
 
+    public static PulsarContext Context { get; private set; } = null!;
+
     public static string LogPath { get; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Pulsar", "pulsar.log");
 
     protected override void OnStartup(StartupEventArgs e)
     {
-        base.OnStartup(e);
         Settings.Load();
+        Context = new PulsarContext(Settings, Dispatcher);
+        Context.Monitoring.Start();
 
         // Aucune exception ne doit fermer l'application sans trace.
         DispatcherUnhandledException += (_, args) =>
@@ -25,6 +29,14 @@ public partial class App : Application
             args.Handled = true;
         };
         AppDomain.CurrentDomain.UnhandledException += (_, args) => Log("Exception fatale : " + args.ExceptionObject);
+
+        base.OnStartup(e); // crée MainWindow (StartupUri) : le contexte existe déjà
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        Context?.Dispose(); // arrêt propre de la boucle de mesure et du pilote de capteurs
+        base.OnExit(e);
     }
 
     public static void Log(string message)

@@ -14,7 +14,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        DataContext = new MainViewModel();
+        App.Context.IsWindowMinimized = () => WindowState == WindowState.Minimized;
+        DataContext = new MainViewModel(App.Context);
         RestoreWindowPlacement();
 
         KeyDown += (_, e) =>

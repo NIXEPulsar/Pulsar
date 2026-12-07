@@ -11,6 +11,8 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d">
 
+    <Window.Resources><BooleanToVisibilityConverter x:Key="BoolToVis" /></Window.Resources>
+
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="248" />
@@ -50,26 +52,18 @@
             </DockPanel>
         </Border>
 
-        <!-- Contenu de la page courante : s'adapte à la largeur disponible. -->
-        <ContentControl Grid.Column="1" Content="{Binding CurrentPage}" Margin="32,28">
-            <ContentControl.ContentTemplate>
-                <DataTemplate DataType="{x:Type vm:PageViewModel}">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Top" Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
-                        <TextBlock DockPanel.Dock="Top" Text="{Binding Description}" Style="{StaticResource Muted}"
-                                   FontSize="14" TextWrapping="Wrap" Margin="0,6,0,24" />
-                        <!-- Honnêteté : une page non réalisée le dit, elle ne simule rien. -->
-                        <Border Style="{StaticResource Card}" VerticalAlignment="Top">
-                            <StackPanel>
-                                <TextBlock Text="Module non implémenté" FontSize="16" FontWeight="SemiBold"
-                                           Foreground="{StaticResource AccentBrush}" />
-                                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"
-                                           Text="Cette page sera reliée à sa fonctionnalité réelle dans une prochaine étape. Aucune donnée n'est simulée." />
-                            </StackPanel>
-                        </Border>
-                    </DockPanel>
-                </DataTemplate>
-            </ContentControl.ContentTemplate>
-        </ContentControl>
+        <!-- Contenu de la page courante : le modèle de vue choisit sa vue (Views/PageViews.xaml). -->
+        <Grid Grid.Column="1" Margin="32,28">
+            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+            <Border Style="{StaticResource Card}" Margin="0,0,0,16" Background="#2A2113"
+                    Visibility="{Binding HasNotification, Converter={StaticResource BoolToVis}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Fermer" Style="{StaticResource GhostButton}"
+                            Command="{Binding DismissNotificationCommand}" />
+                    <TextBlock Text="{Binding Notification}" Foreground="#FFB454" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </DockPanel>
+            </Border>
+            <ContentControl Grid.Row="1" Content="{Binding CurrentPage}" />
+        </Grid>
     </Grid>
 </Window>
