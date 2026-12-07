@@ -40,6 +40,13 @@ public partial class MainWindow : Window
             Loaded += (_, _) => BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(320)));
         }
         RestoreWindowPlacement();
+        SourceInitialized += (_, _) =>
+        {
+            // Couleurs au format COLORREF (0x00BBGGRR) : fond du thème et texte clair.
+            var bg = ((System.Windows.Media.SolidColorBrush)FindResource("BackgroundBrush")).Color;
+            Services.NativeMethods.ApplyDarkTitleBar(new System.Windows.Interop.WindowInteropHelper(this).Handle,
+                bg.R | (bg.G << 8) | (bg.B << 16), 0xF0 | (0xF0 << 8) | (0xF0 << 16));
+        };
 
         KeyDown += (_, e) =>
         {

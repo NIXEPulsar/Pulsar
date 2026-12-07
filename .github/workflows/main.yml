@@ -100,6 +100,25 @@ jobs:
             $lines | Select-Object -Skip 1 -First 3 | ForEach-Object { "FPSCHAIN row=" + $_ }
           } else { "FPSCHAIN csv absent" }
           if (Test-Path "$csv.log") { Get-Content "$csv.log" | ForEach-Object { "FPSCHAIN log | $_" } } else { "FPSCHAIN pas de journal assistant" }
+      - name: Diagnostic PresentMon (options et capture tous programmes)
+        shell: pwsh
+        continue-on-error: true
+        timeout-minutes: 4
+        run: |
+          $pm = "$env:LOCALAPPDATA\Pulsar\tools\PresentMon-2.6.1.exe"
+          if (-not (Test-Path $pm)) { "PMDIAG outil absent"; exit 0 }
+          & $pm --help 2>&1 | ForEach-Object { "PMDIAG help | $_" }
+          $o = "$PWD\pm_stdout.txt"; $e = "$PWD\pm_stderr.txt"
+          $p1 = Start-Process -FilePath $pm -ArgumentList "--output_stdout","--timed","8","--terminate_after_timed","--stop_existing_session","--session_name","PulsarDiag1" -RedirectStandardOutput $o -RedirectStandardError $e -PassThru -WindowStyle Hidden
+          if (-not $p1.WaitForExit(60000)) { $p1.Kill(); "PMDIAG stdout-run TIMEOUT" }
+          "PMDIAG stdout exit=$($p1.ExitCode) lines=$((Get-Content $o -ErrorAction SilentlyContinue | Measure-Object).Count)"
+          Get-Content $o -TotalCount 4 -ErrorAction SilentlyContinue | ForEach-Object { "PMDIAG stdout | $_" }
+          Get-Content $e -TotalCount 6 -ErrorAction SilentlyContinue | ForEach-Object { "PMDIAG stderr | $_" }
+          $f = "$PWD\pm_file.csv"
+          $p2 = Start-Process -FilePath $pm -ArgumentList "--output_file",$f,"--timed","8","--terminate_after_timed","--stop_existing_session","--session_name","PulsarDiag2" -PassThru -WindowStyle Hidden
+          if (-not $p2.WaitForExit(60000)) { $p2.Kill(); "PMDIAG file-run TIMEOUT" }
+          "PMDIAG file exit=$($p2.ExitCode) exists=$(Test-Path $f)"
+          if (Test-Path $f) { Get-Content $f -TotalCount 3 | ForEach-Object { "PMDIAG file | $_" } }
       - uses: actions/upload-artifact@v4
         if: always()
         with:

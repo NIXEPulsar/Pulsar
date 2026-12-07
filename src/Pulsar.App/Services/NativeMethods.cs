@@ -5,6 +5,24 @@ namespace Pulsar.App.Services;
 /// <summary>Appels Windows en lecture seule (mémoire, CPU, écrans).</summary>
 internal static class NativeMethods
 {
+    [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+
+    /// <summary>
+    /// Barre de titre sombre assortie au thème (Windows 10 2004+ / Windows 11). Sans effet, sans erreur, sur les versions
+    /// qui ne gèrent pas ces attributs : la barre reste alors celle du système.
+    /// </summary>
+    internal static void ApplyDarkTitleBar(IntPtr hwnd, int captionBgr, int textBgr)
+    {
+        try
+        {
+            var on = 1;
+            if (DwmSetWindowAttribute(hwnd, 20, ref on, sizeof(int)) != 0) DwmSetWindowAttribute(hwnd, 19, ref on, sizeof(int));
+            DwmSetWindowAttribute(hwnd, 35, ref captionBgr, sizeof(int)); // couleur de la barre (Windows 11)
+            DwmSetWindowAttribute(hwnd, 36, ref textBgr, sizeof(int));    // couleur du titre (Windows 11)
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { }
+    }
+
     [StructLayout(LayoutKind.Sequential)]
     internal struct MEMORYSTATUSEX
     {
