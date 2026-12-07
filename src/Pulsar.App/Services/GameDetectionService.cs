@@ -108,8 +108,19 @@ public static class GameDetectionService
     }
 
     /// <summary>Jeux en cours : profils connus (par nom de processus) et jeux dont l'exécutable est dans le dossier d'installation.</summary>
+    private static readonly HashSet<string> SystemProcesses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "explorer.exe", "dwm.exe", "csrss.exe", "winlogon.exe", "svchost.exe", "searchhost.exe", "startmenuexperiencehost.exe",
+        "shellexperiencehost.exe", "textinputhost.exe", "applicationframehost.exe", "systemsettings.exe", "taskmgr.exe",
+        "msedgewebview2.exe", "runtimebroker.exe", "widgets.exe", "lockapp.exe",
+    };
+
+    /// <summary>Processus Windows qui n'ont aucun intérêt à être mesurés (ils ne sont pas proposés dans la liste manuelle).</summary>
+    public static bool IsProtectedSystemProcess(string exe) => SystemProcesses.Contains(exe);
+
     public static IReadOnlyList<RunningGame> FindRunning(IReadOnlyList<DetectedGame> games)
     {
+        var found = new List<(RunningGame Game, long Memory)>();
         var result = new List<RunningGame>();
         var dirs = games.Where(g => g.Installed && !string.IsNullOrEmpty(g.InstallDirectory)).ToList();
         Process[] processes;
@@ -124,7 +135,7 @@ public static class GameDetectionService
                 if (KnownGames.ByProcess(name) is { } known)
                 {
                     var g = games.FirstOrDefault(x => x.Id == known.Id);
-                    if (g is not null) result.Add(new RunningGame(g, name + ".exe", p.Id));
+                    if (g is not null) found.Add((new RunningGame(g, name + ".exe", p.Id), Mem(p)));
                     continue;
                 }
                 string? path = null;
@@ -132,14 +143,24 @@ public static class GameDetectionService
                 catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or NotSupportedException) { }
                 if (path is null) continue;
                 var game = dirs.FirstOrDefault(g => path.StartsWith(g.InstallDirectory!.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase));
-                if (game is not null && !IsLauncherHelper(name)) result.Add(new RunningGame(game, name + ".exe", p.Id));
+                if (game is not null && !IsLauncherHelper(name)) found.Add((new RunningGame(game, name + ".exe", p.Id), Mem(p)));
             }
             finally { p.Dispose(); }
         }
+        // Le plus gros processus d'un jeu en premier : c'est presque toujours le jeu lui-même, pas un assistant ou un lanceur.
+        result.AddRange(found.OrderByDescending(f => f.Memory).Select(f => f.Game));
         return result.GroupBy(r => r.ProcessId).Select(g => g.First()).ToList();
     }
 
+    private static long Mem(Process p)
+    {
+        try { return p.WorkingSet64; }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { return 0; }
+    }
+
     private static bool IsLauncherHelper(string processName) =>
+        processName.Equals("FiveM", StringComparison.OrdinalIgnoreCase) ||
+        processName.Equals("EpicGamesLauncher", StringComparison.OrdinalIgnoreCase) ||
         processName.Contains("crashreport", StringComparison.OrdinalIgnoreCase) ||
         processName.Contains("unins", StringComparison.OrdinalIgnoreCase) ||
         processName.Contains("redist", StringComparison.OrdinalIgnoreCase) ||

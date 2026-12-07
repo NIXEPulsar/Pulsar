@@ -263,6 +263,17 @@
                 </StackPanel></Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                    <c:LTextBlock Text="Mesurer un autre programme" FontWeight="SemiBold" />
+                    <c:LTextBlock Text="Pour un jeu non reconnu, un émulateur ou n'importe quelle application ouverte : lancez-la, actualisez la liste, choisissez-la." Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8" />
+                    <WrapPanel Margin="0,0,0,8">
+                        <Button Style="{StaticResource GhostButton}" Content="Actualiser la liste" Command="{Binding RefreshOtherCommand}" Margin="0,0,10,8" />
+                        <Button Style="{StaticResource PrimaryButton}" Content="Mesurer ce programme" Command="{Binding MeasureOtherCommand}" Margin="0,0,10,8" />
+                    </WrapPanel>
+                    <ContentControl Content="{Binding OtherChoice}" />
+                    <c:LTextBlock Text="{Binding OtherNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0" />
+                </StackPanel></Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
                     <c:LTextBlock Text="Mesures en direct" FontWeight="SemiBold" />
                     <c:LTextBlock Text="{Binding FpsStatus}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,10" />
                     <UniformGrid Columns="2">

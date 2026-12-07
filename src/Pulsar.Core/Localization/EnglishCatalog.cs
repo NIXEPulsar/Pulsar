@@ -5,6 +5,15 @@ public static class EnglishCatalog
 {
     public static readonly (string Fr, string En)[] Entries =
     {
+        ("Mesurer un autre programme", "Measure another program"),
+        ("Pour un jeu non reconnu, un émulateur ou n'importe quelle application ouverte : lancez-la, actualisez la liste, choisissez-la.", "For an unrecognized game, an emulator or any open application: start it, refresh the list, pick it."),
+        ("Actualiser la liste", "Refresh the list"),
+        ("Mesurer ce programme", "Measure this program"),
+        ("Aucun programme listé : cliquez sur « Actualiser la liste » avec votre jeu ouvert.", "No program listed: click “Refresh the list” with your game open."),
+        ("Aucun programme avec fenêtre trouvé.", "No program with a window found."),
+        ("Choisissez le programme à mesurer puis cliquez sur « Mesurer ce programme ».", "Pick the program to measure then click “Measure this program”."),
+        ("L'assistant de mesure s'est arrêté : {0}", "The measurement helper stopped: {0}"),
+        ("Aucune image reçue de {0} : le jeu est peut-être en plein écran exclusif, fermé, ou ne présente pas d'images. Détail : {1}", "No frames received from {0}: the game may be in exclusive fullscreen, closed, or not presenting frames. Details: {1}"),
         ("Temp. CPU", "CPU temp."),
         ("Temp. GPU", "GPU temp."),
         ("0,25 s", "0.25 s"),

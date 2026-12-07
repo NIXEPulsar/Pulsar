@@ -17,7 +17,7 @@ public static class KnownGames
             "Jeu protégé par l'anti-triche Riot Vanguard. PULSAR ne s'injecte jamais dans le jeu : la mesure passe par les événements Windows (ETW)."),
         new("fortnite", "Fortnite", new[] { "FortniteClient-Win64-Shipping" }, Array.Empty<string>(),
             "Jeu protégé par Easy Anti-Cheat. Aucune injection : la mesure passe par les événements Windows (ETW)."),
-        new("gta5", "GTA V / GTA RP", new[] { "GTA5", "GTA5_Enhanced", "FiveM" }, new[] { "FiveM_" },
+        new("gta5", "GTA V / GTA RP", new[] { "GTA5", "GTA5_Enhanced" }, new[] { "FiveM_" },
             "Couvre GTA V et GTA RP (FiveM). Le processus mesuré est celui du jeu en cours (GTA5 ou FiveM_*_GTAProcess)."),
     };
 

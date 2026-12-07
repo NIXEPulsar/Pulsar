@@ -63,7 +63,7 @@ public sealed class FpsCaptureService : IDisposable
 
         var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pulsar", "fps");
         Directory.CreateDirectory(dir);
-        foreach (var old in Directory.EnumerateFiles(dir, "capture-*.csv"))
+        foreach (var old in Directory.EnumerateFiles(dir, "capture-*"))
         {
             try { File.Delete(old); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
@@ -134,16 +134,16 @@ public sealed class FpsCaptureService : IDisposable
                     if (_session.Count < MaxSessionFrames) _session.Add(ft);
                 }
                 if (!_gotFrames && DateTime.UtcNow - _startedUtc > TimeSpan.FromSeconds(15))
-                    status = $"Aucune image reçue de {TargetProcess} : le jeu est peut-être en plein écran exclusif, fermé, ou ne présente pas d'images.";
+                    status = $"Aucune image reçue de {TargetProcess} : le jeu est peut-être en plein écran exclusif, fermé, ou ne présente pas d'images. Détail : {DiagnosticTail()}";
                 else if (_gotFrames) status = $"Mesure en cours sur {TargetProcess}.";
                 reading = new FpsReading(_window.Stats(), _gotFrames ? FrameStats.Compute(_session) : null, _last);
-                if (_helper is { HasExited: true }) { status = "L'assistant de mesure s'est arrêté (jeu fermé ou mesure interrompue)."; }
+                if (_helper is { HasExited: true }) { status = "L'assistant de mesure s'est arrêté : " + DiagnosticTail(); }
             }
             _ = _dispatcher.BeginInvoke(new Action(() =>
             {
                 if (status is not null) SetStatus(status);
                 Updated?.Invoke(reading);
-                if (_helper is { HasExited: true } && IsRunning) Stop();
+                if (_helper is { HasExited: true } && IsRunning) Stop(keepStatus: true);
             }));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
@@ -155,7 +155,7 @@ public sealed class FpsCaptureService : IDisposable
     /// <summary>Statistiques de toute la session de mesure (utile pour un rapport de fin de partie).</summary>
     public FrameStatistics? SessionStats() { lock (_gate) return FrameStats.Compute(_session); }
 
-    public void Stop()
+    public void Stop(bool keepStatus = false)
     {
         lock (_gate)
         {
@@ -164,7 +164,7 @@ public sealed class FpsCaptureService : IDisposable
         }
         try { _stop?.Set(); } catch (ObjectDisposedException) { }
         CleanUp();
-        SetStatus("Mesure FPS arrêtée.");
+        if (!keepStatus) SetStatus("Mesure FPS arrêtée.");
     }
 
     private void CleanUp()
@@ -187,20 +187,37 @@ public sealed class FpsCaptureService : IDisposable
     {
         if (args.Count != 4 || !IsValidProcessName(args[0]) || !int.TryParse(args[3], out var parentPid)) return 3;
         var csv = args[1];
+        void Note(string m) { try { File.AppendAllText(csv + ".log", m + Environment.NewLine); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { } }
         var expectedDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pulsar", "fps");
-        if (!string.Equals(Path.GetDirectoryName(Path.GetFullPath(csv)), expectedDir, StringComparison.OrdinalIgnoreCase)) return 3;
+        if (!string.Equals(Path.GetDirectoryName(Path.GetFullPath(csv)), expectedDir, StringComparison.OrdinalIgnoreCase))
+        {
+            App.Log("Assistant FPS : dossier de capture inattendu (" + csv + ")");
+            return 3;
+        }
         if (!args[2].StartsWith(@"Local\PulsarFpsStop-", StringComparison.Ordinal)) return 3;
-        if (!PresentMonTool.TryPrepare(out var pm, out var err)) { App.Log("Assistant FPS : " + err); return 3; }
+        if (!PresentMonTool.TryPrepare(out var pm, out var err)) { App.Log("Assistant FPS : " + err); Note(err); return 3; }
 
         try
         {
             using var stop = EventWaitHandle.OpenExisting(args[2]);
-            var psi = new ProcessStartInfo(pm) { UseShellExecute = false, CreateNoWindow = true };
+            var psi = new ProcessStartInfo(pm)
+            {
+                UseShellExecute = false, CreateNoWindow = true,
+                RedirectStandardOutput = true, RedirectStandardError = true,
+                WorkingDirectory = Path.GetDirectoryName(csv)!,
+            };
             foreach (var a in new[] { "--process_name", args[0], "--output_file", csv, "--stop_existing_session",
-                                      "--session_name", "PulsarFps" + Environment.ProcessId, "--terminate_on_proc_exit", "--no_console_stats" })
+                                      "--session_name", "PulsarFps" + Environment.ProcessId, "--no_console_stats" })
                 psi.ArgumentList.Add(a);
+            var diag = csv + ".log";
+            using var log = new StreamWriter(diag, false) { AutoFlush = true };
+            log.WriteLine("PresentMon " + string.Join(' ', psi.ArgumentList));
             using var child = Process.Start(psi);
-            if (child is null) return 3;
+            if (child is null) { log.WriteLine("Lancement impossible."); return 3; }
+            child.OutputDataReceived += (_, e) => { if (e.Data is not null) lock (log) log.WriteLine(e.Data); };
+            child.ErrorDataReceived += (_, e) => { if (e.Data is not null) lock (log) log.WriteLine("ERR " + e.Data); };
+            child.BeginOutputReadLine();
+            child.BeginErrorReadLine();
 
             Process? parent = null;
             try { parent = Process.GetProcessById(parentPid); } catch (ArgumentException) { }
@@ -213,12 +230,28 @@ public sealed class FpsCaptureService : IDisposable
             {
                 try { child.Kill(); child.WaitForExit(3000); } catch (Exception ex) when (ex is InvalidOperationException or Win32Exception) { }
             }
+            else lock (log) log.WriteLine("PresentMon s'est arrêté de lui-même, code " + child.ExitCode);
             return 0;
         }
         catch (Exception ex) when (ex is IOException or WaitHandleCannotBeOpenedException or Win32Exception or InvalidOperationException)
         {
             App.Log("Assistant FPS : " + ex.Message);
+            Note("Assistant : " + ex.Message);
             return 3;
         }
+    }
+
+    /// <summary>Dernières lignes du journal de l'assistant (arguments, messages de PresentMon), pour expliquer un échec.</summary>
+    private string DiagnosticTail()
+    {
+        try
+        {
+            if (_csv is null || !File.Exists(_csv + ".log")) return "aucun journal de l'assistant (il ne s'est probablement pas lancé).";
+            using var fs = new FileStream(_csv + ".log", FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var sr = new StreamReader(fs);
+            var lines = sr.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            return string.Join(" | ", lines.TakeLast(4));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return "journal illisible."; }
     }
 }

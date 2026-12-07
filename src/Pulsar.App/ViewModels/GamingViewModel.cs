@@ -52,6 +52,8 @@ public sealed class GamingViewModel : PageViewModel
         _fpsStatus = ctx.Fps.Status;
         _gameOverlayChoice = new ChoiceGroup(Array.Empty<(string, object)>(), null);
 
+        RefreshOtherCommand = new RelayCommand(_ => _ = RefreshOtherAsync());
+        MeasureOtherCommand = new RelayCommand(_ => _ = MeasureOtherAsync(), _ => _otherChoice.SelectedValue is string && !_busy);
         ScanCommand = new RelayCommand(_ => _ = ScanAsync(), _ => !_scanning);
         MeasureCommand = new RelayCommand(_ => _ = MeasureAsync(), _ => SelectedGame?.IsRunning == true && !_busy);
         StopCommand = new RelayCommand(_ => StopMeasure(), _ => _ctx.Fps.IsRunning);
@@ -118,6 +120,59 @@ public sealed class GamingViewModel : PageViewModel
         ? $"Outil de mesure : PresentMon {PresentMonTool.Version} (Intel, licence MIT), vérifié par empreinte SHA-256."
         : "Outil de mesure FPS (PresentMon) absent de cette compilation : les FPS sont « Non disponibles ».";
     public string OverlayLimitNote => "Limite : l'overlay est une fenêtre indépendante ; elle n'apparaît pas par-dessus un jeu en plein écran exclusif. Utilisez le mode fenêtré sans bordure.";
+
+    // ---- Mesure d'un programme quelconque (jeu non reconnu, émulateur, lanceur...) ----
+    private string? _otherTarget;
+    private ChoiceGroup _otherChoice = new(Array.Empty<(string, object)>(), null);
+    private string _otherNote = "Aucun programme listé : cliquez sur « Actualiser la liste » avec votre jeu ouvert.";
+    public ICommand RefreshOtherCommand { get; }
+    public ICommand MeasureOtherCommand { get; }
+    public ChoiceGroup OtherChoice { get => _otherChoice; private set => Set(ref _otherChoice, value); }
+    public string OtherNote { get => _otherNote; private set => Set(ref _otherNote, value); }
+
+    private async Task RefreshOtherAsync()
+    {
+        var names = await Task.Run(() =>
+        {
+            var list = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var p in System.Diagnostics.Process.GetProcesses())
+            {
+                try
+                {
+                    if (p.MainWindowHandle == IntPtr.Zero || string.IsNullOrWhiteSpace(p.MainWindowTitle)) continue;
+                    var exe = p.ProcessName + ".exe";
+                    if (p.Id == Environment.ProcessId || !FpsCaptureService.IsValidProcessName(exe)) continue;
+                    if (GameDetectionService.IsProtectedSystemProcess(exe)) continue;
+                    list.Add(exe);
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+                finally { p.Dispose(); }
+            }
+            return list.ToList();
+        });
+        OtherChoice = new ChoiceGroup(names.Select(n => (n, (object)n)), null);
+        OtherChoice.Changed += _ => CommandManager.InvalidateRequerySuggested();
+        OtherNote = names.Count == 0 ? "Aucun programme avec fenêtre trouvé." : "Choisissez le programme à mesurer puis cliquez sur « Mesurer ce programme ».";
+    }
+
+    private async Task MeasureOtherAsync()
+    {
+        if (_otherChoice.SelectedValue is not string exe) return;
+        _busy = true;
+        try
+        {
+            if (await _ctx.Fps.StartAsync(exe))
+            {
+                _otherTarget = exe;
+                _ctx.Overlay.GameName = exe;
+                SessionText = "Mesure démarrée : les statistiques de session s'affichent dès les premières images.";
+                Message = $"Mesure FPS de {exe} lancée. Affichez l'overlay avec le bouton ou le raccourci {_ctx.Settings.Current.OverlayHotkey}.";
+                _runningTimer.Start();
+            }
+            else Message = _ctx.Fps.Status;
+        }
+        finally { _busy = false; CommandManager.InvalidateRequerySuggested(); }
+    }
 
     public ChoiceGroup GameOverlayChoice { get => _gameOverlayChoice; private set => Set(ref _gameOverlayChoice, value); }
 
@@ -318,7 +373,7 @@ public sealed class GamingViewModel : PageViewModel
             foreach (var g in Games) g.Running = running.FirstOrDefault(r => r.Game.Id == g.Game.Id);
             OnPropertyChanged(nameof(SelectedGame));
             CommandManager.InvalidateRequerySuggested();
-            if (_ctx.Fps.IsRunning && _ctx.Fps.TargetProcess is { } target &&
+            if (_ctx.Fps.IsRunning && _ctx.Fps.TargetProcess is { } target && !string.Equals(target, _otherTarget, StringComparison.OrdinalIgnoreCase) &&
                 !running.Any(r => r.ProcessName.Equals(target, StringComparison.OrdinalIgnoreCase)))
             {
                 Message = "Le jeu mesuré s'est fermé : mesure arrêtée.";
@@ -346,6 +401,7 @@ public sealed class GamingViewModel : PageViewModel
                 s.ActiveOverlayProfile = name;
                 RebuildProfileChoices();
             }
+            _otherTarget = null;
             if (await _ctx.Fps.StartAsync(run.ProcessName))
             {
                 _ctx.Overlay.GameName = run.Game.Name;

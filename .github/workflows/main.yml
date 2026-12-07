@@ -74,6 +74,29 @@ jobs:
             for ($i = 0; $i -lt $b64.Length; $i += 3000) { "IMG " + $b64.Substring($i, [Math]::Min(3000, $b64.Length - $i)) }
             "IMGEND"
           }
+      - name: Test de la chaîne FPS (PresentMon mesure PULSAR lui-même)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $dir = "$env:LOCALAPPDATA\Pulsar\fps"; New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $csv = "$dir\capture-ci.csv"; $evt = "Local\PulsarFpsStop-ci"
+          $ev = New-Object System.Threading.EventWaitHandle($false, [System.Threading.EventResetMode]::ManualReset, $evt)
+          New-Item -ItemType Directory -Force -Path diag_fps | Out-Null
+          $app = Start-Process -FilePath "publish\Pulsar.exe" -ArgumentList "--screenshots","$PWD\diag_fps" -PassThru
+          Start-Sleep -Seconds 2
+          $helper = Start-Process -FilePath "publish\Pulsar.exe" -ArgumentList "--fps-helper","Pulsar.exe",$csv,$evt,"$PID" -PassThru
+          [void]$app.WaitForExit(90000)
+          Start-Sleep -Seconds 2
+          [void]$ev.Set()
+          [void]$helper.WaitForExit(15000)
+          "FPSCHAIN helper_exit=$($helper.ExitCode)"
+          if (Test-Path $csv) {
+            $lines = Get-Content $csv
+            "FPSCHAIN csv_lines=$($lines.Count)"
+            if ($lines.Count -gt 0) { "FPSCHAIN header=" + $lines[0] }
+            $lines | Select-Object -Skip 1 -First 3 | ForEach-Object { "FPSCHAIN row=" + $_ }
+          } else { "FPSCHAIN csv absent" }
+          if (Test-Path "$csv.log") { Get-Content "$csv.log" | ForEach-Object { "FPSCHAIN log | $_" } } else { "FPSCHAIN pas de journal assistant" }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
