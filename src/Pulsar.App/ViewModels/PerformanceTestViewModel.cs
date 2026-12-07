@@ -33,7 +33,7 @@ public sealed class PerformanceTestViewModel : PageViewModel
     private static readonly TimeSpan CpuDuration = TimeSpan.FromSeconds(4);
 
     private readonly PulsarContext _ctx;
-    private readonly IBenchmarkStore? _store;
+    private IBenchmarkStore? _store;
     private CancellationTokenSource? _cts;
     private bool _busy;
     private string _status = "";
@@ -48,13 +48,6 @@ public sealed class PerformanceTestViewModel : PageViewModel
         : base(title, icon, description, ImplementationState.Implemented)
     {
         _ctx = ctx;
-        try { _store = new SqliteBenchmarkStore(SqliteBenchmarkStore.DefaultPath()); }
-        catch (Exception ex)
-        {
-            App.Log("Historique SQLite indisponible : " + ex);
-            _status = "Historique indisponible (" + ex.Message + ") : les résultats ne seront pas conservés.";
-        }
-
         RunAllCommand = new RelayCommand(_ => _ = RunAsync(true, true, true), _ => !_busy);
         RunCpuCommand = new RelayCommand(_ => _ = RunAsync(true, false, false), _ => !_busy);
         RunRamCommand = new RelayCommand(_ => _ = RunAsync(false, true, false), _ => !_busy);
@@ -67,7 +60,27 @@ public sealed class PerformanceTestViewModel : PageViewModel
         LabelBeforeCommand = new RelayCommand(_ => Label = "Avant optimisation");
         LabelAfterCommand = new RelayCommand(_ => Label = "Après optimisation");
 
-        PurgeAndReload();
+        _ = InitStoreAsync();
+    }
+
+    private async Task InitStoreAsync()
+    {
+        try
+        {
+            var days = _ctx.Settings.Current.HistoryRetentionDays;
+            _store = await Task.Run(() =>
+            {
+                var st = new SqliteBenchmarkStore(SqliteBenchmarkStore.DefaultPath());
+                st.Purge(TimeSpan.FromDays(days), DateTimeOffset.UtcNow);
+                return st;
+            });
+        }
+        catch (Exception ex)
+        {
+            App.Log("Historique SQLite indisponible : " + ex);
+            Status = "Historique indisponible (" + ex.Message + ") : les résultats ne seront pas conservés.";
+        }
+        Reload();
     }
 
     public ObservableCollection<BenchmarkResult> Current { get; } = new();

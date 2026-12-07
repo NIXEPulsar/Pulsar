@@ -12,19 +12,27 @@ namespace Pulsar.App.Services;
 /// </summary>
 public sealed class SystemSensorMonitor : ISensorMonitor
 {
-    private readonly Computer? _computer;
+    private Computer? _computer;
+    private bool _opened;
     private ulong _lastIdle, _lastTotal;
     private bool _hasPrevious;
 
     /// <summary>Explication à afficher quand la bibliothèque de capteurs n'est pas utilisable.</summary>
-    public string? Note { get; }
+    public string? Note { get; private set; }
 
-    public SystemSensorMonitor()
+    /// <summary>
+    /// L'ouverture de la bibliothèque (chargement du pilote de capteurs) peut prendre plusieurs secondes :
+    /// elle est faite à la première mesure, sur le thread de mesure, jamais sur le thread de l'interface.
+    /// </summary>
+    private void EnsureOpen()
     {
+        if (_opened) return;
+        _opened = true;
         try
         {
-            _computer = new Computer { IsCpuEnabled = true, IsGpuEnabled = true, IsStorageEnabled = true };
-            _computer.Open();
+            var computer = new Computer { IsCpuEnabled = true, IsGpuEnabled = true, IsStorageEnabled = true };
+            computer.Open();
+            _computer = computer;
         }
         catch (Exception ex)
         {
@@ -38,6 +46,7 @@ public sealed class SystemSensorMonitor : ISensorMonitor
 
     public SensorSnapshot Read()
     {
+        EnsureOpen();
         var now = DateTimeOffset.Now;
         var cpuLoad = ReadCpuLoad();
         var (ramUsed, ramAvailable) = ReadRam();

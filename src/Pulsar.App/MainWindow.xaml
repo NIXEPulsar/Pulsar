@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:Pulsar.App.ViewModels"
         Title="PULSAR — PC Performance Suite"
+        Icon="pack://application:,,,/Resources/pulsar.png"
         MinWidth="900" MinHeight="600"
         Background="{StaticResource BackgroundBrush}"
         WindowStartupLocation="CenterScreen"
@@ -20,11 +21,30 @@
         </Grid.ColumnDefinitions>
 
         <!-- Barre latérale -->
-        <Border Grid.Column="0" Background="{StaticResource SidebarBrush}">
+        <Border Grid.Column="0" BorderBrush="#161C23" BorderThickness="0,0,1,0">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#0D1218" Offset="0" />
+                    <GradientStop Color="#090C10" Offset="1" />
+                </LinearGradientBrush>
+            </Border.Background>
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top" Margin="24,28,24,24">
-                    <TextBlock Text="PULSAR" FontSize="26" FontWeight="Bold"
-                               Foreground="{StaticResource AccentBrush}" />
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="10" Height="10" Fill="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,2,10,0">
+                            <Ellipse.Effect><DropShadowEffect Color="#00E5FF" BlurRadius="14" ShadowDepth="0" Opacity="0.9" /></Ellipse.Effect>
+                            <Ellipse.Triggers>
+                                <EventTrigger RoutedEvent="Loaded">
+                                    <BeginStoryboard>
+                                        <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.35" Duration="0:0:1.1" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                            </Ellipse.Triggers>
+                        </Ellipse>
+                        <TextBlock Text="PULSAR" FontSize="26" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
+                    </StackPanel>
                     <TextBlock Text="PC PERFORMANCE SUITE" FontSize="10" Style="{StaticResource Muted}" Margin="0,2,0,0" />
                 </StackPanel>
 
@@ -63,7 +83,9 @@
                     <TextBlock Text="{Binding Notification}" Foreground="#FFB454" VerticalAlignment="Center" TextWrapping="Wrap" />
                 </DockPanel>
             </Border>
-            <ContentControl Grid.Row="1" Content="{Binding CurrentPage}" />
+            <ContentControl x:Name="PageHost" Grid.Row="1" Content="{Binding CurrentPage}" RenderTransformOrigin="0.5,0">
+                <ContentControl.RenderTransform><TranslateTransform x:Name="PageShift" Y="0" /></ContentControl.RenderTransform>
+            </ContentControl>
         </Grid>
     </Grid>
 </Window>

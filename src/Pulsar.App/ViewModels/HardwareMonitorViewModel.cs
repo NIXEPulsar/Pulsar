@@ -95,6 +95,7 @@ public sealed class HardwareMonitorViewModel : PageViewModel
 
     private void Refresh(SensorSnapshot s)
     {
+        SensorNote = _ctx.SensorNote ?? "";
         foreach (var card in Cards)
             foreach (var m in card.Metrics) m.Update(_ctx.Monitoring, s, _span);
 

@@ -13,7 +13,9 @@ public sealed class PulsarContext : IDisposable
     public SettingsService Settings { get; }
     public IHardwareDetector Detector { get; }
     public MonitoringService Monitoring { get; }
-    public string? SensorNote { get; }
+    private readonly SystemSensorMonitor _sensors;
+    /// <summary>Explication si les capteurs matériels n'ont pas pu s'ouvrir (connue après la première mesure).</summary>
+    public string? SensorNote => _sensors.Note;
     public IJournalStore Journal { get; }
     public OptimizationEngine Engine { get; }
     public FpsCaptureService Fps { get; }
@@ -35,9 +37,8 @@ public sealed class PulsarContext : IDisposable
     {
         Settings = settings;
         Detector = new WmiHardwareDetector();
-        var sensors = new SystemSensorMonitor();
-        SensorNote = sensors.Note;
-        Monitoring = new MonitoringService(sensors, dispatcher,
+        _sensors = new SystemSensorMonitor();
+        Monitoring = new MonitoringService(_sensors, dispatcher,
             () => settings.Current.RefreshIntervalMs, () => IsWindowMinimized());
 
         var dataDir = Path.GetDirectoryName(Path.GetFullPath(SettingsService.DefaultPath()))!;

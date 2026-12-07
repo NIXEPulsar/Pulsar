@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media.Animation;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Pulsar.App.ViewModels;
@@ -17,7 +18,16 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         App.Context.IsWindowMinimized = () => WindowState == WindowState.Minimized;
-        DataContext = new MainViewModel(App.Context);
+        var vm = new MainViewModel(App.Context);
+        DataContext = vm;
+        // Transition douce (fondu + glissement) à chaque changement de page : 180 ms, sans coût au repos.
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(MainViewModel.CurrentPage)) return;
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            PageHost.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease });
+            PageShift.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, new DoubleAnimation(10, 0, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease });
+        };
         RestoreWindowPlacement();
 
         KeyDown += (_, e) =>

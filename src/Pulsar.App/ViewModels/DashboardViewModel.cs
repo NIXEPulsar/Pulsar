@@ -92,6 +92,9 @@ public sealed class DashboardViewModel : PageViewModel
     /// <summary>FPS : alimenté par le Gaming Center (PresentMon). Aucune valeur n'est affichée hors session de jeu.</summary>
     public string FpsText => "Aucune session de jeu détectée";
 
+    /// <summary>Texte court du pourcentage de RAM pour la jauge (le détail Go figure dans la carte Mémoire).</summary>
+    public string RamPercentText => double.IsFinite(Ram.Number) ? $"{Ram.Number:0} %" : SensorValue.UnavailableText;
+
     public ICommand AnalyzeCommand { get; }
     public ICommand RefreshCommand { get; }
 
@@ -99,6 +102,7 @@ public sealed class DashboardViewModel : PageViewModel
     {
         if (!IsActive) return;
         foreach (var m in Metrics) m.Update(_ctx.Monitoring, s, TimeSpan.FromMinutes(1));
+        OnPropertyChanged(nameof(RamPercentText));
     }
 
     protected override void OnActiveChanged()

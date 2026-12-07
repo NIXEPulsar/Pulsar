@@ -56,7 +56,7 @@
                             <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{StaticResource CardBrush}" />
+                            <Setter TargetName="Root" Property="Background" Value="#10262C" />
                             <Setter TargetName="Bar" Property="Opacity" Value="1" />
                             <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
                         </Trigger>
@@ -66,10 +66,24 @@
         </Setter>
     </Style>
 
+    <LinearGradientBrush x:Key="CardGradientBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#1B2028" Offset="0" />
+        <GradientStop Color="#141920" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="AccentGradientBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#00E5FF" Offset="0" />
+        <GradientStop Color="#3D8BFF" Offset="1" />
+    </LinearGradientBrush>
+
     <Style x:Key="Card" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource CardBrush}" />
-        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Background" Value="{StaticResource CardGradientBrush}" />
+        <Setter Property="BorderBrush" Value="#262E38" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="14" />
         <Setter Property="Padding" Value="20" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="#2F4650" /></Trigger>
+        </Style.Triggers>
     </Style>
 
 
@@ -83,11 +97,13 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Bd" Background="{StaticResource AccentBrush}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                    <Border x:Name="Bd" Background="{StaticResource AccentGradientBrush}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                        <Border.Effect><DropShadowEffect x:Name="Glow" Color="#00E5FF" BlurRadius="0" ShadowDepth="0" Opacity="0.55" /></Border.Effect>
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.85" /></Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Glow" Property="BlurRadius" Value="22" /></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.85" /></Trigger>
                         <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bd" Property="Opacity" Value="0.4" /></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

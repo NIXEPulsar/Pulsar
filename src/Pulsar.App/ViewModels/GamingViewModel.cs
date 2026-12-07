@@ -304,21 +304,32 @@ public sealed class GamingViewModel : PageViewModel
         finally { _scanning = false; OnPropertyChanged(nameof(IsScanning)); }
     }
 
-    private void RefreshRunning()
+    private bool _refreshing;
+
+    private async void RefreshRunning()
     {
-        if (Games.Count == 0) return;
-        IReadOnlyList<RunningGame> running;
-        try { running = GameDetectionService.FindRunning(Games.Select(g => g.Game).ToList()); }
-        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { return; }
-        foreach (var g in Games) g.Running = running.FirstOrDefault(r => r.Game.Id == g.Game.Id);
-        OnPropertyChanged(nameof(SelectedGame));
-        CommandManager.InvalidateRequerySuggested();
-        if (_ctx.Fps.IsRunning && _ctx.Fps.TargetProcess is { } target &&
-            !running.Any(r => r.ProcessName.Equals(target, StringComparison.OrdinalIgnoreCase)))
+        if (Games.Count == 0 || _refreshing) return;
+        _refreshing = true;
+        try
         {
-            Message = "Le jeu mesuré s'est fermé : mesure arrêtée.";
-            StopMeasure();
+            var games = Games.Select(g => g.Game).ToList();
+            // L'énumération des processus peut prendre des centaines de ms : jamais sur le thread de l'interface.
+            var running = await Task.Run(() => GameDetectionService.FindRunning(games));
+            foreach (var g in Games) g.Running = running.FirstOrDefault(r => r.Game.Id == g.Game.Id);
+            OnPropertyChanged(nameof(SelectedGame));
+            CommandManager.InvalidateRequerySuggested();
+            if (_ctx.Fps.IsRunning && _ctx.Fps.TargetProcess is { } target &&
+                !running.Any(r => r.ProcessName.Equals(target, StringComparison.OrdinalIgnoreCase)))
+            {
+                Message = "Le jeu mesuré s'est fermé : mesure arrêtée.";
+                StopMeasure();
+            }
         }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            App.Log("Jeux en cours : " + ex.Message);
+        }
+        finally { _refreshing = false; }
     }
 
     // ---- Mesure FPS ----
