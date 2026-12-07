@@ -1,0 +1,47 @@
+; Installateur PULSAR (Inno Setup). Compilé par l'intégration continue : iscc installer\Pulsar.iss
+#define AppVersion GetEnv("PULSAR_VERSION")
+#if AppVersion == ""
+  #define AppVersion "0.0.0"
+#endif
+
+[Setup]
+AppId={{6C1F1E0B-6D6B-4B7B-9E0A-5055A5A50001}
+AppName=PULSAR - PC Performance Suite
+AppVersion={#AppVersion}
+AppPublisher=PULSAR
+DefaultDirName={autopf}\PULSAR
+DefaultGroupName=PULSAR
+DisableProgramGroupPage=yes
+OutputDir=..\setup
+OutputBaseFilename=PulsarSetup
+Compression=lzma2
+SolidCompression=yes
+WizardStyle=modern
+PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+UninstallDisplayIcon={app}\Pulsar.exe
+ShowLanguageDialog=no
+LanguageDetectionMethod=none
+
+[Languages]
+Name: "french"; MessagesFile: "compiler:Languages\French.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "Créer un raccourci sur le Bureau"; Flags: unchecked
+
+[Files]
+Source: "..\publish\Pulsar.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\THIRD-PARTY-NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
+
+[Icons]
+Name: "{group}\PULSAR"; Filename: "{app}\Pulsar.exe"
+Name: "{autodesktop}\PULSAR"; Filename: "{app}\Pulsar.exe"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\Pulsar.exe"; Description: "Lancer PULSAR"; Flags: nowait postinstall skipifsilent
+
+; Les données de l'utilisateur (réglages, journal, sauvegardes, historique dans %AppData%\Pulsar) ne sont JAMAIS supprimées
+; par la désinstallation : elles contiennent les sauvegardes qui permettent de restaurer les optimisations appliquées.

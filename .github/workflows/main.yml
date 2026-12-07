@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
@@ -68,3 +71,24 @@ jobs:
         with:
           name: Pulsar-exe
           path: publish/Pulsar.exe
+      - name: Installateur (Inno Setup)
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress | Out-Null
+          $env:PULSAR_VERSION = "1.0.$env:GITHUB_RUN_NUMBER"
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\Pulsar.iss
+          Get-Item setup\PulsarSetup.exe | ForEach-Object { "Installateur : $($_.Name) $([math]::Round($_.Length/1MB,1)) Mo" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pulsar-setup
+          path: setup/PulsarSetup.exe
+      - name: Publier la dernière version (page Releases)
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Copy-Item publish\Pulsar.exe Pulsar.exe
+          gh release delete latest --yes --cleanup-tag 2>$null
+          $global:LASTEXITCODE = 0
+          gh release create latest Pulsar.exe setup\PulsarSetup.exe --prerelease --title "PULSAR - dernière version" --notes "Version compilée automatiquement depuis la branche main (build n°$env:GITHUB_RUN_NUMBER). Pulsar.exe : programme autonome, sans installation. PulsarSetup.exe : installateur."
