@@ -61,8 +61,8 @@ public sealed class SettingsViewModel : PageViewModel
     public ChoiceGroup Retention { get; }
 
     /// <summary>L'overlay arrive avec le module Gaming ; tant qu'il n'existe pas, son réglage n'est pas proposé.</summary>
-    public bool OverlayAvailable => false;
-    public string OverlayNote => "Overlay : module non implémenté pour l'instant.";
+    public bool OverlayAvailable => true;
+    public string OverlayNote => "Le raccourci bascule l'overlay (configurable dans le Gaming Center). Il est pris en compte immédiatement.";
 
     protected override void OnActiveChanged()
     {
@@ -87,6 +87,8 @@ public sealed class SettingsViewModel : PageViewModel
             }
             Set(ref _hotkeyText, hk.ToString());
             Save(() => _ctx.Settings.Current.OverlayHotkey = hk.ToString());
+            _ctx.Overlay.RegisterConfiguredHotkey();
+            Message = _ctx.Overlay.HotkeyStatus;
         }
     }
 

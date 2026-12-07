@@ -1,0 +1,441 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Text;
+using System.Windows.Input;
+using System.Windows.Threading;
+using Pulsar.App.Services;
+using Pulsar.Core.Analysis;
+using Pulsar.Core.Gaming;
+using Pulsar.Core.Models;
+using Pulsar.Core.Optimization;
+using Pulsar.Core.Settings;
+
+namespace Pulsar.App.ViewModels;
+
+public sealed class GameItemViewModel : ViewModelBase
+{
+    private RunningGame? _running;
+
+    public GameItemViewModel(DetectedGame game) => Game = game;
+
+    public DetectedGame Game { get; }
+    public string Name => Game.Name;
+    public RunningGame? Running
+    {
+        get => _running;
+        set { if (Set(ref _running, value)) { OnPropertyChanged(nameof(IsRunning)); OnPropertyChanged(nameof(StatusText)); } }
+    }
+    public bool IsRunning => _running is not null;
+    public string StatusText => IsRunning ? "En cours" : Game.Installed ? "Installé" : "Non détecté (profil disponible)";
+    public string SourceText => Game.Installed ? Game.Source : "Profil PULSAR";
+    public string Advice => KnownGames.All.FirstOrDefault(k => k.Id == Game.Id)?.Advice
+                            ?? "Profil générique : PULSAR mesure ce jeu sans aucune modification de ses fichiers.";
+}
+
+public sealed class GamingViewModel : PageViewModel
+{
+    private readonly PulsarContext _ctx;
+    private readonly DispatcherTimer _runningTimer;
+    private GameItemViewModel? _selected;
+    private bool _scanned, _scanning, _moveMode, _busy;
+    private string _scanNote = "";
+    private string _fpsStatus;
+    private string _message = "";
+    private ChoiceGroup _gameOverlayChoice;
+    private string _fpsText = "N/D", _frametimeText = "N/D", _lowText = "N/D", _maxText = "N/D", _sessionText = "Aucune mesure.";
+    private string _cpuText = "N/D", _gpuText = "N/D", _ramText = "N/D", _vramText = "N/D";
+
+    public GamingViewModel(PulsarContext ctx, string title, string icon, string description)
+        : base(title, icon, description, ImplementationState.Implemented)
+    {
+        _ctx = ctx;
+        _fpsStatus = ctx.Fps.Status;
+        _gameOverlayChoice = new ChoiceGroup(Array.Empty<(string, object)>(), null);
+
+        ScanCommand = new RelayCommand(_ => _ = ScanAsync(), _ => !_scanning);
+        MeasureCommand = new RelayCommand(_ => _ = MeasureAsync(), _ => SelectedGame?.IsRunning == true && !_busy);
+        StopCommand = new RelayCommand(_ => StopMeasure(), _ => _ctx.Fps.IsRunning);
+        ToggleOverlayCommand = new RelayCommand(_ => _ctx.Overlay.Toggle());
+        MoveModeCommand = new RelayCommand(_ => { MoveMode = !MoveMode; });
+        ResetPositionCommand = new RelayCommand(_ => _ctx.Overlay.ResetPosition());
+        GpuPreferenceCommand = new RelayCommand(_ => _ = ApplyGpuPreferenceAsync(), _ => SelectedGame is not null && !_busy);
+        NewProfileCommand = new RelayCommand(_ => NewProfile());
+        DeleteProfileCommand = new RelayCommand(_ => DeleteProfile(), _ => _ctx.Settings.Current.OverlayProfiles.Count > 1);
+        OpacityUpCommand = new RelayCommand(_ => Edit(p => p.Opacity += 0.1));
+        OpacityDownCommand = new RelayCommand(_ => Edit(p => p.Opacity -= 0.1));
+        ScaleUpCommand = new RelayCommand(_ => Edit(p => p.Scale += 0.1));
+        ScaleDownCommand = new RelayCommand(_ => Edit(p => p.Scale -= 0.1));
+
+        RebuildProfileChoices();
+
+        _ctx.Fps.Updated += OnFps;
+        _ctx.Fps.StatusChanged += s => { FpsStatus = s; };
+        _ctx.Overlay.VisibilityChanged += () => { OnPropertyChanged(nameof(OverlayVisible)); OnPropertyChanged(nameof(OverlayButtonText)); };
+        _ctx.Overlay.HotkeyStatusChanged += s => OnPropertyChanged(nameof(HotkeyStatus));
+        _ctx.Monitoring.Updated += OnSensors;
+
+        _runningTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+        _runningTimer.Tick += (_, _) => RefreshRunning();
+    }
+
+    public ObservableCollection<GameItemViewModel> Games { get; } = new();
+    public ChoiceGroup ProfileChoice { get; private set; } = null!;
+    public ChoiceGroup PositionChoice { get; private set; } = null!;
+    public ChoiceGroup ColorChoice { get; private set; } = null!;
+
+    public ICommand ScanCommand { get; }
+    public ICommand MeasureCommand { get; }
+    public ICommand StopCommand { get; }
+    public ICommand ToggleOverlayCommand { get; }
+    public ICommand MoveModeCommand { get; }
+    public ICommand ResetPositionCommand { get; }
+    public ICommand GpuPreferenceCommand { get; }
+    public ICommand NewProfileCommand { get; }
+    public ICommand DeleteProfileCommand { get; }
+    public ICommand OpacityUpCommand { get; }
+    public ICommand OpacityDownCommand { get; }
+    public ICommand ScaleUpCommand { get; }
+    public ICommand ScaleDownCommand { get; }
+
+    public GameItemViewModel? SelectedGame
+    {
+        get => _selected;
+        set
+        {
+            if (!Set(ref _selected, value)) return;
+            OnPropertyChanged(nameof(HasSelection));
+            RebuildGameOverlayChoice();
+        }
+    }
+    public bool HasSelection => _selected is not null;
+
+    public string ScanNote { get => _scanNote; private set => Set(ref _scanNote, value); }
+    public string FpsStatus { get => _fpsStatus; private set => Set(ref _fpsStatus, value); }
+    public string Message { get => _message; private set => Set(ref _message, value); }
+    public bool IsScanning => _scanning;
+    public string AdminNote => "La mesure des FPS utilise les événements Windows (ETW) et demande l'autorisation administrateur (UAC) à chaque démarrage de mesure. Aucune DLL n'est injectée dans le jeu.";
+    public string PresentMonNote => PresentMonTool.IsEmbedded
+        ? $"Outil de mesure : PresentMon {PresentMonTool.Version} (Intel, licence MIT), vérifié par empreinte SHA-256."
+        : "Outil de mesure FPS (PresentMon) absent de cette compilation : les FPS sont « Non disponibles ».";
+    public string OverlayLimitNote => "Limite : l'overlay est une fenêtre indépendante ; elle n'apparaît pas par-dessus un jeu en plein écran exclusif. Utilisez le mode fenêtré sans bordure.";
+
+    public ChoiceGroup GameOverlayChoice { get => _gameOverlayChoice; private set => Set(ref _gameOverlayChoice, value); }
+
+    public string FpsText { get => _fpsText; private set => Set(ref _fpsText, value); }
+    public string FrametimeText { get => _frametimeText; private set => Set(ref _frametimeText, value); }
+    public string LowText { get => _lowText; private set => Set(ref _lowText, value); }
+    public string MaxText { get => _maxText; private set => Set(ref _maxText, value); }
+    public string SessionText { get => _sessionText; private set => Set(ref _sessionText, value); }
+    public string CpuText { get => _cpuText; private set => Set(ref _cpuText, value); }
+    public string GpuText { get => _gpuText; private set => Set(ref _gpuText, value); }
+    public string RamText { get => _ramText; private set => Set(ref _ramText, value); }
+    public string VramText { get => _vramText; private set => Set(ref _vramText, value); }
+
+    // ---- Overlay ----
+    public bool OverlayVisible => _ctx.Overlay.IsVisible;
+    public string OverlayButtonText => _ctx.Overlay.IsVisible ? "Masquer l'overlay" : "Afficher l'overlay";
+    public string HotkeyStatus => _ctx.Overlay.HotkeyStatus;
+    public bool MoveMode
+    {
+        get => _moveMode;
+        private set { if (Set(ref _moveMode, value)) { _ctx.Overlay.SetMoveMode(value); OnPropertyChanged(nameof(MoveModeText)); OnPropertyChanged(nameof(OverlayVisible)); OnPropertyChanged(nameof(OverlayButtonText)); } }
+    }
+    public string MoveModeText => _moveMode ? "Terminer le déplacement" : "Déplacer l'overlay";
+    public string OpacityText => $"Opacité {ActiveProfile.Opacity * 100:0} %";
+    public string ScaleText => $"Taille {ActiveProfile.Scale * 100:0} %";
+
+    private OverlayProfile ActiveProfile => _ctx.Overlay.ActiveProfile;
+
+    public bool ShowFps { get => ActiveProfile.ShowFps; set => Edit(p => p.ShowFps = value); }
+    public bool ShowFrametime { get => ActiveProfile.ShowFrametime; set => Edit(p => p.ShowFrametime = value); }
+    public bool ShowLow { get => ActiveProfile.ShowOnePercentLow; set => Edit(p => p.ShowOnePercentLow = value); }
+    public bool ShowCpu { get => ActiveProfile.ShowCpu; set => Edit(p => p.ShowCpu = value); }
+    public bool ShowGpu { get => ActiveProfile.ShowGpu; set => Edit(p => p.ShowGpu = value); }
+    public bool ShowRam { get => ActiveProfile.ShowRam; set => Edit(p => p.ShowRam = value); }
+    public bool ShowVram { get => ActiveProfile.ShowVram; set => Edit(p => p.ShowVram = value); }
+    public bool ShowBackground { get => ActiveProfile.ShowBackground; set => Edit(p => p.ShowBackground = value); }
+
+    private void Edit(Action<OverlayProfile> change)
+    {
+        change(ActiveProfile);
+        ActiveProfile.Normalize();
+        Save();
+        _ctx.Overlay.Refresh();
+        foreach (var n in new[] { nameof(ShowFps), nameof(ShowFrametime), nameof(ShowLow), nameof(ShowCpu), nameof(ShowGpu),
+                                  nameof(ShowRam), nameof(ShowVram), nameof(ShowBackground), nameof(OpacityText), nameof(ScaleText) })
+            OnPropertyChanged(n);
+    }
+
+    private void Save()
+    {
+        try { _ctx.Settings.Save(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            App.Log("Enregistrement des réglages : " + ex.Message);
+            Message = "Impossible d'enregistrer les réglages : " + ex.Message;
+        }
+    }
+
+    private void RebuildProfileChoices()
+    {
+        var s = _ctx.Settings.Current;
+        ProfileChoice = new ChoiceGroup(s.OverlayProfiles.Select(p => (p.Name, (object)p.Name)), s.ActiveOverlayProfile);
+        ProfileChoice.Changed += v =>
+        {
+            s.ActiveOverlayProfile = (string)v;
+            Save();
+            _ctx.Overlay.Refresh();
+            RefreshProfileBindings();
+        };
+        PositionChoice = new ChoiceGroup(new (string, object)[]
+            { ("Haut gauche", "TopLeft"), ("Haut droite", "TopRight"), ("Bas gauche", "BottomLeft"), ("Bas droite", "BottomRight") },
+            ActiveProfile.Position);
+        PositionChoice.Changed += v => { Edit(p => { p.Position = (string)v; p.Left = null; p.Top = null; }); };
+        ColorChoice = new ChoiceGroup(new (string, object)[]
+            { ("Cyan", "#00E5FF"), ("Vert", "#39FF88"), ("Orange", "#FFB454"), ("Rouge", "#FF5C6C"), ("Blanc", "#FFFFFF") },
+            ActiveProfile.AccentColor);
+        ColorChoice.Changed += v => Edit(p => p.AccentColor = (string)v);
+        OnPropertyChanged(nameof(ProfileChoice)); OnPropertyChanged(nameof(PositionChoice)); OnPropertyChanged(nameof(ColorChoice));
+        RebuildGameOverlayChoice();
+    }
+
+    private void RefreshProfileBindings()
+    {
+        PositionChoice.SetSilently(ActiveProfile.Position);
+        ColorChoice.SetSilently(ActiveProfile.AccentColor);
+        Edit(_ => { });
+    }
+
+    private void NewProfile()
+    {
+        var s = _ctx.Settings.Current;
+        var n = 2;
+        while (s.OverlayProfiles.Any(p => p.Name == $"Profil {n}")) n++;
+        var copy = new OverlayProfile
+        {
+            Name = $"Profil {n}", Opacity = ActiveProfile.Opacity, Scale = ActiveProfile.Scale, ShowBackground = ActiveProfile.ShowBackground,
+            AccentColor = ActiveProfile.AccentColor, Position = ActiveProfile.Position, ShowFps = ActiveProfile.ShowFps,
+            ShowFrametime = ActiveProfile.ShowFrametime, ShowOnePercentLow = ActiveProfile.ShowOnePercentLow, ShowCpu = ActiveProfile.ShowCpu,
+            ShowGpu = ActiveProfile.ShowGpu, ShowRam = ActiveProfile.ShowRam, ShowVram = ActiveProfile.ShowVram,
+        };
+        s.OverlayProfiles.Add(copy);
+        s.ActiveOverlayProfile = copy.Name;
+        Save();
+        RebuildProfileChoices();
+        _ctx.Overlay.Refresh();
+        Edit(_ => { });
+        Message = $"Profil « {copy.Name} » créé à partir du profil précédent.";
+    }
+
+    private void DeleteProfile()
+    {
+        var s = _ctx.Settings.Current;
+        if (s.OverlayProfiles.Count <= 1) return;
+        if (!_ctx.Confirm("Supprimer le profil", $"Supprimer le profil d'overlay « {s.ActiveOverlayProfile} » ?")) return;
+        var name = s.ActiveOverlayProfile;
+        s.OverlayProfiles.RemoveAll(p => p.Name == name);
+        foreach (var g in s.GameProfiles.Where(g => g.OverlayProfile == name)) g.OverlayProfile = null;
+        s.ActiveOverlayProfile = s.OverlayProfiles[0].Name;
+        Save();
+        RebuildProfileChoices();
+        _ctx.Overlay.Refresh();
+        Edit(_ => { });
+        Message = $"Profil « {name} » supprimé.";
+    }
+
+    // ---- Profil par jeu ----
+    private void RebuildGameOverlayChoice()
+    {
+        var s = _ctx.Settings.Current;
+        var saved = _selected is null ? null : s.GameProfiles.FirstOrDefault(g => g.GameId == _selected.Game.Id)?.OverlayProfile;
+        var items = new List<(string, object)> { ("Profil actif", "") };
+        items.AddRange(s.OverlayProfiles.Select(p => (p.Name, (object)p.Name)));
+        var choice = new ChoiceGroup(items, saved ?? "") { IsEnabled = _selected is not null };
+        choice.Changed += v =>
+        {
+            if (_selected is null) return;
+            var gp = s.GameProfiles.FirstOrDefault(g => g.GameId == _selected.Game.Id);
+            if (gp is null) { gp = new GameProfile { GameId = _selected.Game.Id, Name = _selected.Name, ExePath = _selected.Game.ExePath }; s.GameProfiles.Add(gp); }
+            gp.OverlayProfile = string.IsNullOrEmpty((string)v) ? null : (string)v;
+            Save();
+            Message = gp.OverlayProfile is null
+                ? $"{_selected.Name} : utilise le profil d'overlay actif."
+                : $"{_selected.Name} : l'overlay utilisera le profil « {gp.OverlayProfile} » pendant la mesure.";
+        };
+        GameOverlayChoice = choice;
+    }
+
+    // ---- Jeux ----
+    protected override void OnActiveChanged()
+    {
+        if (IsActive)
+        {
+            if (!_scanned) _ = ScanAsync();
+            RefreshRunning();
+            _runningTimer.Start();
+        }
+        else if (!_ctx.Fps.IsRunning) _runningTimer.Stop();
+    }
+
+    private async Task ScanAsync()
+    {
+        _scanning = true; OnPropertyChanged(nameof(IsScanning));
+        ScanNote = "Recherche des jeux installés…";
+        try
+        {
+            var scan = await GameDetectionService.ScanInstalledAsync();
+            var keep = _selected?.Game.Id;
+            Games.Clear();
+            foreach (var g in scan.Games) Games.Add(new GameItemViewModel(g));
+            _scanned = true;
+            var installed = scan.Games.Count(g => g.Installed);
+            ScanNote = (installed == 0
+                ? "Aucun jeu installé détecté (Steam, Epic Games, Riot, Rockstar, FiveM). Les profils Valorant, Fortnite et GTA restent disponibles."
+                : $"{installed} jeu(x) installé(s) détecté(s) (Steam, Epic Games, Riot, Rockstar, FiveM).") +
+                (scan.Notes.Count > 0 ? " " + string.Join(" ", scan.Notes) : "");
+            SelectedGame = Games.FirstOrDefault(g => g.Game.Id == keep) ?? Games.FirstOrDefault(g => g.Game.Installed) ?? Games.FirstOrDefault();
+            RefreshRunning();
+        }
+        catch (Exception ex)
+        {
+            App.Log("Détection des jeux : " + ex);
+            ScanNote = "Détection impossible : " + ex.Message;
+        }
+        finally { _scanning = false; OnPropertyChanged(nameof(IsScanning)); }
+    }
+
+    private void RefreshRunning()
+    {
+        if (Games.Count == 0) return;
+        IReadOnlyList<RunningGame> running;
+        try { running = GameDetectionService.FindRunning(Games.Select(g => g.Game).ToList()); }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { return; }
+        foreach (var g in Games) g.Running = running.FirstOrDefault(r => r.Game.Id == g.Game.Id);
+        OnPropertyChanged(nameof(SelectedGame));
+        CommandManager.InvalidateRequerySuggested();
+        if (_ctx.Fps.IsRunning && _ctx.Fps.TargetProcess is { } target &&
+            !running.Any(r => r.ProcessName.Equals(target, StringComparison.OrdinalIgnoreCase)))
+        {
+            Message = "Le jeu mesuré s'est fermé : mesure arrêtée.";
+            StopMeasure();
+        }
+    }
+
+    // ---- Mesure FPS ----
+    private async Task MeasureAsync()
+    {
+        if (SelectedGame?.Running is not { } run) return;
+        _busy = true;
+        try
+        {
+            var s = _ctx.Settings.Current;
+            var gp = s.GameProfiles.FirstOrDefault(g => g.GameId == run.Game.Id);
+            if (gp?.OverlayProfile is { } name && s.OverlayProfiles.Any(p => p.Name == name))
+            {
+                s.ActiveOverlayProfile = name;
+                RebuildProfileChoices();
+            }
+            if (await _ctx.Fps.StartAsync(run.ProcessName))
+            {
+                _ctx.Overlay.GameName = run.Game.Name;
+                SessionText = "Mesure démarrée : les statistiques de session s'affichent dès les premières images.";
+                Message = $"Mesure FPS de {run.Game.Name} lancée. Affichez l'overlay avec le bouton ou le raccourci {s.OverlayHotkey}.";
+                _runningTimer.Start();
+            }
+            else Message = _ctx.Fps.Status;
+        }
+        finally { _busy = false; CommandManager.InvalidateRequerySuggested(); }
+    }
+
+    private void StopMeasure()
+    {
+        var session = _ctx.Fps.SessionStats();
+        _ctx.Fps.Stop();
+        _ctx.Overlay.GameName = null;
+        _ctx.Overlay.LastFps = null;
+        if (session is not null)
+            SessionText = $"Dernière session : {session.AverageFps:0} FPS en moyenne, 1% low {session.OnePercentLowFps:0} FPS, " +
+                          $"frametime moyen {session.AverageFrametimeMs:0.0} ms, pire image {session.MaxFrametimeMs:0.0} ms ({session.FrameCount} images).";
+        FpsText = FrametimeText = LowText = MaxText = "N/D";
+        if (!IsActive) _runningTimer.Stop();
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    private void OnFps(FpsReading r)
+    {
+        _ctx.Overlay.LastFps = r;
+        if (r.Live is { } l)
+        {
+            FpsText = $"{l.AverageFps:0} FPS";
+            FrametimeText = r.LastFrameMs is { } f ? $"{f:0.0} ms (moy. {l.AverageFrametimeMs:0.0} ms)" : $"{l.AverageFrametimeMs:0.0} ms";
+            LowText = $"{l.OnePercentLowFps:0} FPS";
+            MaxText = $"{l.MaxFrametimeMs:0.0} ms";
+        }
+        else FpsText = FrametimeText = LowText = MaxText = "N/D";
+        if (r.Session is { } ss)
+            SessionText = $"Session en cours : {ss.AverageFps:0} FPS en moyenne, 1% low {ss.OnePercentLowFps:0} FPS ({ss.FrameCount} images). Fenêtre « live » : 5 dernières secondes.";
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    private void OnSensors(SensorSnapshot s)
+    {
+        if (!IsActive) return;
+        CpuText = $"{s.CpuLoad.Display("0")} · {s.CpuTemperature.Display("0")}";
+        GpuText = $"{s.GpuLoad.Display("0")} · {s.GpuTemperature.Display("0")}";
+        RamText = MonitoringService.RamPercent(s) is { } p ? $"{p:0} %" : SensorValue.UnavailableText;
+        VramText = ByteFormat.Format(s.VramUsedBytes.Value);
+    }
+
+    // ---- Préférence GPU (réglage Windows par application, avec confirmation) ----
+    private async Task ApplyGpuPreferenceAsync()
+    {
+        if (SelectedGame is not { } g) return;
+        _busy = true;
+        try
+        {
+            var exe = g.Game.ExePath;
+            if (exe is null && g.Running is { } r)
+            {
+                try { using var p = Process.GetProcessById(r.ProcessId); exe = p.MainModule?.FileName; }
+                catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            }
+            if (exe is null)
+            {
+                Message = "Chemin de l'exécutable inconnu : lancez le jeu, sélectionnez-le, puis réessayez. PULSAR ne devine jamais un chemin.";
+                return;
+            }
+
+            var opt = GamingOptimizations.GpuPreference(g.Game.Id, g.Name, exe, new CurrentUserRegistryStore(),
+                () => _ctx.Profile?.Gpus.Count(x => !x.Name.Contains("Microsoft", StringComparison.OrdinalIgnoreCase)) ?? 1,
+                ExportReg);
+            var inspection = await opt.InspectAsync(default);
+            if (inspection.AlreadyApplied) { Message = inspection.Reason; return; }
+
+            var text = new StringBuilder()
+                .AppendLine(opt.Description).AppendLine()
+                .AppendLine("Constat : " + inspection.Reason).AppendLine()
+                .AppendLine("Conséquences : " + opt.Consequences).AppendLine()
+                .AppendLine("Justification : " + opt.Justification).AppendLine()
+                .AppendLine("Une sauvegarde est enregistrée avant la modification ; elle est réversible dans Security & Recovery.")
+                .Append("Appliquer ce réglage ?").ToString();
+            if (!_ctx.Confirm(opt.Title, text)) { Message = "Aucune modification effectuée."; return; }
+
+            _ctx.Engine.Register(opt);
+            var report = await Task.Run(() => _ctx.Engine.ApplyAsync(new IOptimization[] { opt }, UserConfirmation.For(new IOptimization[] { opt })));
+            var entry = report.Entries.FirstOrDefault();
+            Message = entry is null ? "Aucun résultat." : new ReportEntryViewModel(entry).StatusText + (entry.Error is null ? "" : " : " + entry.Error);
+        }
+        catch (Exception ex)
+        {
+            App.Log("Préférence GPU : " + ex);
+            Message = "Erreur : " + ex.Message;
+        }
+        finally { _busy = false; CommandManager.InvalidateRequerySuggested(); }
+    }
+
+    private void ExportReg(string id, string text)
+    {
+        Directory.CreateDirectory(_ctx.BackupDirectory);
+        File.WriteAllText(Path.Combine(_ctx.BackupDirectory, $"{DateTime.Now:yyyyMMdd-HHmmss}-{id}.reg"), text, Encoding.Unicode);
+    }
+}

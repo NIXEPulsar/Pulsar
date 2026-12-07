@@ -12,15 +12,14 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - name: Sonde PresentMon (version, fichiers, options)
+      - name: PresentMon 2.6.1 (MIT) - téléchargement vérifié, inclus dans le .exe
         shell: pwsh
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          $rel = gh api repos/GameTechDev/PresentMon/releases/latest | ConvertFrom-Json
-          "PROBE tag=$($rel.tag_name)"
-          $rel.assets | ForEach-Object { "PROBE asset $($_.name) $($_.size) $($_.browser_download_url)" }
+          New-Item -ItemType Directory -Force -Path src/Pulsar.App/Resources | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/GameTechDev/PresentMon/releases/download/v2.6.1/PresentMon-2.6.1-x64.exe" -OutFile src/Pulsar.App/Resources/PresentMon.exe
+          $h = (Get-FileHash src/Pulsar.App/Resources/PresentMon.exe -Algorithm SHA256).Hash
+          if ($h -ne "809C339627136CB618B1C702A330045614D90BED42A9A4C74F0D817D8142845A") { throw "Empreinte PresentMon inattendue : $h" }
+          "PresentMon vérifié : $h"
       - name: Tests
         run: dotnet test tests/Pulsar.Core.Tests -c Release
       - name: Publish (un seul .exe autonome)

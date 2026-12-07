@@ -199,4 +199,127 @@
             </StackPanel>
         </ScrollViewer>
     </DataTemplate>
+
+    <!-- ======== GAMING CENTER ======== -->
+    <DataTemplate DataType="{x:Type vm:GameItemViewModel}">
+        <Border Background="#11161C" CornerRadius="8" Padding="12,8" Margin="0,0,0,6">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding StatusText}" Foreground="{StaticResource AccentBrush}" FontSize="12" VerticalAlignment="Center" />
+                <StackPanel>
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding SourceText}" Style="{StaticResource Muted}" FontSize="12" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:GamingViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,12,0">
+                <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,6" />
+                <TextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Actualiser" Command="{Binding ScanCommand}" />
+                        <TextBlock Text="Jeux" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <TextBlock Text="{Binding ScanNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8" />
+                    <ListBox ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame, Mode=TwoWay}" Background="Transparent" BorderThickness="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" MaxHeight="260">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="Bd" BorderThickness="1" BorderBrush="Transparent" CornerRadius="9">
+                                                <ContentPresenter />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsSelected" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" /></Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                    </ListBox>
+                </StackPanel></Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12" Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}"><StackPanel>
+                    <TextBlock Text="{Binding SelectedGame.Name}" FontWeight="SemiBold" FontSize="16" />
+                    <TextBlock Text="{Binding SelectedGame.Advice}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,10" />
+                    <WrapPanel>
+                        <Button Style="{StaticResource PrimaryButton}" Content="MESURER LES FPS" Command="{Binding MeasureCommand}" Margin="0,0,10,8" />
+                        <Button Style="{StaticResource GhostButton}" Content="Arrêter la mesure" Command="{Binding StopCommand}" Margin="0,0,10,8" />
+                        <Button Style="{StaticResource GhostButton}" Content="GPU hautes performances pour ce jeu…" Command="{Binding GpuPreferenceCommand}" Margin="0,0,10,8" />
+                    </WrapPanel>
+                    <TextBlock Text="Le jeu doit être lancé pour être mesuré. Aucun fichier du jeu n'est modifié." Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,8" />
+                    <TextBlock Text="Profil d'overlay de ce jeu" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,4" />
+                    <ContentControl Content="{Binding GameOverlayChoice}" />
+                </StackPanel></Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                    <TextBlock Text="Mesures en direct" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding FpsStatus}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,10" />
+                    <UniformGrid Columns="2">
+                        <StackPanel Margin="0,0,0,10"><TextBlock Text="FPS (5 dernières secondes)" Style="{StaticResource Muted}" FontSize="12" /><TextBlock Text="{Binding FpsText}" FontSize="22" FontWeight="SemiBold" /></StackPanel>
+                        <StackPanel Margin="0,0,0,10"><TextBlock Text="Frametime" Style="{StaticResource Muted}" FontSize="12" /><TextBlock Text="{Binding FrametimeText}" FontSize="22" FontWeight="SemiBold" /></StackPanel>
+                        <StackPanel Margin="0,0,0,10"><TextBlock Text="1% low" Style="{StaticResource Muted}" FontSize="12" /><TextBlock Text="{Binding LowText}" FontSize="22" FontWeight="SemiBold" /></StackPanel>
+                        <StackPanel Margin="0,0,0,10"><TextBlock Text="Pire image" Style="{StaticResource Muted}" FontSize="12" /><TextBlock Text="{Binding MaxText}" FontSize="22" FontWeight="SemiBold" /></StackPanel>
+                        <StackPanel Margin="0,0,0,10"><TextBlock Text="CPU (charge · température)" Style="{StaticResource Muted}" FontSize="12" /><TextBlock Text="{Binding CpuText}" FontSize="16" /></StackPanel>
+                        <StackPanel Margin="0,0,0,10"><TextBlock Text="GPU (charge · température)" Style="{StaticResource Muted}" FontSize="12" /><TextBlock Text="{Binding GpuText}" FontSize="16" /></StackPanel>
+                        <StackPanel><TextBlock Text="RAM" Style="{StaticResource Muted}" FontSize="12" /><TextBlock Text="{Binding RamText}" FontSize="16" /></StackPanel>
+                        <StackPanel><TextBlock Text="VRAM utilisée" Style="{StaticResource Muted}" FontSize="12" /><TextBlock Text="{Binding VramText}" FontSize="16" /></StackPanel>
+                    </UniformGrid>
+                    <TextBlock Text="{Binding SessionText}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0" />
+                    <TextBlock Text="{Binding AdminNote}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0" />
+                    <TextBlock Text="{Binding PresentMonNote}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0" />
+                </StackPanel></Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                    <TextBlock Text="Overlay" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding HotkeyStatus}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,2" />
+                    <TextBlock Text="{Binding OverlayLimitNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10" />
+                    <WrapPanel Margin="0,0,0,10">
+                        <Button Style="{StaticResource PrimaryButton}" Content="{Binding OverlayButtonText}" Command="{Binding ToggleOverlayCommand}" Margin="0,0,10,8" />
+                        <Button Style="{StaticResource GhostButton}" Content="{Binding MoveModeText}" Command="{Binding MoveModeCommand}" Margin="0,0,10,8" />
+                        <Button Style="{StaticResource GhostButton}" Content="Réinitialiser la position" Command="{Binding ResetPositionCommand}" Margin="0,0,10,8" />
+                    </WrapPanel>
+                    <TextBlock Text="Profil" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,4" />
+                    <ContentControl Content="{Binding ProfileChoice}" />
+                    <WrapPanel Margin="0,8,0,10">
+                        <Button Style="{StaticResource GhostButton}" Content="Nouveau profil (copie)" Command="{Binding NewProfileCommand}" Margin="0,0,10,0" />
+                        <Button Style="{StaticResource GhostButton}" Content="Supprimer ce profil" Command="{Binding DeleteProfileCommand}" />
+                    </WrapPanel>
+                    <TextBlock Text="Position" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,4" />
+                    <ContentControl Content="{Binding PositionChoice}" />
+                    <TextBlock Text="Couleur" Style="{StaticResource Muted}" FontSize="12" Margin="0,10,0,4" />
+                    <ContentControl Content="{Binding ColorChoice}" />
+                    <WrapPanel Margin="0,12,0,0">
+                        <TextBlock Text="{Binding OpacityText}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <Button Style="{StaticResource GhostButton}" Content="−" Command="{Binding OpacityDownCommand}" Margin="0,0,4,0" />
+                        <Button Style="{StaticResource GhostButton}" Content="+" Command="{Binding OpacityUpCommand}" Margin="0,0,24,0" />
+                        <TextBlock Text="{Binding ScaleText}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <Button Style="{StaticResource GhostButton}" Content="−" Command="{Binding ScaleDownCommand}" Margin="0,0,4,0" />
+                        <Button Style="{StaticResource GhostButton}" Content="+" Command="{Binding ScaleUpCommand}" />
+                    </WrapPanel>
+                    <TextBlock Text="Métriques affichées" Style="{StaticResource Muted}" FontSize="12" Margin="0,12,0,4" />
+                    <WrapPanel>
+                        <CheckBox Content="FPS" IsChecked="{Binding ShowFps}" Foreground="{StaticResource TextBrush}" Margin="0,0,16,6" />
+                        <CheckBox Content="Frametime" IsChecked="{Binding ShowFrametime}" Foreground="{StaticResource TextBrush}" Margin="0,0,16,6" />
+                        <CheckBox Content="1% low" IsChecked="{Binding ShowLow}" Foreground="{StaticResource TextBrush}" Margin="0,0,16,6" />
+                        <CheckBox Content="CPU" IsChecked="{Binding ShowCpu}" Foreground="{StaticResource TextBrush}" Margin="0,0,16,6" />
+                        <CheckBox Content="GPU" IsChecked="{Binding ShowGpu}" Foreground="{StaticResource TextBrush}" Margin="0,0,16,6" />
+                        <CheckBox Content="RAM" IsChecked="{Binding ShowRam}" Foreground="{StaticResource TextBrush}" Margin="0,0,16,6" />
+                        <CheckBox Content="VRAM" IsChecked="{Binding ShowVram}" Foreground="{StaticResource TextBrush}" Margin="0,0,16,6" />
+                        <CheckBox Content="Fond" IsChecked="{Binding ShowBackground}" Foreground="{StaticResource TextBrush}" Margin="0,0,16,6" />
+                    </WrapPanel>
+                </StackPanel></Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
 </ResourceDictionary>

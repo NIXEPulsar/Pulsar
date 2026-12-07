@@ -16,6 +16,8 @@ public sealed class PulsarContext : IDisposable
     public string? SensorNote { get; }
     public IJournalStore Journal { get; }
     public OptimizationEngine Engine { get; }
+    public FpsCaptureService Fps { get; }
+    public OverlayService Overlay { get; }
 
     /// <summary>Dossier des sauvegardes (réglage utilisateur, sinon dossier par défaut).</summary>
     public string BackupDirectory => Settings.Current.BackupDirectory ?? ViewModels.SettingsViewModel.DefaultBackupDirectory;
@@ -42,6 +44,9 @@ public sealed class PulsarContext : IDisposable
         Journal = new JsonFileJournalStore(Path.Combine(dataDir, "journal.jsonl"));
         Engine = new OptimizationEngine(
             OptimizationCatalog.Create(new CurrentUserRegistryStore(), () => BackupDirectory), Journal, App.Log);
+        Fps = new FpsCaptureService(dispatcher);
+        Overlay = new OverlayService(this);
+        Overlay.Initialize();
     }
 
     /// <summary>Lance (ou rejoint) la détection. Appelable depuis le thread de l'interface.</summary>
@@ -60,5 +65,10 @@ public sealed class PulsarContext : IDisposable
         return profile;
     }
 
-    public void Dispose() => Monitoring.Dispose();
+    public void Dispose()
+    {
+        Fps.Dispose();
+        Overlay.Dispose();
+        Monitoring.Dispose();
+    }
 }

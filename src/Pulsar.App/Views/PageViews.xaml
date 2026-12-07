@@ -178,7 +178,7 @@
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
                     <TextBlock Text="Overlay et raccourci clavier" FontWeight="SemiBold" />
                     <TextBlock Text="{Binding OverlayNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8" />
-                    <TextBlock Text="Raccourci d'affichage de l'overlay (enregistré dès maintenant)" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,4" />
+                    <TextBlock Text="Raccourci d'affichage de l'overlay" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,4" />
                     <TextBox Text="{Binding HotkeyText, UpdateSourceTrigger=LostFocus}" Width="240" HorizontalAlignment="Left" />
                 </StackPanel></Border>
 

@@ -28,6 +28,14 @@ public partial class App : Application
             Shutdown(code);
             return;
         }
+        // Mode « assistant » élevé de la mesure FPS : lance uniquement PresentMon (vérifié) puis se ferme.
+        if (e.Args.Length == 5 && e.Args[0] == FpsCaptureService.HelperArgument)
+        {
+            var code = FpsCaptureService.RunHelper(e.Args.Skip(1).ToArray());
+            Environment.ExitCode = code;
+            Shutdown(code);
+            return;
+        }
         Settings.Load();
         Context = new PulsarContext(Settings, Dispatcher);
         Context.Monitoring.Start();

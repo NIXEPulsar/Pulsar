@@ -4,3 +4,4 @@ obj/
 *.user
 *.suo
 publish/
+src/Pulsar.App/Resources/PresentMon.exe

@@ -1,0 +1,224 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Security.Principal;
+using System.Text.RegularExpressions;
+using System.Windows.Threading;
+using Pulsar.Core.Gaming;
+
+namespace Pulsar.App.Services;
+
+public sealed record FpsReading(FrameStatistics? Live, FrameStatistics? Session, double? LastFrameMs);
+
+/// <summary>
+/// Mesure des FPS d'un seul processus avec PresentMon (événements Windows ETW : rien n'est injecté dans le jeu,
+/// aucune interaction avec l'anti-triche). ETW exige les droits administrateur : PULSAR relance sa propre exécutable
+/// en mode « assistant » (UAC) uniquement pour cette mesure ; l'assistant ne lance que PresentMon vérifié, sur un
+/// nom de processus validé, et s'arrête à la demande, ou si PULSAR se ferme.
+/// </summary>
+public sealed class FpsCaptureService : IDisposable
+{
+    public const string HelperArgument = "--fps-helper";
+    private const int MaxSessionFrames = 1_000_000;
+    private static readonly Regex SafeProcessName = new(@"^[A-Za-z0-9_\-\. ]{1,100}\.exe$", RegexOptions.Compiled);
+
+    private readonly Dispatcher _dispatcher;
+    private readonly object _gate = new();
+    private Process? _helper;
+    private EventWaitHandle? _stop;
+    private Timer? _timer;
+    private LineTail? _tail;
+    private string? _csv;
+    private PresentMonCsvParser _parser = new();
+    private FrameWindow _window = new(5000);
+    private readonly List<double> _session = new();
+    private double? _last;
+    private DateTime _startedUtc;
+    private bool _gotFrames;
+
+    public FpsCaptureService(Dispatcher dispatcher) => _dispatcher = dispatcher;
+
+    public bool IsRunning { get; private set; }
+    public string? TargetProcess { get; private set; }
+    public string Status { get; private set; } = "Mesure FPS arrêtée.";
+
+    /// <summary>Déclenché sur le thread de l'interface environ deux fois par seconde pendant une mesure.</summary>
+    public event Action<FpsReading>? Updated;
+    public event Action<string>? StatusChanged;
+
+    public static bool IsAdministrator()
+    {
+        using var id = WindowsIdentity.GetCurrent();
+        return new WindowsPrincipal(id).IsInRole(WindowsBuiltInRole.Administrator);
+    }
+
+    public static bool IsValidProcessName(string name) => SafeProcessName.IsMatch(name);
+
+    public async Task<bool> StartAsync(string processExeName)
+    {
+        if (IsRunning) Stop();
+        if (!IsValidProcessName(processExeName)) { SetStatus("Nom de processus invalide : mesure refusée."); return false; }
+        if (!PresentMonTool.TryPrepare(out _, out var err)) { SetStatus(err); return false; }
+        var exe = Environment.ProcessPath;
+        if (exe is null) { SetStatus("Chemin de l'application introuvable."); return false; }
+
+        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pulsar", "fps");
+        Directory.CreateDirectory(dir);
+        foreach (var old in Directory.EnumerateFiles(dir, "capture-*.csv"))
+        {
+            try { File.Delete(old); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+        _csv = Path.Combine(dir, $"capture-{Guid.NewGuid():N}.csv");
+        var eventName = @"Local\PulsarFpsStop-" + Guid.NewGuid().ToString("N");
+        _stop = new EventWaitHandle(false, EventResetMode.ManualReset, eventName);
+
+        try
+        {
+            var psi = new ProcessStartInfo(exe)
+            {
+                UseShellExecute = true,
+                WindowStyle = ProcessWindowStyle.Hidden,
+            };
+            if (!IsAdministrator()) psi.Verb = "runas";
+            psi.ArgumentList.Add(HelperArgument);
+            psi.ArgumentList.Add(processExeName);
+            psi.ArgumentList.Add(_csv);
+            psi.ArgumentList.Add(eventName);
+            psi.ArgumentList.Add(Environment.ProcessId.ToString());
+            SetStatus("Autorisation administrateur demandée (nécessaire pour mesurer les FPS)…");
+            _helper = Process.Start(psi);
+        }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
+        {
+            CleanUp();
+            SetStatus("Élévation refusée : la mesure FPS n'a pas été lancée.");
+            return false;
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+        {
+            App.Log("Démarrage assistant FPS : " + ex.Message);
+            CleanUp();
+            SetStatus("Impossible de lancer la mesure FPS : " + ex.Message);
+            return false;
+        }
+
+        _parser = new PresentMonCsvParser();
+        _window = new FrameWindow(5000);
+        _session.Clear();
+        _last = null;
+        _gotFrames = false;
+        _startedUtc = DateTime.UtcNow;
+        _tail = new LineTail(_csv);
+        TargetProcess = processExeName;
+        IsRunning = true;
+        SetStatus($"Mesure en cours sur {processExeName}… en attente d'images.");
+        _timer = new Timer(_ => Poll(), null, 500, 500);
+        await Task.CompletedTask;
+        return true;
+    }
+
+    private void Poll()
+    {
+        try
+        {
+            FpsReading reading;
+            string? status = null;
+            lock (_gate)
+            {
+                if (!IsRunning || _tail is null) return;
+                foreach (var line in _tail.ReadNewLines())
+                {
+                    if (!_parser.TryParse(line, out var ft)) continue;
+                    _gotFrames = true;
+                    _last = ft;
+                    _window.Add(ft);
+                    if (_session.Count < MaxSessionFrames) _session.Add(ft);
+                }
+                if (!_gotFrames && DateTime.UtcNow - _startedUtc > TimeSpan.FromSeconds(15))
+                    status = $"Aucune image reçue de {TargetProcess} : le jeu est peut-être en plein écran exclusif, fermé, ou ne présente pas d'images.";
+                else if (_gotFrames) status = $"Mesure en cours sur {TargetProcess}.";
+                reading = new FpsReading(_window.Stats(), _gotFrames ? FrameStats.Compute(_session) : null, _last);
+                if (_helper is { HasExited: true }) { status = "L'assistant de mesure s'est arrêté (jeu fermé ou mesure interrompue)."; }
+            }
+            _ = _dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (status is not null) SetStatus(status);
+                Updated?.Invoke(reading);
+                if (_helper is { HasExited: true } && IsRunning) Stop();
+            }));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            App.Log("Lecture des FPS : " + ex.Message);
+        }
+    }
+
+    /// <summary>Statistiques de toute la session de mesure (utile pour un rapport de fin de partie).</summary>
+    public FrameStatistics? SessionStats() { lock (_gate) return FrameStats.Compute(_session); }
+
+    public void Stop()
+    {
+        lock (_gate)
+        {
+            if (!IsRunning && _helper is null) return;
+            IsRunning = false;
+        }
+        try { _stop?.Set(); } catch (ObjectDisposedException) { }
+        CleanUp();
+        SetStatus("Mesure FPS arrêtée.");
+    }
+
+    private void CleanUp()
+    {
+        _timer?.Dispose(); _timer = null;
+        try { _helper?.Dispose(); } catch (InvalidOperationException) { }
+        _helper = null;
+        _stop?.Dispose(); _stop = null;
+        IsRunning = false;
+    }
+
+    private void SetStatus(string s) { Status = s; StatusChanged?.Invoke(s); }
+
+    public void Dispose() => Stop();
+
+    // ---------------- Mode « assistant » (processus élevé, sans interface) ----------------
+
+    /// <summary>args : processus, fichier CSV, nom de l'événement d'arrêt, PID de PULSAR.</summary>
+    public static int RunHelper(IReadOnlyList<string> args)
+    {
+        if (args.Count != 4 || !IsValidProcessName(args[0]) || !int.TryParse(args[3], out var parentPid)) return 3;
+        var csv = args[1];
+        var expectedDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pulsar", "fps");
+        if (!string.Equals(Path.GetDirectoryName(Path.GetFullPath(csv)), expectedDir, StringComparison.OrdinalIgnoreCase)) return 3;
+        if (!args[2].StartsWith(@"Local\PulsarFpsStop-", StringComparison.Ordinal)) return 3;
+        if (!PresentMonTool.TryPrepare(out var pm, out var err)) { App.Log("Assistant FPS : " + err); return 3; }
+
+        try
+        {
+            using var stop = EventWaitHandle.OpenExisting(args[2]);
+            var psi = new ProcessStartInfo(pm) { UseShellExecute = false, CreateNoWindow = true };
+            foreach (var a in new[] { "--process_name", args[0], "--output_file", csv, "--stop_existing_session",
+                                      "--session_name", "PulsarFps" + Environment.ProcessId, "--terminate_on_proc_exit", "--no_console_stats" })
+                psi.ArgumentList.Add(a);
+            using var child = Process.Start(psi);
+            if (child is null) return 3;
+
+            Process? parent = null;
+            try { parent = Process.GetProcessById(parentPid); } catch (ArgumentException) { }
+            while (!child.HasExited)
+            {
+                if (stop.WaitOne(500)) break;
+                if (parent is null || parent.HasExited) break; // PULSAR fermé : on ne laisse rien tourner
+            }
+            if (!child.HasExited)
+            {
+                try { child.Kill(); child.WaitForExit(3000); } catch (Exception ex) when (ex is InvalidOperationException or Win32Exception) { }
+            }
+            return 0;
+        }
+        catch (Exception ex) when (ex is IOException or WaitHandleCannotBeOpenedException or Win32Exception or InvalidOperationException)
+        {
+            App.Log("Assistant FPS : " + ex.Message);
+            return 3;
+        }
+    }
+}
