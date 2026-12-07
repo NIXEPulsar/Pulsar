@@ -7,6 +7,11 @@ on:
 permissions:
   contents: write
 
+# Une seule compilation à la fois : la publication de « latest » ne doit pas se chevaucher.
+concurrency:
+  group: build-pulsar
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: windows-latest
