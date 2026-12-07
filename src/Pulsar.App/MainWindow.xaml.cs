@@ -20,14 +20,25 @@ public partial class MainWindow : Window
         App.Context.IsWindowMinimized = () => WindowState == WindowState.Minimized;
         var vm = new MainViewModel(App.Context);
         DataContext = vm;
-        // Transition douce (fondu + glissement) à chaque changement de page : 180 ms, sans coût au repos.
+        // Transition de page : fondu + glissement + léger zoom, 260 ms, uniquement au changement (aucun coût au repos).
+        // Respecte le réglage Windows « effets d'animation » : désactivé, la page change sans animation.
         vm.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName != nameof(MainViewModel.CurrentPage)) return;
+            if (e.PropertyName != nameof(MainViewModel.CurrentPage) || !SystemParameters.ClientAreaAnimation) return;
             var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-            PageHost.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease });
-            PageShift.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, new DoubleAnimation(10, 0, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease });
+            var d = TimeSpan.FromMilliseconds(260);
+            PageHost.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, d) { EasingFunction = ease });
+            PageShift.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, new DoubleAnimation(18, 0, d) { EasingFunction = ease });
+            var zoom = new DoubleAnimation(0.985, 1, d) { EasingFunction = ease };
+            PageScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, zoom);
+            PageScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, zoom.Clone());
         };
+        // Apparition de la fenêtre au lancement.
+        if (SystemParameters.ClientAreaAnimation && !Array.Exists(App.Args, a => a == "--screenshots"))
+        {
+            Opacity = 0;
+            Loaded += (_, _) => BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(320)));
+        }
         RestoreWindowPlacement();
 
         KeyDown += (_, e) =>

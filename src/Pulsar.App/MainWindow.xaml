@@ -76,7 +76,7 @@
                 </DockPanel>
             </Border>
             <ContentControl x:Name="PageHost" Grid.Row="1" Content="{Binding CurrentPage}" RenderTransformOrigin="0.5,0">
-                <ContentControl.RenderTransform><TranslateTransform x:Name="PageShift" Y="0" /></ContentControl.RenderTransform>
+                <ContentControl.RenderTransform><TransformGroup><ScaleTransform x:Name="PageScale" ScaleX="1" ScaleY="1" /><TranslateTransform x:Name="PageShift" Y="0" /></TransformGroup></ContentControl.RenderTransform>
             </ContentControl>
         </Grid>
     </Grid>
