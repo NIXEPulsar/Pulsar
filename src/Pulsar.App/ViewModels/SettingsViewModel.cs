@@ -74,7 +74,7 @@ public sealed class SettingsViewModel : PageViewModel
         {
             var exe = Environment.ProcessPath;
             if (exe is null) return;
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = true });
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, "--restarted") { UseShellExecute = true });
             System.Windows.Application.Current.Shutdown();
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)

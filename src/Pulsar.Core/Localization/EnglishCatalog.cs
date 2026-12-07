@@ -5,6 +5,14 @@ public static class EnglishCatalog
 {
     public static readonly (string Fr, string En)[] Entries =
     {
+        ("Exporter le rapport", "Export report"),
+        ("Rapport du PC", "PC report"),
+        ("Constats", "Findings"),
+        ("CRITIQUE", "CRITICAL"),
+        ("ATTENTION", "WARNING"),
+        ("INFO", "INFO"),
+        ("Rapport enregistré : {0}", "Report saved: {0}"),
+        ("Impossible d'exporter le rapport : {0}", "Could not export the report: {0}"),
         ("Mesurer un autre programme", "Measure another program"),
         ("Pour un jeu non reconnu, un émulateur ou n'importe quelle application ouverte : lancez-la, actualisez la liste, choisissez-la.", "For an unrecognized game, an emulator or any open application: start it, refresh the list, pick it."),
         ("Actualiser la liste", "Refresh the list"),

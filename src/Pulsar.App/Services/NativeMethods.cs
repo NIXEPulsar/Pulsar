@@ -35,6 +35,16 @@ internal static class NativeMethods
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool GetSystemTimes(out FILETIME idle, out FILETIME kernel, out FILETIME user);
 
+    [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    /// <summary>Restaure (si réduite) et met au premier plan la fenêtre d'une autre instance.</summary>
+    internal static void ShowAndFocus(IntPtr hwnd)
+    {
+        ShowWindow(hwnd, 9); // SW_RESTORE
+        SetForegroundWindow(hwnd);
+    }
+
     internal const int DISPLAY_DEVICE_ATTACHED_TO_DESKTOP = 0x1;
     internal const int ENUM_CURRENT_SETTINGS = -1;
 

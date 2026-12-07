@@ -20,6 +20,14 @@ public partial class App : Application
     {
         Args = e.Args;
 
+        // Une seule instance : deux PULSAR en parallèle se disputeraient le raccourci, l'overlay et les capteurs.
+        if (!Array.Exists(Args, a => a == "--screenshots") && !AcquireSingleInstance())
+        {
+            BringExistingToFront();
+            Shutdown();
+            return;
+        }
+
         Settings.Load();
         Pulsar.Core.Localization.Loc.SetLanguage(LanguageFromArgs() ?? Settings.Current.Language);
         var culture = Pulsar.Core.Localization.Loc.Culture;
@@ -41,8 +49,27 @@ public partial class App : Application
             args.Handled = true;
         };
         AppDomain.CurrentDomain.UnhandledException += (_, args) => Log("Exception fatale : " + args.ExceptionObject);
+        TaskScheduler.UnobservedTaskException += (_, args) => { Log("Tâche en échec : " + args.Exception); args.SetObserved(); };
 
         base.OnStartup(e); // crée MainWindow (StartupUri) : le contexte existe déjà
+    }
+
+    private static Mutex? _instance;
+
+    private static bool AcquireSingleInstance()
+    {
+        // Après « Redémarrer maintenant », l'ancienne instance se ferme : on lui laisse quelques secondes.
+        var wait = Array.Exists(Args, a => a == "--restarted") ? 8000 : 0;
+        _instance = new Mutex(false, @"Local\Pulsar.SingleInstance");
+        try { return _instance.WaitOne(wait); }
+        catch (AbandonedMutexException) { return true; }
+    }
+
+    private static void BringExistingToFront()
+    {
+        var other = System.Diagnostics.Process.GetProcessesByName(System.Diagnostics.Process.GetCurrentProcess().ProcessName)
+            .FirstOrDefault(p => p.Id != Environment.ProcessId && p.MainWindowHandle != IntPtr.Zero);
+        if (other is not null) NativeMethods.ShowAndFocus(other.MainWindowHandle);
     }
 
     /// <summary>--lang en|fr : force la langue pour une exécution (vérifications automatiques), sans toucher aux réglages.</summary>

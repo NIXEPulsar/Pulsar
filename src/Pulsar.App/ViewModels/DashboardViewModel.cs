@@ -65,6 +65,7 @@ public sealed class DashboardViewModel : PageViewModel
 
         AnalyzeCommand = new RelayCommand(_ => RunAnalysis(), _ => !_isAnalyzing);
         RefreshCommand = new RelayCommand(_ => _ = DetectAsync(force: true));
+        ExportCommand = new RelayCommand(_ => ExportReport());
 
         ctx.Monitoring.Updated += OnSensors;
         _ = DetectAsync(force: false);
@@ -97,6 +98,63 @@ public sealed class DashboardViewModel : PageViewModel
 
     public ICommand AnalyzeCommand { get; }
     public ICommand RefreshCommand { get; }
+    public ICommand ExportCommand { get; }
+
+    /// <summary>Rapport HTML autonome (matériel, constats, derniers tests) à joindre à une demande d'aide ou à garder.</summary>
+    private void ExportReport()
+    {
+        try
+        {
+            var e = System.Net.WebUtility.HtmlEncode;
+            string T(string? x) => e(Pulsar.Core.Localization.Loc.T(x ?? ""));
+            var sb = new System.Text.StringBuilder();
+            sb.Append("<!doctype html><html><head><meta charset=\"utf-8\"><title>PULSAR</title><style>")
+              .Append("body{font-family:Segoe UI,Arial,sans-serif;background:#0b0f14;color:#e8eef5;margin:32px;max-width:860px}")
+              .Append("h1{color:#22d3ee}h2{border-bottom:1px solid #263241;padding-bottom:4px;margin-top:28px}")
+              .Append("td,th{padding:4px 12px 4px 0;text-align:left;vertical-align:top}.w{color:#fbbf24}.c{color:#f87171}.m{color:#8b98a9}</style></head><body>");
+            sb.Append("<h1>PULSAR — ").Append(T("Rapport du PC")).Append("</h1><p class=m>").Append(DateTimeOffset.Now.ToString("f", Pulsar.Core.Localization.Loc.Culture)).Append("</p>");
+            sb.Append("<h2>").Append(T("Matériel détaillé")).Append("</h2><table>");
+            void Row(string k, string v) => sb.Append("<tr><th>").Append(T(k)).Append("</th><td>").Append(T(v).Replace("\n", "<br>")).Append("</td></tr>");
+            Row("Processeur", CpuName); Row("Carte graphique", GpuName); Row("Mémoire (RAM)", RamText);
+            Row("Carte mère", BoardText); Row("Système", OsText);
+            foreach (var d in Disks) Row("Disque physique", d.Name + " — " + d.Detail);
+            sb.Append("</table>");
+            sb.Append("<h2>").Append(T("Constats")).Append("</h2>");
+            if (Findings.Count == 0) sb.Append("<p class=m>").Append(T(StatusText)).Append("</p>");
+            foreach (var f in Findings)
+                sb.Append("<p><b class=").Append(f.SeverityText == "CRITIQUE" ? "c" : f.IsProblem ? "w" : "m").Append(">").Append(T(f.SeverityText)).Append("</b> ")
+                  .Append(T(f.Title)).Append("<br><span class=m>").Append(T(f.Detail)).Append(" ").Append(T(f.Recommendation)).Append("</span></p>");
+            try
+            {
+                var results = new SqliteBenchmarkStore(SqliteBenchmarkStore.DefaultPath()).List().Take(15).ToList();
+                sb.Append("<h2>").Append(T("Historique")).Append("</h2>");
+                if (results.Count == 0) sb.Append("<p class=m>").Append(T("Aucun historique")).Append("</p>");
+                else
+                {
+                    sb.Append("<table>");
+                    foreach (var r in results)
+                        sb.Append("<tr><td class=m>").Append(r.Timestamp.LocalDateTime.ToString("g", Pulsar.Core.Localization.Loc.Culture)).Append("</td><td>")
+                          .Append(T(r.Name)).Append("</td><td>").Append(r.Score.ToString("0.##", Pulsar.Core.Localization.Loc.Culture)).Append(' ').Append(e(r.Unit))
+                          .Append("</td><td class=m>").Append(e(r.Label ?? "")).Append("</td></tr>");
+                    sb.Append("</table>");
+                }
+            }
+            catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException) { App.Log("Rapport : historique illisible : " + ex.Message); }
+            sb.Append("<p class=m>").Append(T("PULSAR n'affiche aucun score global : il serait arbitraire.")).Append("</p></body></html>");
+
+            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PULSAR");
+            Directory.CreateDirectory(dir);
+            var path = Path.Combine(dir, $"rapport-{DateTime.Now:yyyyMMdd-HHmm}.html");
+            File.WriteAllText(path, sb.ToString(), new System.Text.UTF8Encoding(false));
+            StatusText = Pulsar.Core.Localization.Loc.F("Rapport enregistré : {0}", path);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        {
+            App.Log("Export du rapport : " + ex.Message);
+            StatusText = "Impossible d'exporter le rapport : " + ex.Message;
+        }
+    }
 
     private void OnSensors(SensorSnapshot s)
     {

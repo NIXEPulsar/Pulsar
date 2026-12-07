@@ -38,8 +38,10 @@
                         </LinearGradientBrush>
                     </Border.Background>
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="ANALYSER MON PC"
-                                Command="{Binding AnalyzeCommand}" VerticalAlignment="Center" Margin="24,0,0,0" />
+                        <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="24,0,0,0">
+                            <Button Style="{StaticResource PrimaryButton}" Content="ANALYSER MON PC" Command="{Binding AnalyzeCommand}" />
+                            <Button Style="{StaticResource GhostButton}" Content="Exporter le rapport" Command="{Binding ExportCommand}" Margin="0,8,0,0" />
+                        </StackPanel>
                         <StackPanel VerticalAlignment="Center">
                             <c:LTextBlock Text="ÉTAT GÉNÉRAL" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
                             <c:LTextBlock Text="{Binding StatusText}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0" />
