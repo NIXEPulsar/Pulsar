@@ -12,13 +12,18 @@ public sealed class PresentMonCsvParser
     private static readonly string[] FrameTimeColumns = { "FrameTime", "MsBetweenPresents" };
     private int _frameCol = -1;
     private int _droppedCol = -1;
+    private int _appCol = -1;
 
     public bool HasHeader { get; private set; }
 
     /// <summary>Retourne true et le temps d'image (ms) si la ligne est une mesure valide.</summary>
-    public bool TryParse(string line, out double frameTimeMs)
+    public bool TryParse(string line, out double frameTimeMs) => TryParse(line, out frameTimeMs, out _);
+
+    /// <summary>Comme ci-dessus, avec le nom du programme (colonne « Application » ou « ProcessName ») s'il est présent.</summary>
+    public bool TryParse(string line, out double frameTimeMs, out string? application)
     {
         frameTimeMs = 0;
+        application = null;
         if (string.IsNullOrWhiteSpace(line)) return false;
         var cells = line.Split(',');
 
@@ -29,6 +34,7 @@ public sealed class PresentMonCsvParser
                 var name = cells[i].Trim();
                 if (_frameCol < 0 && FrameTimeColumns.Any(c => c.Equals(name, StringComparison.OrdinalIgnoreCase))) _frameCol = i;
                 if (name.Equals("Dropped", StringComparison.OrdinalIgnoreCase)) _droppedCol = i;
+                if (_appCol < 0 && (name.Equals("Application", StringComparison.OrdinalIgnoreCase) || name.Equals("ProcessName", StringComparison.OrdinalIgnoreCase))) _appCol = i;
             }
             if (_frameCol >= 0) HasHeader = true;
             return false; // la première ligne est l'en-tête
@@ -38,6 +44,7 @@ public sealed class PresentMonCsvParser
         if (!double.TryParse(cells[_frameCol], NumberStyles.Float, CultureInfo.InvariantCulture, out var v)) return false;
         if (!double.IsFinite(v) || v <= 0 || v > 10_000) return false; // valeurs absurdes écartées
         frameTimeMs = v;
+        if (_appCol >= 0 && _appCol < cells.Length) application = cells[_appCol].Trim();
         return true;
     }
 }

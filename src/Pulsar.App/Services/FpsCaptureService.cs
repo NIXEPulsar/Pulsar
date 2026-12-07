@@ -139,7 +139,13 @@ public sealed class FpsCaptureService : IDisposable
                 }
                 if (!_gotFrames && DateTime.UtcNow - _startedUtc > TimeSpan.FromSeconds(15))
                     status = $"Aucune image reçue de {TargetProcess} : le jeu est peut-être en plein écran exclusif, fermé, ou ne présente pas d'images. Détail : {DiagnosticTail()}";
-                else if (_gotFrames) status = $"Mesure en cours sur {TargetProcess}.";
+                else if (_gotFrames)
+                {
+                    var actual = ActualProgram();
+                    status = actual is not null && !actual.Equals(TargetProcess, StringComparison.OrdinalIgnoreCase)
+                        ? Pulsar.Core.Localization.Loc.F("Mesure en cours sur {0} ({1} ne présente pas d'images : repli automatique).", actual, TargetProcess)
+                        : $"Mesure en cours sur {TargetProcess}.";
+                }
                 reading = new FpsReading(_window.Stats(), _gotFrames ? FrameStats.Compute(_session) : null, _last);
                 if (_helper is { HasExited: true }) { status = "L'assistant de mesure s'est arrêté : " + DiagnosticTail(); }
             }
@@ -211,18 +217,52 @@ public sealed class FpsCaptureService : IDisposable
                 RedirectStandardOutput = true, RedirectStandardError = true,
                 WorkingDirectory = Path.GetDirectoryName(csv)!,
             };
-            foreach (var a in new[] { "--process_name", args[0], "--output_file", csv, "--stop_existing_session",
+            // Tous les programmes sont observés (sortie standard, rien n'est écrit sur le disque pour les autres) :
+            // seul le programme retenu est copié dans le CSV lu par PULSAR.
+            foreach (var a in new[] { "--output_stdout", "--stop_existing_session",
                                       "--session_name", "PulsarFps" + Environment.ProcessId, "--no_console_stats" })
                 psi.ArgumentList.Add(a);
             var diag = csv + ".log";
             using var log = new StreamWriter(diag, false) { AutoFlush = true };
-            log.WriteLine("PresentMon " + string.Join(' ', psi.ArgumentList));
+            log.WriteLine("PresentMon " + string.Join(' ', psi.ArgumentList) + " ; cible " + args[0]);
             using var child = Process.Start(psi);
             if (child is null) { log.WriteLine("Lancement impossible."); return 3; }
-            child.OutputDataReceived += (_, e) => { if (e.Data is not null) lock (log) log.WriteLine(e.Data); };
+
+            var selector = new PresentSourceSelector(args[0]);
+            var parser = new PresentMonCsvParser();
+            using var output = new StreamWriter(csv, false) { AutoFlush = true };
+            string? header = null;
+            long lines = 0, copied = 0;
+            var started = DateTime.UtcNow;
+            var announced = false;
+            var gate = new object();
+            child.OutputDataReceived += (_, e) =>
+            {
+                if (e.Data is null) return;
+                lock (gate)
+                {
+                    lines++;
+                    if (lines <= 2) lock (log) log.WriteLine("stdout: " + e.Data);
+                    if (header is null)
+                    {
+                        parser.TryParse(e.Data, out _, out _);
+                        if (parser.HasHeader) { header = e.Data; output.WriteLine(header); }
+                        return;
+                    }
+                    if (!parser.TryParse(e.Data, out _, out var app)) return;
+                    if (selector.Accept(app)) { output.WriteLine(e.Data); copied++; }
+                    if (!announced && selector.Chosen is not null)
+                    {
+                        announced = true;
+                        lock (log) log.WriteLine(selector.IsFallback ? "Mesure sur " + selector.Chosen : "Programme demandé détecté : " + selector.Chosen);
+                    }
+                }
+            };
             child.ErrorDataReceived += (_, e) => { if (e.Data is not null) lock (log) log.WriteLine("ERR " + e.Data); };
             child.BeginOutputReadLine();
             child.BeginErrorReadLine();
+            var seenFile = csv + ".seen";
+            var lastSeen = DateTime.MinValue;
 
             Process? parent = null;
             try { parent = Process.GetProcessById(parentPid); } catch (ArgumentException) { }
@@ -230,6 +270,21 @@ public sealed class FpsCaptureService : IDisposable
             {
                 if (stop.WaitOne(500)) break;
                 if (parent is null || parent.HasExited) break; // PULSAR fermé : on ne laisse rien tourner
+                lock (gate)
+                {
+                    if (!announced && DateTime.UtcNow - started > TimeSpan.FromSeconds(8) && selector.TryFallback() is { } alt)
+                    {
+                        announced = true;
+                        lock (log) log.WriteLine($"{args[0]} ne présente aucune image : repli sur {alt}");
+                    }
+                    if (DateTime.UtcNow - lastSeen > TimeSpan.FromSeconds(2))
+                    {
+                        lastSeen = DateTime.UtcNow;
+                        var text = $"lignes={lines} copiées={copied} mesuré={selector.Chosen ?? "-"} repli={selector.IsFallback}\n" +
+                                   string.Join("\n", selector.Top(6).Select(t => $"{t.App}={t.Frames}"));
+                        try { File.WriteAllText(seenFile, text); } catch (IOException) { }
+                    }
+                }
             }
             if (!child.HasExited)
             {
@@ -246,6 +301,23 @@ public sealed class FpsCaptureService : IDisposable
         }
     }
 
+    /// <summary>Programme réellement mesuré, d'après le fichier de suivi de l'assistant (null si inconnu).</summary>
+    private string? ActualProgram()
+    {
+        try
+        {
+            if (_csv is null || !File.Exists(_csv + ".seen")) return null;
+            using var fs = new FileStream(_csv + ".seen", FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var sr = new StreamReader(fs);
+            var first = sr.ReadLine() ?? "";
+            var i = first.IndexOf("mesuré=", StringComparison.Ordinal);
+            if (i < 0) return null;
+            var v = first[(i + 7)..].Split(' ')[0];
+            return v == "-" ? null : v;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
     /// <summary>Dernières lignes du journal de l'assistant (arguments, messages de PresentMon), pour expliquer un échec.</summary>
     private string DiagnosticTail()
     {
@@ -255,7 +327,14 @@ public sealed class FpsCaptureService : IDisposable
             using var fs = new FileStream(_csv + ".log", FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             using var sr = new StreamReader(fs);
             var lines = sr.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            return string.Join(" | ", lines.TakeLast(4));
+            var tail = string.Join(" | ", lines.TakeLast(4));
+            if (File.Exists(_csv + ".seen"))
+            {
+                using var f2 = new FileStream(_csv + ".seen", FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                using var r2 = new StreamReader(f2);
+                tail += " || Programmes qui présentent des images : " + string.Join(", ", r2.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+            }
+            return tail;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return "journal illisible."; }
     }
