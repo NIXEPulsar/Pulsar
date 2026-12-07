@@ -567,7 +567,7 @@
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"><StackPanel>
                     <c:LTextBlock Text="{Binding StepText}" FontWeight="SemiBold" />
                     <c:LTextBlock Text="{Binding StepInfo}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8" />
-                    <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress}" Height="6" Foreground="{StaticResource AccentBrush}" Background="#13243A" BorderThickness="0" />
+                    <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress, Mode=OneWay}" Height="6" Foreground="{StaticResource AccentBrush}" Background="#13243A" BorderThickness="0" />
                 </StackPanel></Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12" Visibility="{Binding HasReport, Converter={StaticResource BoolToVis}}"><StackPanel>

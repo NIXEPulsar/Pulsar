@@ -61,6 +61,7 @@ jobs:
           Get-Content diag\result.txt
           "----- pulsar.log -----"
           if (Test-Path diag\pulsar.log) { Get-Content diag\pulsar.log } else { "(aucun journal d'erreur)" }
+          if ((Test-Path diag\pulsar.log) -and (Select-String -Path diag\pulsar.log -Pattern "Exception non gérée" -Quiet)) { throw "Le démarrage de l'application a produit une exception non gérée (voir le journal ci-dessus)." }
           Add-Type -AssemblyName System.Drawing
           $codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
           $ep = New-Object System.Drawing.Imaging.EncoderParameters(1)
