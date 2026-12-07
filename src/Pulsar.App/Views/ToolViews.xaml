@@ -316,6 +316,28 @@
                 </StackPanel></Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                    <c:LTextBlock Text="Chaîne de mesure FPS" FontWeight="SemiBold" />
+                    <c:LTextBlock Text="{Binding DiagHeadline}" FontSize="15" TextWrapping="Wrap" Margin="0,4,0,2" />
+                    <c:LTextBlock Text="{Binding DiagDetail}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10" />
+                    <StackPanel Margin="0,0,0,10">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,3"><TextBlock Text="{Binding GlyphDetected}" Foreground="{StaticResource AccentBrush}" Width="22" FontWeight="Bold" /><c:LTextBlock Text="1. Jeu détecté (programme en cours d'exécution)" /></StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,3"><TextBlock Text="{Binding GlyphCapture}" Foreground="{StaticResource AccentBrush}" Width="22" FontWeight="Bold" /><c:LTextBlock Text="2. Capture active (PresentMon écoute Windows)" /></StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,3"><TextBlock Text="{Binding GlyphFrames}" Foreground="{StaticResource AccentBrush}" Width="22" FontWeight="Bold" /><c:LTextBlock Text="3. Images reçues du jeu" /></StackPanel>
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="{Binding GlyphMeasured}" Foreground="{StaticResource AccentBrush}" Width="22" FontWeight="Bold" /><c:LTextBlock Text="4. FPS mesurés (statistiques calculées)" /></StackPanel>
+                    </StackPanel>
+                    <c:LTextBlock Text="Programmes qui affichent des images (diagnostic)" Style="{StaticResource Muted}" FontSize="12" Margin="0,4,0,4" />
+                    <ItemsControl ItemsSource="{Binding SeenRows}">
+                        <ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" Foreground="#C9D1D9" FontSize="12" Margin="0,0,0,2" /></DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <WrapPanel Margin="0,10,0,0">
+                        <Button Style="{StaticResource GhostButton}" Content="Tester la capture FPS (sans jeu)" Command="{Binding SelfTestCommand}" Margin="0,0,10,6" />
+                        <Button Style="{StaticResource GhostButton}" Content="Copier le diagnostic" Command="{Binding CopyDiagnosticCommand}" Margin="0,0,10,6" />
+                    </WrapPanel>
+                    <TextBlock Text="{Binding SelfTestText}" Foreground="#9AA4B2" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0" />
+                    <c:LTextBlock Text="{Binding MethodNote}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0" />
+                </StackPanel></Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
                     <c:LTextBlock Text="Mesures en direct" FontWeight="SemiBold" />
                     <c:LTextBlock Text="{Binding FpsStatus}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,10" />
                     <UniformGrid Columns="2">
@@ -323,6 +345,8 @@
                         <StackPanel Margin="0,0,0,10"><c:LTextBlock Text="Frametime" Style="{StaticResource Muted}" FontSize="12" /><c:LTextBlock Text="{Binding FrametimeText}" FontSize="22" FontWeight="SemiBold" /></StackPanel>
                         <StackPanel Margin="0,0,0,10"><c:LTextBlock Text="1% low" Style="{StaticResource Muted}" FontSize="12" /><c:LTextBlock Text="{Binding LowText}" FontSize="22" FontWeight="SemiBold" /></StackPanel>
                         <StackPanel Margin="0,0,0,10"><c:LTextBlock Text="Pire image" Style="{StaticResource Muted}" FontSize="12" /><c:LTextBlock Text="{Binding MaxText}" FontSize="22" FontWeight="SemiBold" /></StackPanel>
+                        <StackPanel Margin="0,0,0,10"><c:LTextBlock Text="FPS minimum (session)" Style="{StaticResource Muted}" FontSize="12" /><c:LTextBlock Text="{Binding MinFpsText}" FontSize="22" FontWeight="SemiBold" /></StackPanel>
+                        <StackPanel Margin="0,0,0,10"><c:LTextBlock Text="0,1% low (session)" Style="{StaticResource Muted}" FontSize="12" /><c:LTextBlock Text="{Binding PointOneText}" FontSize="22" FontWeight="SemiBold" /></StackPanel>
                         <StackPanel Margin="0,0,0,10"><c:LTextBlock Text="CPU (charge · température)" Style="{StaticResource Muted}" FontSize="12" /><c:LTextBlock Text="{Binding CpuText}" FontSize="16" /></StackPanel>
                         <StackPanel Margin="0,0,0,10"><c:LTextBlock Text="GPU (charge · température)" Style="{StaticResource Muted}" FontSize="12" /><c:LTextBlock Text="{Binding GpuText}" FontSize="16" /></StackPanel>
                         <StackPanel><c:LTextBlock Text="RAM" Style="{StaticResource Muted}" FontSize="12" /><c:LTextBlock Text="{Binding RamText}" FontSize="16" /></StackPanel>

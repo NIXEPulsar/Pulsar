@@ -34,6 +34,12 @@ public sealed class FpsCaptureService : IDisposable
     private double? _last;
     private DateTime _startedUtc;
     private bool _gotFrames;
+    private bool _declined;
+    private FpsDiagnosis _diagnosis = FpsDiagnosis.Idle;
+    private IReadOnlyList<(string App, int Frames)> _seen = Array.Empty<(string, int)>();
+    private DateTime _lastProcessCheck = DateTime.MinValue;
+    private bool _targetRunning;
+    private FpsStage _loggedStage = FpsStage.Idle;
 
     public FpsCaptureService(Dispatcher dispatcher) => _dispatcher = dispatcher;
 
@@ -47,6 +53,15 @@ public sealed class FpsCaptureService : IDisposable
     /// <summary>Déclenché à la fin d'une mesure (arrêt demandé, jeu fermé ou assistant arrêté), avant l'effacement de l'état.</summary>
     public event Action? Stopped;
     public event Action? Started;
+    public event Action<FpsDiagnosis>? DiagnosisChanged;
+
+    /// <summary>Dernier diagnostic de la chaîne (conservé après un échec pour pouvoir l'afficher).</summary>
+    public FpsDiagnosis Diagnosis => _diagnosis;
+    /// <summary>Programmes qui ont affiché des images pendant la dernière capture (diagnostic), du plus actif au moins actif.</summary>
+    public IReadOnlyList<(string App, int Frames)> SeenPrograms => _seen;
+    /// <summary>Copie des frametimes (ms) de la session en cours.</summary>
+    public double[] SessionFrames() { lock (_gate) return _session.ToArray(); }
+    public static string DiagnosticFile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pulsar", "fps", "last-diagnostic.txt");
 
     public static bool IsAdministrator()
     {
@@ -59,10 +74,16 @@ public sealed class FpsCaptureService : IDisposable
     public async Task<bool> StartAsync(string processExeName)
     {
         if (IsRunning) Stop();
-        if (!IsValidProcessName(processExeName)) { SetStatus("Nom de processus invalide : mesure refusée."); return false; }
-        if (!PresentMonTool.TryPrepare(out _, out var err)) { SetStatus(err); return false; }
+        _declined = false;
+        _seen = Array.Empty<(string, int)>();
+        _loggedStage = FpsStage.Idle;
+        TargetProcess = processExeName;
+        Publish(new FpsDiagnosis(FpsStage.Starting, false, false, false, false, "Démarrage de la capture…", null, null));
+        if (!IsValidProcessName(processExeName)) { Fail("Nom de processus invalide.", "Seuls les noms d'exécutables simples (lettres, chiffres, point, tiret) sont acceptés.", "Nom de processus invalide : mesure refusée."); return false; }
+        if (!PresentMonTool.TryPrepare(out _, out var err)) { Fail("PresentMon est inutilisable.", err, err); return false; }
         var exe = Environment.ProcessPath;
-        if (exe is null) { SetStatus("Chemin de l'application introuvable."); return false; }
+        if (exe is null) { Fail("Chemin de l'application introuvable.", "Environment.ProcessPath est vide.", "Chemin de l'application introuvable."); return false; }
+        App.Log($"FPS : démarrage de la capture sur {processExeName} (administrateur déjà actif : {IsAdministrator()}).");
 
         var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pulsar", "fps");
         Directory.CreateDirectory(dir);
@@ -93,6 +114,9 @@ public sealed class FpsCaptureService : IDisposable
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {
             CleanUp();
+            _declined = true;
+            App.Log("FPS : élévation refusée par l'utilisateur (UAC).");
+            Publish(FpsDiagnosis.Classify(MakeInput(captureRequested: true)));
             SetStatus("Élévation refusée : la mesure FPS n'a pas été lancée.");
             return false;
         }
@@ -100,7 +124,7 @@ public sealed class FpsCaptureService : IDisposable
         {
             App.Log("Démarrage assistant FPS : " + ex.Message);
             CleanUp();
-            SetStatus("Impossible de lancer la mesure FPS : " + ex.Message);
+            Fail("Impossible de lancer l'assistant de mesure.", ex.Message, "Impossible de lancer la mesure FPS : " + ex.Message);
             return false;
         }
 
@@ -125,6 +149,7 @@ public sealed class FpsCaptureService : IDisposable
         try
         {
             FpsReading reading;
+            FpsDiagnosis diagnosis;
             string? status = null;
             lock (_gate)
             {
@@ -148,10 +173,14 @@ public sealed class FpsCaptureService : IDisposable
                 }
                 reading = new FpsReading(_window.Stats(), _gotFrames ? FrameStats.Compute(_session) : null, _last);
                 if (_helper is { HasExited: true }) { status = "L'assistant de mesure s'est arrêté : " + DiagnosticTail(); }
+                diagnosis = FpsDiagnosis.Classify(MakeInput(captureRequested: true));
+                if (diagnosis.Stage is FpsStage.Failed or FpsStage.WaitingForFrames && diagnosis.Reason is not null)
+                    status = string.Join(" ", new[] { diagnosis.Headline, diagnosis.Reason, diagnosis.Advice }.Where(x => x is not null));
             }
             _ = _dispatcher.BeginInvoke(new Action(() =>
             {
                 if (status is not null) SetStatus(status);
+                Publish(diagnosis);
                 Updated?.Invoke(reading);
                 if (_helper is { HasExited: true } && IsRunning) Stop(keepStatus: true);
             }));
@@ -175,12 +204,17 @@ public sealed class FpsCaptureService : IDisposable
         try { _stop?.Set(); } catch (ObjectDisposedException) { }
         CleanUp();
         Stopped?.Invoke();
-        if (!keepStatus) SetStatus("Mesure FPS arrêtée.");
+        if (!keepStatus)
+        {
+            SetStatus("Mesure FPS arrêtée.");
+            Publish(FpsDiagnosis.Idle);
+        }
     }
 
     private void CleanUp()
     {
         _timer?.Dispose(); _timer = null;
+        WriteDiagnosticFile();
         try { _helper?.Dispose(); } catch (InvalidOperationException) { }
         _helper = null;
         _stop?.Dispose(); _stop = null;
@@ -263,6 +297,7 @@ public sealed class FpsCaptureService : IDisposable
             child.BeginErrorReadLine();
             var seenFile = csv + ".seen";
             var lastSeen = DateTime.MinValue;
+            lock (log) log.WriteLine($"PresentMon lancé (pid {child.Id}) à {DateTime.Now:HH:mm:ss.fff}");
 
             Process? parent = null;
             try { parent = Process.GetProcessById(parentPid); } catch (ArgumentException) { }
@@ -280,7 +315,7 @@ public sealed class FpsCaptureService : IDisposable
                     if (DateTime.UtcNow - lastSeen > TimeSpan.FromSeconds(2))
                     {
                         lastSeen = DateTime.UtcNow;
-                        var text = $"lignes={lines} copiées={copied} mesuré={selector.Chosen ?? "-"} repli={selector.IsFallback}\n" +
+                        var text = $"lignes={lines} copiées={copied} mesuré={selector.Chosen ?? "-"} repli={selector.IsFallback} pm={(child.HasExited ? "exit:" + child.ExitCode : "alive")}\n" +
                                    string.Join("\n", selector.Top(6).Select(t => $"{t.App}={t.Frames}"));
                         try { File.WriteAllText(seenFile, text); } catch (IOException) { }
                     }
@@ -290,7 +325,13 @@ public sealed class FpsCaptureService : IDisposable
             {
                 try { child.Kill(); child.WaitForExit(3000); } catch (Exception ex) when (ex is InvalidOperationException or Win32Exception) { }
             }
-            else lock (log) log.WriteLine("PresentMon s'est arrêté de lui-même, code " + child.ExitCode);
+            else
+            {
+                lock (log) log.WriteLine("PresentMon s'est arrêté de lui-même, code " + child.ExitCode);
+                try { File.WriteAllText(seenFile, $"lignes={lines} copiées={copied} mesuré={selector.Chosen ?? "-"} repli={selector.IsFallback} pm=exit:{child.ExitCode}\n" +
+                                                  string.Join("\n", selector.Top(6).Select(t => $"{t.App}={t.Frames}"))); }
+                catch (IOException) { }
+            }
             return 0;
         }
         catch (Exception ex) when (ex is IOException or WaitHandleCannotBeOpenedException or Win32Exception or InvalidOperationException)
@@ -299,6 +340,133 @@ public sealed class FpsCaptureService : IDisposable
             Note("Assistant : " + ex.Message);
             return 3;
         }
+    }
+
+    private void Fail(string headline, string reason, string status)
+    {
+        App.Log($"FPS : ÉCHEC — {headline} {reason}");
+        Publish(new FpsDiagnosis(FpsStage.Failed, false, false, false, false, headline, reason, null));
+        SetStatus(status);
+    }
+
+    /// <summary>Publie un diagnostic ; journalise chaque changement d'étape (jamais en boucle).</summary>
+    private void Publish(FpsDiagnosis d)
+    {
+        var changed = d.Stage != _loggedStage;
+        _diagnosis = d;
+        if (changed)
+        {
+            _loggedStage = d.Stage;
+            App.Log($"FPS : étape {d.Stage} — {d.Headline}{(d.Reason is null ? "" : " | " + d.Reason)} " +
+                    $"[détecté={d.Detected} capture={d.CaptureActive} images={d.FramesReceived} mesuré={d.Measured}]");
+            if (d.Stage is FpsStage.Failed or FpsStage.Measured) WriteDiagnosticFile();
+        }
+        DiagnosisChanged?.Invoke(d);
+    }
+
+    private sealed record SeenInfo(long Lines, long Copied, string? Measured, string? PresentMon, IReadOnlyList<(string App, int Frames)> Top);
+
+    private SeenInfo? ReadSeen()
+    {
+        try
+        {
+            if (_csv is null || !File.Exists(_csv + ".seen")) return null;
+            using var fs = new FileStream(_csv + ".seen", FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var sr = new StreamReader(fs);
+            var lines = sr.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (lines.Length == 0) return null;
+            string Field(string key)
+            {
+                var i = lines[0].IndexOf(key + "=", StringComparison.Ordinal);
+                return i < 0 ? "" : lines[0][(i + key.Length + 1)..].Split(' ')[0];
+            }
+            _ = long.TryParse(Field("lignes"), out var n);
+            _ = long.TryParse(Field("copiées"), out var c);
+            var measured = Field("mesuré");
+            var top = new List<(string, int)>();
+            foreach (var l in lines.Skip(1))
+            {
+                var eq = l.LastIndexOf('=');
+                if (eq > 0 && int.TryParse(l[(eq + 1)..], out var f)) top.Add((l[..eq], f));
+            }
+            return new SeenInfo(n, c, measured is "" or "-" ? null : measured, Field("pm"), top);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    private string? HelperError()
+    {
+        try
+        {
+            if (_csv is null || !File.Exists(_csv + ".log")) return null;
+            using var fs = new FileStream(_csv + ".log", FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var sr = new StreamReader(fs);
+            var lines = sr.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var err = lines.LastOrDefault(l => l.StartsWith("ERR ", StringComparison.Ordinal) || l.Contains("Lancement impossible") || l.Contains("s'est arrêté") || l.StartsWith("Assistant", StringComparison.Ordinal));
+            return err;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    private FpsDiagnosisInput MakeInput(bool captureRequested)
+    {
+        var seen = ReadSeen();
+        if (seen is not null) _seen = seen.Top;
+        var target = TargetProcess ?? "";
+        if (DateTime.UtcNow - _lastProcessCheck > TimeSpan.FromSeconds(2) && target.Length > 4)
+        {
+            _lastProcessCheck = DateTime.UtcNow;
+            try
+            {
+                var procs = Process.GetProcessesByName(target[..^4]);
+                _targetRunning = procs.Length > 0;
+                foreach (var p in procs) p.Dispose();
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or Win32Exception) { }
+        }
+        var helperLog = _csv is not null && File.Exists(_csv + ".log");
+        var exited = false; int? code = null;
+        try { if (_helper is { HasExited: true }) { exited = true; code = _helper.ExitCode; } }
+        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception) { }
+        var pmState = seen?.PresentMon ?? "";
+        var pmAlive = !pmState.StartsWith("exit", StringComparison.Ordinal);
+        return new FpsDiagnosisInput(target, captureRequested, _declined, helperLog, exited, code, pmAlive,
+            pmAlive ? null : (HelperError() ?? "PresentMon : " + pmState),
+            _targetRunning, seen?.Lines ?? 0, seen?.Copied ?? 0, _session.Count,
+            (DateTime.UtcNow - _startedUtc).TotalSeconds, _seen, seen?.Measured);
+    }
+
+    /// <summary>Écrit le diagnostic complet (étapes, causes, programmes vus, journal de l'assistant) : à joindre à un rapport de problème.</summary>
+    public void WriteDiagnosticFile()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(DiagnosticFile)!);
+            var sb = new System.Text.StringBuilder();
+            var d = _diagnosis;
+            sb.AppendLine($"PULSAR — diagnostic FPS ({DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss zzz})");
+            sb.AppendLine($"Programme visé : {TargetProcess ?? "-"}");
+            sb.AppendLine($"Étape : {d.Stage}");
+            sb.AppendLine($"  1. Jeu détecté        : {(d.Detected ? "oui" : "non")}");
+            sb.AppendLine($"  2. Capture active     : {(d.CaptureActive ? "oui" : "non")}");
+            sb.AppendLine($"  3. Images reçues      : {(d.FramesReceived ? "oui" : "non")}");
+            sb.AppendLine($"  4. FPS mesurés        : {(d.Measured ? "oui" : "non")}");
+            sb.AppendLine($"Résumé : {d.Headline}");
+            if (d.Reason is not null) sb.AppendLine($"Cause : {d.Reason}");
+            if (d.Advice is not null) sb.AppendLine($"Conseil : {d.Advice}");
+            sb.AppendLine($"Images valides en session : {_session.Count}");
+            sb.AppendLine("Programmes qui affichent des images (images vues) : " +
+                          (_seen.Count == 0 ? "aucun" : string.Join(", ", _seen.Select(s => $"{s.App}={s.Frames}"))));
+            if (_csv is not null && File.Exists(_csv + ".log"))
+            {
+                sb.AppendLine("--- journal de l'assistant ---");
+                using var fs = new FileStream(_csv + ".log", FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                using var sr = new StreamReader(fs);
+                sb.AppendLine(sr.ReadToEnd().TrimEnd());
+            }
+            File.WriteAllText(DiagnosticFile, sb.ToString());
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { App.Log("Écriture du diagnostic FPS : " + ex.Message); }
     }
 
     /// <summary>Programme réellement mesuré, d'après le fichier de suivi de l'assistant (null si inconnu).</summary>

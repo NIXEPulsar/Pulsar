@@ -56,6 +56,8 @@ public sealed class GamingViewModel : PageViewModel
         UndoGamingModeCommand = new RelayCommand(_ => _ = RunGamingModeAsync(prepare: false), _ => !_busy);
         BottleneckCommand = new RelayCommand(_ => AnalyzeBottleneck());
         ClearSessionsCommand = new RelayCommand(_ => ClearSessions());
+        SelfTestCommand = new RelayCommand(_ => _ = SelfTestAsync(), _ => !_selfTesting && !_ctx.Fps.IsRunning);
+        CopyDiagnosticCommand = new RelayCommand(_ => CopyDiagnostic());
         RefreshOtherCommand = new RelayCommand(_ => _ = RefreshOtherAsync());
         MeasureOtherCommand = new RelayCommand(_ => _ = MeasureOtherAsync(), _ => _otherChoice.SelectedValue is string && !_busy);
         ScanCommand = new RelayCommand(_ => _ = ScanAsync(), _ => !_scanning);
@@ -76,6 +78,8 @@ public sealed class GamingViewModel : PageViewModel
 
         _ctx.Fps.Updated += OnFps;
         _ctx.Fps.Stopped += SaveSession;
+        _ctx.Fps.DiagnosisChanged += OnDiagnosis;
+        OnDiagnosis(_ctx.Fps.Diagnosis);
         _ctx.Fps.Started += () => { BeginSession(_ctx.Overlay.GameName ?? _ctx.Fps.TargetProcess ?? "", _ctx.Fps.TargetProcess ?? ""); _runningTimer.Start(); };
         LoadSessions();
         _ctx.Fps.StatusChanged += s => { FpsStatus = s; };
@@ -120,6 +124,9 @@ public sealed class GamingViewModel : PageViewModel
     public bool HasSelection => _selected is not null;
 
     public string ScanNote { get => _scanNote; private set => Set(ref _scanNote, value); }
+    private string _minFpsText = "N/D", _pointOneText = "N/D (≥ 1000 images requises)";
+    public string MinFpsText { get => _minFpsText; private set => Set(ref _minFpsText, value); }
+    public string PointOneText { get => _pointOneText; private set => Set(ref _pointOneText, value); }
     public string FpsStatus { get => _fpsStatus; private set => Set(ref _fpsStatus, value); }
     public string Message { get => _message; private set => Set(ref _message, value); }
     public bool IsScanning => _scanning;
@@ -452,6 +459,76 @@ public sealed class GamingViewModel : PageViewModel
     // ---- Historique des sessions (FPS, températures, consommation) ----
     public ObservableCollection<string> SessionRows { get; } = new();
     public ICommand ClearSessionsCommand { get; }
+    public ICommand SelfTestCommand { get; }
+    public ICommand CopyDiagnosticCommand { get; }
+
+    // ---- Chaîne de mesure FPS : jeu détecté → capture active → images reçues → FPS mesurés ----
+    private string _glyphDetected = "○", _glyphCapture = "○", _glyphFrames = "○", _glyphMeasured = "○";
+    private string _diagHeadline = "Aucune mesure en cours.", _diagDetail = "", _selfTestText = "";
+    private bool _selfTesting;
+    public string GlyphDetected { get => _glyphDetected; private set => Set(ref _glyphDetected, value); }
+    public string GlyphCapture { get => _glyphCapture; private set => Set(ref _glyphCapture, value); }
+    public string GlyphFrames { get => _glyphFrames; private set => Set(ref _glyphFrames, value); }
+    public string GlyphMeasured { get => _glyphMeasured; private set => Set(ref _glyphMeasured, value); }
+    public string DiagHeadline { get => _diagHeadline; private set => Set(ref _diagHeadline, value); }
+    public string DiagDetail { get => _diagDetail; private set => Set(ref _diagDetail, value); }
+    public string SelfTestText { get => _selfTestText; private set => Set(ref _selfTestText, value); }
+    public ObservableCollection<string> SeenRows { get; } = new();
+    public string MethodNote => "Méthode de mesure : PresentMon (événements Windows ETW). Aucune injection dans le jeu, aucun contournement d'anti-triche. " +
+                                "En plein écran exclusif, l'affichage d'un overlay peut être limité : utilisez le mode fenêtré sans bordure.";
+
+    private void OnDiagnosis(FpsDiagnosis d)
+    {
+        var ok = new[] { d.Detected, d.CaptureActive, d.FramesReceived, d.Measured };
+        var first = Array.IndexOf(ok, false);
+        string G(int i) => ok[i] ? "✓" : i == first && d.Stage != FpsStage.Idle ? (d.Stage == FpsStage.Failed ? "✗" : "…") : "○";
+        GlyphDetected = G(0); GlyphCapture = G(1); GlyphFrames = G(2); GlyphMeasured = G(3);
+        DiagHeadline = d.Headline;
+        DiagDetail = string.Join(" ", new[] { d.Reason, d.Advice }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        SeenRows.Clear();
+        foreach (var (app, frames) in _ctx.Fps.SeenPrograms.Take(8)) SeenRows.Add($"{app} — {frames} images");
+    }
+
+    private async Task SelfTestAsync()
+    {
+        _selfTesting = true;
+        CommandManager.InvalidateRequerySuggested();
+        SelfTestText = "Test en cours (environ 30 secondes). Une demande d'autorisation Windows peut apparaître : elle est nécessaire pour lire les événements d'affichage.";
+        try
+        {
+            var result = await FpsSelfTest.RunAsync(_ctx.Fps, m => SelfTestText = m);
+            var head = result.Overall switch
+            {
+                FpsValidator.Verdict.Pass => "✓ La chaîne FPS fonctionne sur ce PC : une source de 60 images/s connue a été mesurée correctement. Si votre jeu n'affiche rien, le problème vient du jeu (nom de processus, mode d'affichage), pas de PULSAR.",
+                FpsValidator.Verdict.Fail => "✗ La chaîne FPS ne mesure pas correctement sur ce PC. Copiez le diagnostic et envoyez-le.",
+                _ => "… Test non concluant : PULSAR ne peut pas conclure sur ce PC. Aucun FPS n'est affirmé. Copiez le diagnostic.",
+            };
+            SelfTestText = head + "\n" + string.Join("\n", result.Lines);
+        }
+        catch (Exception ex)
+        {
+            App.Log("Banc d'essai FPS : " + ex);
+            SelfTestText = "Le test a échoué : " + ex.Message;
+        }
+        finally { _selfTesting = false; CommandManager.InvalidateRequerySuggested(); }
+    }
+
+    private void CopyDiagnostic()
+    {
+        try
+        {
+            _ctx.Fps.WriteDiagnosticFile();
+            var sb = new StringBuilder();
+            if (SelfTestText.Length > 0) sb.AppendLine(SelfTestText).AppendLine();
+            if (File.Exists(FpsCaptureService.DiagnosticFile)) sb.AppendLine(File.ReadAllText(FpsCaptureService.DiagnosticFile));
+            System.Windows.Clipboard.SetText(sb.ToString());
+            Message = "Diagnostic FPS copié dans le presse-papiers. Fichier : " + FpsCaptureService.DiagnosticFile;
+        }
+        catch (Exception ex) when (ex is IOException or System.Runtime.InteropServices.COMException or UnauthorizedAccessException)
+        {
+            Message = "Copie impossible : " + ex.Message;
+        }
+    }
     private SensorAccumulator? _acc;
     private DateTimeOffset _sessionStart;
     private string _sessionGame = "", _sessionProcess = "";
@@ -566,6 +643,8 @@ public sealed class GamingViewModel : PageViewModel
             MaxText = $"{l.MaxFrametimeMs:0.0} ms";
         }
         else FpsText = FrametimeText = LowText = MaxText = "N/D";
+        MinFpsText = r.Session is { } m ? $"{m.MinFps:0} FPS" : "N/D";
+        PointOneText = r.Session?.PointOneLowFps is { } po ? $"{po:0} FPS" : "N/D (≥ 1000 images requises)";
         if (r.Session is { } ss)
             SessionText = $"Session en cours : {ss.AverageFps:0} FPS en moyenne, 1% low {ss.OnePercentLowFps:0} FPS ({ss.FrameCount} images). Fenêtre « live » : 5 dernières secondes.";
         CommandManager.InvalidateRequerySuggested();

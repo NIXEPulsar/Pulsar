@@ -20,6 +20,10 @@ public static class Program
                 return Services.RestorePointService.CreateInProcess();
             if (args.Length == 5 && args[0] == Services.FpsCaptureService.HelperArgument)
                 return Services.FpsCaptureService.RunHelper(args.Skip(1).ToArray());
+            if (args.Length == 3 && args[0] == Services.PresentTestWindow.Argument
+                && double.TryParse(args[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var presentFps)
+                && double.TryParse(args[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var presentSeconds))
+                return Services.PresentTestWindow.Run(presentFps, presentSeconds);
             if (args.Length == 2 && args[0] == "--selftest")
                 return Services.SelfTest.Run(args[1]);
 

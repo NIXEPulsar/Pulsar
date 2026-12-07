@@ -100,6 +100,21 @@ jobs:
             $lines | Select-Object -Skip 1 -First 3 | ForEach-Object { "FPSCHAIN row=" + $_ }
           } else { "FPSCHAIN csv absent" }
           if (Test-Path "$csv.log") { Get-Content "$csv.log" | ForEach-Object { "FPSCHAIN log | $_" } } else { "FPSCHAIN pas de journal assistant" }
+      - name: Validation FPS (banc d'essai avec source d'images de cadence connue)
+        shell: pwsh
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          New-Item -ItemType Directory -Force -Path diag | Out-Null
+          $out = "$PWD\diag\fps-selftest.txt"
+          $p = Start-Process -FilePath "publish\Pulsar.exe" -ArgumentList "--fps-selftest",$out -PassThru
+          if (-not $p.WaitForExit(240000)) { $p.Kill(); "FPSVAL TIMEOUT" }
+          "FPSVAL exit=$($p.ExitCode)"
+          if (Test-Path $out) { Get-Content $out | ForEach-Object { "FPSVAL | $_" } } else { "FPSVAL pas de rapport" }
+          $d = "$env:LOCALAPPDATA\Pulsar\fps\last-diagnostic.txt"
+          if (Test-Path $d) { Copy-Item $d diag\fps-last-diagnostic.txt; Get-Content $d | ForEach-Object { "FPSDIAG | $_" } }
+          $l = "$env:APPDATA\Pulsar\pulsar.log"
+          if (Test-Path $l) { Select-String -Path $l -Pattern "FPS" | ForEach-Object { "FPSLOG | $($_.Line)" } }
       - name: Diagnostic PresentMon (options et capture tous programmes)
         shell: pwsh
         continue-on-error: true

@@ -21,7 +21,7 @@ public partial class App : Application
         Args = e.Args;
 
         // Une seule instance : deux PULSAR en parallèle se disputeraient le raccourci, l'overlay et les capteurs.
-        if (!Array.Exists(Args, a => a == "--screenshots") && !AcquireSingleInstance())
+        if (!Array.Exists(Args, a => a == "--screenshots" || a == "--fps-selftest") && !AcquireSingleInstance())
         {
             BringExistingToFront();
             Shutdown();
@@ -52,6 +52,11 @@ public partial class App : Application
         TaskScheduler.UnobservedTaskException += (_, args) => { Log("Tâche en échec : " + args.Exception); args.SetObserved(); };
 
         base.OnStartup(e); // crée MainWindow (StartupUri) : le contexte existe déjà
+
+        // Banc d'essai FPS (intégration continue) : « --fps-selftest <fichier> ».
+        var st = Array.IndexOf(Args, "--fps-selftest");
+        if (st >= 0 && st + 1 < Args.Length)
+            _ = Dispatcher.InvokeAsync(() => Services.FpsSelfTest.RunCliAsync(Context, Args[st + 1]));
     }
 
     private static Mutex? _instance;
