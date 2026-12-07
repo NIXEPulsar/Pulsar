@@ -105,7 +105,7 @@ public sealed class DashboardViewModel : PageViewModel
     {
         try
         {
-            var e = System.Net.WebUtility.HtmlEncode;
+            static string e(string? x) => System.Net.WebUtility.HtmlEncode(x ?? "");
             string T(string? x) => e(Pulsar.Core.Localization.Loc.T(x ?? ""));
             var sb = new System.Text.StringBuilder();
             sb.Append("<!doctype html><html><head><meta charset=\"utf-8\"><title>PULSAR</title><style>")

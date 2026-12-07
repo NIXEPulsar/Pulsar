@@ -29,6 +29,9 @@ Les fichiers ne sont pas signés numériquement : Windows SmartScreen peut affic
 | Mesure FPS / frametime / 1% low / pire image (PresentMon 2.6.1) | ⚠️ | Outil embarqué et empreinte vérifiés en CI ; analyse du CSV testée ; **chaîne complète (UAC → PresentMon → jeu) non testée sur un PC avec jeu** |
 | Overlay (fenêtre indépendante, raccourci global, profils, déplaçable, opacité, taille, métriques, couleur) | ✅ | Compilé ; **non testé par-dessus un jeu** |
 | Performance Test : CPU 1 thread / multi-thread, mémoire, stockage séquentiel, historique SQLite, courbe, comparaison avant/après avec avertissement si conditions différentes | ✅ | Exécuté pour de vrai en CI (valeurs mesurées) |
+| Mesurer un autre programme (jeu non reconnu, émulateur…) | ✅ | Compilé ; même chaîne FPS que ci-dessus |
+| Export du rapport PC (HTML : matériel, constats, derniers tests) | ✅ | Compilé |
+| Instance unique (relancer PULSAR ramène la fenêtre existante) | ✅ | Compilé |
 | Test GPU | ❌ non implémenté | Aucun score GPU inventé ; utiliser les FPS réels |
 | Advanced Tools (processus, démarrage Windows, pilotes, alimentation, réseau, disques) | ✅ | Capturé en CI |
 | Security & Recovery (journal, restauration individuelle ou par session, point de restauration Windows) | ✅ | Moteur testé ; **flux UAC non testé** |
