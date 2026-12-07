@@ -32,6 +32,12 @@ Les fichiers ne sont pas signés numériquement : Windows SmartScreen peut affic
 | Mesurer un autre programme (jeu non reconnu, émulateur…) | ✅ | Compilé ; même chaîne FPS que ci-dessus |
 | Export du rapport PC (HTML : matériel, constats, derniers tests) | ✅ | Compilé |
 | Instance unique (relancer PULSAR ramène la fenêtre existante) | ✅ | Compilé |
+| Score de santé du PC (/100) | ✅ | Calcul transparent : chaque retrait est affiché ; testé unitairement. Indicatif |
+| Détecteur de goulot d'étranglement (CPU / GPU / RAM / VRAM / températures) | ✅ | Logique testée ; **non testé avec de vrais jeux**. Un cœur saturé n'apparaît pas dans la charge totale |
+| Mode Gaming (manuel ou automatique à la détection d'un jeu) + conseils par jeu (Valorant, Fortnite, GTA V, Minecraft) | ✅ | Réutilise le moteur d'optimisation (confirmation, sauvegarde, vérification, annulation). **Non testé avec de vrais jeux** |
+| Historique des sessions de jeu (FPS, températures, consommation) | ✅ | Enregistré en SQLite à l'arrêt d'une mesure ; dépend de la chaîne FPS ci-dessus |
+| Nettoyage : fichiers temporaires, cache de shaders, rapports de plantage (> 24 h, aucun fichier personnel) | ✅ | Garde-fous testés sur dossier temporaire |
+| Ventilateurs (tr/min) | ⚠️ | Lus via LibreHardwareMonitor ; « non disponible » si aucun capteur lisible (administrateur parfois requis). **Non testé sur du vrai matériel** |
 | Test GPU | ❌ non implémenté | Aucun score GPU inventé ; utiliser les FPS réels |
 | Advanced Tools (processus, démarrage Windows, pilotes, alimentation, réseau, disques) | ✅ | Capturé en CI |
 | Security & Recovery (journal, restauration individuelle ou par session, point de restauration Windows) | ✅ | Moteur testé ; **flux UAC non testé** |
