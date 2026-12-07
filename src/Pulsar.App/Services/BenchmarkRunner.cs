@@ -63,17 +63,20 @@ public sealed class BenchmarkRunner
 
         if (o.Gpu)
         {
-            using var gpu = new GpuBenchmark(allowSoftwareGpu);
-            var error = await Task.Run(gpu.Open);
-            if (error is null && gpu.Info is { } info) { report.GpuName = info.Name; report.GpuVramBytes = info.DedicatedVramBytes; }
+            string? error = null;
             foreach (var scene in scenes ?? GpuScene.All)
             {
                 await Step(scene.Name, $"{scene.Width}×{scene.Height}, {scene.Iterations} itérations par pixel (compute shader Direct3D 11)", async () =>
                 {
                     if (error is not null) { report.Notes.Add(scene.Name + " : " + error); return "N/D : " + error; }
-                    string? sceneError = null;
-                    var res = await Task.Run(() => gpu.RunScene(scene, ct, out sceneError), ct);
-                    if (res is null) { report.Notes.Add(scene.Name + " : " + sceneError); return "N/D : " + sceneError; }
+                    var idx = GpuScene.All.ToList().FindIndex(s => s.Name == scene.Name);
+                    // Scène hors catalogue (tests) : exécutée ici ; sinon dans un processus isolé (voir GpuWorker).
+                    if (idx < 0) { report.Notes.Add(scene.Name + " : scène inconnue"); return "N/D : scène inconnue"; }
+                    var o = await GpuWorker.RunSceneAsync(idx, allowSoftwareGpu, ct);
+                    if (o.AdapterName is not null) { report.GpuName = o.AdapterName; report.GpuVramBytes = o.VramBytes; }
+                    var res = o.Result;
+                    var sceneError = o.Error;
+                    if (res is null) { error = sceneError; report.Notes.Add(scene.Name + " : " + sceneError); return "N/D : " + sceneError; }
                     report.GpuScenes.Add(res);
                     return $"{res.MedianFps:0.#} FPS (médiane) · 1 % low {res.Low1PercentFps:0.#} · {res.AvgFrameMs:0.##} ms/image";
                 });

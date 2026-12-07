@@ -19,6 +19,13 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         Args = e.Args;
+        // Processus enfant du benchmark graphique : aucune interface, aucun capteur, aucune instance unique.
+        if (Array.Exists(e.Args, a => a == "--gpu-worker"))
+        {
+            var code = 1;
+            try { code = Services.GpuWorker.RunChild(e.Args); } catch (Exception ex) { Log("Test graphique (enfant) : " + ex.Message); }
+            Environment.Exit(code);
+        }
 
         // Une seule instance : deux PULSAR en parallèle se disputeraient le raccourci, l'overlay et les capteurs.
         if (!Array.Exists(Args, a => a == "--screenshots" || a == "--fps-selftest" || a == "--gpu-selftest") && !AcquireSingleInstance())
