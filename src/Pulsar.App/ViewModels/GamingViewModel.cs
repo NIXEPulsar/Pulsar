@@ -775,9 +775,16 @@ public sealed class GamingViewModel : PageViewModel
         var rec = new GameSessionRecord(Guid.NewGuid(), _sessionStart, _sessionGame, _sessionProcess,
             (DateTimeOffset.Now - _sessionStart).TotalSeconds, stats.AverageFps, stats.OnePercentLowFps, stats.AverageFrametimeMs,
             stats.MaxFrametimeMs, stats.FrameCount, acc.AvgCpuTemp, acc.MaxCpuTemp, acc.AvgGpuTemp, acc.MaxGpuTemp, acc.AvgCpuPower, acc.AvgGpuPower);
+        var timeline = HistoryAnalytics.Timeline(_ctx.Fps.SessionFrames());
+        Message = "Session enregistrée : le rapport (facultatif) est dans la page Historique.";
         Task.Run(() =>
         {
-            try { new SqliteBenchmarkStore(SqliteBenchmarkStore.DefaultPath()).AddSession(rec); }
+            try
+            {
+                var store = new SqliteBenchmarkStore(SqliteBenchmarkStore.DefaultPath());
+                store.AddSession(rec);
+                store.AddTimeline(rec.Id, timeline);
+            }
             catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException) { App.Log("Session non enregistrée : " + ex.Message); }
         }).ContinueWith(_ => System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(LoadSessions)));
     }

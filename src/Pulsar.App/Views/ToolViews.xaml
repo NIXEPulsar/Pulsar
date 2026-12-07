@@ -633,4 +633,81 @@
         </ScrollViewer>
     </DataTemplate>
 
+    <!-- ======== HISTORIQUE ======== -->
+    <DataTemplate DataType="{x:Type vm:SessionRowViewModel}">
+        <Border Background="#11161C" CornerRadius="8" Padding="12,8" Margin="0,0,0,6" BorderThickness="1">
+            <Border.Style><Style TargetType="Border"><Setter Property="BorderBrush" Value="Transparent" />
+                <Style.Triggers><DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" /></DataTrigger></Style.Triggers></Style></Border.Style>
+            <Button Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Left" Cursor="Hand" Padding="0"
+                    Command="{Binding DataContext.SelectCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                <StackPanel>
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="White" />
+                    <TextBlock Text="{Binding Summary}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" />
+                </StackPanel>
+            </Button>
+        </Border>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:HistoryViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,12,0">
+                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                <c:LTextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,6" />
+                <c:LTextBlock Text="{Binding Status}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                    <c:LTextBlock Text="Période" FontWeight="SemiBold" Margin="0,0,0,6" />
+                    <ContentControl Content="{Binding PeriodChoice}" />
+                    <WrapPanel Margin="0,10,0,0">
+                        <Button Style="{StaticResource GhostButton}" Content="Actualiser" Command="{Binding RefreshCommand}" Margin="0,0,10,0" />
+                        <Button Style="{StaticResource GhostButton}" Content="Exporter les sessions (CSV)" Command="{Binding ExportCsvCommand}" Margin="0,0,10,0" />
+                        <Button Style="{StaticResource GhostButton}" Content="Exporter tout (Markdown)" Command="{Binding ExportAllCommand}" Margin="0,0,10,0" />
+                        <Button Style="{StaticResource GhostButton}" Content="Supprimer l'historique" Command="{Binding ClearCommand}" />
+                    </WrapPanel>
+                </StackPanel></Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                    <c:LTextBlock Text="FPS moyen par jour" FontWeight="SemiBold" />
+                    <c:LTextBlock Text="{Binding DailyTitle}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,4" />
+                    <c:Sparkline Height="90" Values="{Binding DailyValues}" Stroke="{StaticResource AccentBrush}" />
+                </StackPanel></Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                    <c:LTextBlock Text="Performances par jeu" FontWeight="SemiBold" Margin="0,0,0,6" />
+                    <ItemsControl ItemsSource="{Binding GameRows}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,4" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                </StackPanel></Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                    <c:LTextBlock Text="Sessions de jeu" FontWeight="SemiBold" Margin="0,0,0,6" />
+                    <ItemsControl ItemsSource="{Binding Sessions}" />
+                    <c:LTextBlock Text="Rapport de la session sélectionnée" FontWeight="SemiBold" Margin="0,12,0,4" />
+                    <c:LTextBlock Text="{Binding TimelineTitle}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4" />
+                    <c:Sparkline Height="90" Values="{Binding TimelineValues}" Stroke="{StaticResource AccentBrush}" />
+                    <TextBox Text="{Binding Report, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Background="#0B1015" Foreground="White" BorderThickness="0" Padding="8" Margin="0,8,0,8" FontFamily="Consolas" />
+                    <WrapPanel>
+                        <Button Style="{StaticResource GhostButton}" Content="Exporter ce rapport (.txt)" Command="{Binding ExportReportCommand}" Margin="0,0,10,0" />
+                        <Button Style="{StaticResource GhostButton}" Content="Supprimer cette session" Command="{Binding DeleteSessionCommand}" />
+                    </WrapPanel>
+                </StackPanel></Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                    <c:LTextBlock Text="Benchmarks" FontWeight="SemiBold" />
+                    <c:LTextBlock Text="{Binding BenchTitle}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,4" />
+                    <c:Sparkline Height="90" Values="{Binding BenchValues}" Stroke="{StaticResource AccentBrush}" />
+                    <ItemsControl ItemsSource="{Binding BenchRows}" Margin="0,8,0,0"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,3" FontSize="12" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                </StackPanel></Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                    <c:LTextBlock Text="Comparaisons avant / après optimisation" FontWeight="SemiBold" Margin="0,0,0,6" />
+                    <ItemsControl ItemsSource="{Binding CompareRows}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,4" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                </StackPanel></Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                    <c:LTextBlock Text="Optimisations appliquées" FontWeight="SemiBold" Margin="0,0,0,6" />
+                    <ItemsControl ItemsSource="{Binding OptimizationRows}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,3" FontSize="12" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                </StackPanel></Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
 </ResourceDictionary>

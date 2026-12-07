@@ -18,6 +18,7 @@ public sealed class SqliteBenchmarkStore : IBenchmarkStore
         Exec(c, @"CREATE TABLE IF NOT EXISTS results (
                     id TEXT PRIMARY KEY, ts TEXT NOT NULL, kind INTEGER NOT NULL, name TEXT NOT NULL,
                     score REAL NOT NULL, unit TEXT NOT NULL, conditions TEXT NOT NULL, label TEXT)");
+        Exec(c, "CREATE TABLE IF NOT EXISTS session_timeline (id TEXT PRIMARY KEY, fps TEXT NOT NULL)");
         Exec(c, @"CREATE TABLE IF NOT EXISTS sessions (
                     id TEXT PRIMARY KEY, ts TEXT NOT NULL, game TEXT NOT NULL, process TEXT NOT NULL, duration REAL NOT NULL,
                     avg_fps REAL NOT NULL, low_fps REAL NOT NULL, avg_ft REAL NOT NULL, max_ft REAL NOT NULL, frames INTEGER NOT NULL,
@@ -123,5 +124,35 @@ public sealed class SqliteBenchmarkStore : IBenchmarkStore
     {
         using var c = Open();
         Exec(c, "DELETE FROM sessions");
+        Exec(c, "DELETE FROM session_timeline");
+    }
+
+    public void DeleteSession(Guid id)
+    {
+        using var c = Open();
+        Exec(c, "DELETE FROM sessions WHERE id=$id", ("$id", id.ToString()));
+        Exec(c, "DELETE FROM session_timeline WHERE id=$id", ("$id", id.ToString()));
+    }
+
+    /// <summary>Courbe de FPS d'une session (une valeur par fenêtre de temps), enregistrée à la fin de la partie.</summary>
+    public void AddTimeline(Guid id, IReadOnlyList<double> fps)
+    {
+        if (fps.Count == 0) return;
+        using var c = Open();
+        Exec(c, "INSERT OR REPLACE INTO session_timeline VALUES ($id,$fps)", ("$id", id.ToString()),
+            ("$fps", string.Join(' ', fps.Select(v => v.ToString("0.#", CultureInfo.InvariantCulture)))));
+    }
+
+    public double[]? GetTimeline(Guid id)
+    {
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "SELECT fps FROM session_timeline WHERE id=$id";
+        cmd.Parameters.AddWithValue("$id", id.ToString());
+        var text = cmd.ExecuteScalar() as string;
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        return text.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(t => double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : double.NaN)
+            .Where(double.IsFinite).ToArray();
     }
 }
