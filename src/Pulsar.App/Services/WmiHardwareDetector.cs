@@ -187,23 +187,31 @@ public sealed class WmiHardwareDetector : IHardwareDetector
         return list;
     }
 
-    /// <summary>Somme des volumes logiques d'un disque physique (capacité des partitions montées, espace libre).</summary>
+    /// <summary>
+    /// Volumes d'un disque physique, reconstitués à partir des classes d'association WMI (jointure en mémoire :
+    /// plus fiable que les requêtes ASSOCIATORS OF, sensibles à l'échappement des chemins).
+    /// </summary>
     private static (long? Total, long? Free) VolumeSpace(string? deviceId)
     {
         if (deviceId is null) return (null, null);
+        var m = System.Text.RegularExpressions.Regex.Match(deviceId, @"PHYSICALDRIVE(\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (!m.Success) return (null, null);
+        var diskIndex = m.Groups[1].Value;
+
+        var logical = Query("SELECT DeviceID, Size, FreeSpace FROM Win32_LogicalDisk WHERE DriveType = 3")
+            .ToDictionary(l => Str(l, "DeviceID") ?? "", l => l);
+
         long total = 0, free = 0;
         var found = false;
-        var escaped = deviceId.Replace("\\", "\\\\");
-
-        foreach (var part in Query($"ASSOCIATORS OF {{Win32_DiskDrive.DeviceID='{escaped}'}} WHERE AssocClass = Win32_DiskDriveToDiskPartition"))
+        foreach (var link in Query("SELECT Antecedent, Dependent FROM Win32_LogicalDiskToPartition"))
         {
-            var partId = Str(part, "DeviceID");
-            if (partId is null) continue;
-            foreach (var logical in Query($"ASSOCIATORS OF {{Win32_DiskPartition.DeviceID='{partId}'}} WHERE AssocClass = Win32_LogicalDiskToPartition"))
-            {
-                if (Long(logical, "Size") is { } size) { total += size; found = true; }
-                if (Long(logical, "FreeSpace") is { } f) free += f;
-            }
+            // Antecedent : partition « Disk #N, Partition #M » ; Dependent : lecteur logique « C: ».
+            var partition = Str(link, "Antecedent") ?? "";
+            var drive = System.Text.RegularExpressions.Regex.Match(Str(link, "Dependent") ?? "", "DeviceID=\"([^\"]+)\"");
+            if (!partition.Contains($"Disk #{diskIndex},", StringComparison.OrdinalIgnoreCase) || !drive.Success) continue;
+            if (!logical.TryGetValue(drive.Groups[1].Value, out var l)) continue;
+            if (Long(l, "Size") is { } size) { total += size; found = true; }
+            if (Long(l, "FreeSpace") is { } f) free += f;
         }
         return found ? (total, free) : (null, null);
     }

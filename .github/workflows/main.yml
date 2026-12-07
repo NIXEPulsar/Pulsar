@@ -12,6 +12,15 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
+      - name: Sonde PresentMon (version, fichiers, options)
+        shell: pwsh
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $rel = gh api repos/GameTechDev/PresentMon/releases/latest | ConvertFrom-Json
+          "PROBE tag=$($rel.tag_name)"
+          $rel.assets | ForEach-Object { "PROBE asset $($_.name) $($_.size) $($_.browser_download_url)" }
       - name: Tests
         run: dotnet test tests/Pulsar.Core.Tests -c Release
       - name: Publish (un seul .exe autonome)
