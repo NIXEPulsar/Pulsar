@@ -118,6 +118,60 @@
         <GradientStop Color="#3D8BFF" Offset="1" />
     </LinearGradientBrush>
 
+    <!-- Fond de fenêtre : bleu nuit profond avec une lueur cyan discrète (dégradés, pas d'effet logiciel coûteux). -->
+    <LinearGradientBrush x:Key="WindowBackgroundBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#060B16" Offset="0" />
+        <GradientStop Color="#08111F" Offset="0.55" />
+        <GradientStop Color="#071A26" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="GlowCardBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#0F1A2B" Offset="0" />
+        <GradientStop Color="#0B1422" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="GlowBorderBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#1E4B66" Offset="0" />
+        <GradientStop Color="#17304A" Offset="0.6" />
+        <GradientStop Color="#1B5B6E" Offset="1" />
+    </LinearGradientBrush>
+    <Style x:Key="GlowCard" TargetType="Border" BasedOn="{StaticResource Card}">
+        <Setter Property="Background" Value="{StaticResource GlowCardBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource GlowBorderBrush}" />
+        <Setter Property="Padding" Value="16" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="#2AA6C4" /></Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="Chip" TargetType="Border">
+        <Setter Property="Background" Value="#10304A" />
+        <Setter Property="BorderBrush" Value="#1D5875" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="8,2" />
+    </Style>
+
+    <!-- Interrupteur (Mode Gaming). -->
+    <Style x:Key="ToggleSwitch" TargetType="CheckBox">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <Border x:Name="Track" Width="42" Height="22" CornerRadius="11" Background="#26303C" BorderBrush="#33414F" BorderThickness="1">
+                        <Ellipse x:Name="Knob" Width="16" Height="16" Fill="#9AA6B2" HorizontalAlignment="Left" Margin="3,0,0,0" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Track" Property="Background" Value="#0E6F82" />
+                            <Setter TargetName="Track" Property="BorderBrush" Value="#00E5FF" />
+                            <Setter TargetName="Knob" Property="Fill" Value="#00E5FF" />
+                            <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
+                            <Setter TargetName="Knob" Property="Margin" Value="0,0,3,0" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="Card" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource CardGradientBrush}" />
         <Setter Property="BorderBrush" Value="#262E38" />

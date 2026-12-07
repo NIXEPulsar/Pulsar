@@ -27,46 +27,146 @@
     <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,12,0">
-                <c:LTextBlock Text="Votre PC, sous contrôle." FontSize="32" FontWeight="Bold" />
-                <c:LTextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" Margin="0,4,0,20" />
-
-                <Border Margin="0,0,0,16" CornerRadius="16" Padding="26" BorderThickness="1" BorderBrush="#1F4A55">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#0E2A31" Offset="0" />
-                            <GradientStop Color="#121820" Offset="0.7" />
-                        </LinearGradientBrush>
-                    </Border.Background>
+                <!-- En-tête + score -->
+                <Border Style="{StaticResource GlowCard}" Margin="0,0,0,14" Padding="24,20">
                     <DockPanel>
-                        <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="24,0,0,0">
-                            <Button Style="{StaticResource PrimaryButton}" Content="ANALYSER MON PC" Command="{Binding AnalyzeCommand}" />
-                            <Button Style="{StaticResource GhostButton}" Content="Exporter le rapport" Command="{Binding ExportCommand}" Margin="0,8,0,0" />
+                        <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="20,0,0,0" Width="150">
+                            <c:RingGauge Value="{Binding ScoreNumber}" DisplayText="{Binding ScoreRingText}" Caption="Score santé" Width="130" Height="130" WarnAbove="101" />
+                            <c:LTextBlock Text="{Binding ScoreLabel}" HorizontalAlignment="Center" FontSize="12" Foreground="{StaticResource AccentBrush}" Visibility="{Binding ScoreVisibility}" />
                         </StackPanel>
                         <StackPanel VerticalAlignment="Center">
-                            <c:LTextBlock Text="ÉTAT GÉNÉRAL" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
-                            <c:LTextBlock Text="{Binding StatusText}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0" />
-                            <StackPanel Visibility="{Binding ScoreVisibility}" Margin="0,10,0,0">
-                                <StackPanel Orientation="Horizontal">
-                                    <c:LTextBlock Text="{Binding ScoreText}" FontSize="38" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
-                                    <c:LTextBlock Text="/100" FontSize="16" Style="{StaticResource Muted}" VerticalAlignment="Bottom" Margin="4,0,12,7" />
-                                    <c:LTextBlock Text="{Binding ScoreLabel}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Bottom" Margin="0,0,0,7" />
-                                </StackPanel>
-                                <c:LTextBlock Text="{Binding ScoreDetail}" Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" />
+                            <c:LTextBlock Text="Bienvenue sur PULSAR !" FontSize="28" FontWeight="Bold" />
+                            <c:LTextBlock Text="{Binding StatusText}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,4,0,14" />
+                            <StackPanel Orientation="Horizontal">
+                                <Button Style="{StaticResource PrimaryButton}" Content="ANALYSER MON PC" Command="{Binding AnalyzeCommand}" />
+                                <Button Style="{StaticResource GhostButton}" Content="Exporter le rapport" Command="{Binding ExportCommand}" Margin="10,0,0,0" />
                             </StackPanel>
+                            <c:LTextBlock Text="{Binding ScoreDetail}" Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="{Binding ScoreVisibility}" />
                             <c:LTextBlock Text="{Binding DetectionError}" Foreground="#FFB454" TextWrapping="Wrap" Margin="0,4,0,0" />
                         </StackPanel>
                     </DockPanel>
                 </Border>
 
-                <Border Style="{StaticResource Card}" Margin="0,0,0,16" Padding="12,16">
-                    <UniformGrid Rows="1">
-                        <c:RingGauge Value="{Binding CpuLoad.Number}" DisplayText="{Binding CpuLoad.ValueText}" Caption="Processeur" WarnAbove="85" DangerAbove="95" />
-                        <c:RingGauge Value="{Binding CpuTemp.Number}" Maximum="110" DisplayText="{Binding CpuTemp.ValueText}" Caption="Temp. CPU" WarnAbove="80" DangerAbove="90" />
-                        <c:RingGauge Value="{Binding GpuLoad.Number}" DisplayText="{Binding GpuLoad.ValueText}" Caption="Carte graphique" WarnAbove="95" />
-                        <c:RingGauge Value="{Binding GpuTemp.Number}" Maximum="110" DisplayText="{Binding GpuTemp.ValueText}" Caption="Temp. GPU" WarnAbove="75" DangerAbove="85" />
-                        <c:RingGauge Value="{Binding Ram.Number}" DisplayText="{Binding RamPercentText}" Caption="Mémoire" WarnAbove="85" DangerAbove="95" />
-                    </UniformGrid>
-                </Border>
+                <!-- 4 cartes : CPU / GPU / RAM / SSD (valeurs capteurs, « N/D » sinon) -->
+                <UniformGrid Rows="1" Margin="0,0,-12,0">
+                    <Border Style="{StaticResource GlowCard}" Margin="0,0,12,14">
+                        <StackPanel>
+                            <DockPanel>
+                                <Border DockPanel.Dock="Right" Style="{StaticResource Chip}"><TextBlock Text="{Binding CpuTemp.ValueText}" Foreground="{StaticResource AccentBrush}" FontSize="11" /></Border>
+                                <c:LTextBlock Text="CPU" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
+                            </DockPanel>
+                            <TextBlock Text="{Binding CpuLoad.ValueText}" FontSize="26" FontWeight="Bold" Margin="0,6,0,0" />
+                            <TextBlock Text="{Binding CpuFreq.ValueText}" Style="{StaticResource Muted}" FontSize="11" />
+                            <c:Sparkline Values="{Binding CpuLoad.Values}" MinValue="0" MaxValue="100" Height="34" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource GlowCard}" Margin="0,0,12,14">
+                        <StackPanel>
+                            <DockPanel>
+                                <Border DockPanel.Dock="Right" Style="{StaticResource Chip}"><TextBlock Text="{Binding GpuTemp.ValueText}" Foreground="{StaticResource AccentBrush}" FontSize="11" /></Border>
+                                <c:LTextBlock Text="GPU" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
+                            </DockPanel>
+                            <TextBlock Text="{Binding GpuLoad.ValueText}" FontSize="26" FontWeight="Bold" Margin="0,6,0,0" />
+                            <TextBlock Text="{Binding GpuFreq.ValueText}" Style="{StaticResource Muted}" FontSize="11" />
+                            <c:Sparkline Values="{Binding GpuLoad.Values}" MinValue="0" MaxValue="100" Height="34" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource GlowCard}" Margin="0,0,12,14">
+                        <StackPanel>
+                            <c:LTextBlock Text="RAM" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
+                            <TextBlock Text="{Binding RamPercentText}" FontSize="26" FontWeight="Bold" Margin="0,6,0,0" />
+                            <TextBlock Text="{Binding RamSub}" Style="{StaticResource Muted}" FontSize="11" />
+                            <c:Sparkline Values="{Binding Ram.Values}" MinValue="0" MaxValue="100" Height="34" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource GlowCard}" Margin="0,0,12,14">
+                        <StackPanel>
+                            <c:LTextBlock Text="SSD" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
+                            <TextBlock Text="{Binding SsdText}" FontSize="26" FontWeight="Bold" Margin="0,6,0,0" />
+                            <TextBlock Text="{Binding SsdSub}" Style="{StaticResource Muted}" FontSize="11" />
+                            <ProgressBar Value="{Binding SsdRatio, Mode=OneWay}" Maximum="100" Height="6" Margin="0,16,0,0" Foreground="{StaticResource AccentBrush}" Background="#1A2636" BorderThickness="0" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <!-- FPS en temps réel / températures / prochaines actions -->
+                <UniformGrid Rows="1" Margin="0,0,-12,0">
+                    <Border Style="{StaticResource GlowCard}" Margin="0,0,12,14">
+                        <StackPanel>
+                            <c:LTextBlock Text="FPS en temps réel" FontWeight="SemiBold" />
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <TextBlock Text="{Binding FpsNow}" FontSize="30" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
+                                <c:LTextBlock Text="FPS" Style="{StaticResource Muted}" Margin="6,0,0,6" VerticalAlignment="Bottom" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                <c:LTextBlock Text="Moy" Style="{StaticResource Muted}" FontSize="11" /><TextBlock Text="{Binding FpsAvg}" FontSize="11" Margin="4,0,12,0" />
+                                <c:LTextBlock Text="1% Low" Style="{StaticResource Muted}" FontSize="11" /><TextBlock Text="{Binding FpsLow}" FontSize="11" Margin="4,0,12,0" />
+                                <c:LTextBlock Text="0.1% Low" Style="{StaticResource Muted}" FontSize="11" /><TextBlock Text="{Binding FpsPoint1}" FontSize="11" Margin="4,0,0,0" />
+                            </StackPanel>
+                            <c:Sparkline Values="{Binding FpsSeries}" Height="40" Margin="0,8,0,0" />
+                            <TextBlock Text="{Binding FpsNote}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource GlowCard}" Margin="0,0,12,14">
+                        <StackPanel>
+                            <c:LTextBlock Text="Températures" FontWeight="SemiBold" />
+                            <DockPanel Margin="0,10,0,0"><TextBlock DockPanel.Dock="Right" Text="{Binding CpuTemp.ValueText}" FontWeight="SemiBold" /><c:LTextBlock Text="CPU" Style="{StaticResource Muted}" /></DockPanel>
+                            <c:Sparkline Values="{Binding CpuTemp.Values}" Height="30" Margin="0,4,0,0" />
+                            <DockPanel Margin="0,10,0,0"><TextBlock DockPanel.Dock="Right" Text="{Binding GpuTemp.ValueText}" FontWeight="SemiBold" /><c:LTextBlock Text="GPU" Style="{StaticResource Muted}" /></DockPanel>
+                            <c:Sparkline Values="{Binding GpuTemp.Values}" Height="30" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource GlowCard}" Margin="0,0,12,14">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Bottom" Style="{StaticResource PrimaryButton}" Content="Lancer un jeu" Command="{Binding OpenGamingCommand}" Margin="0,10,0,0" />
+                            <StackPanel>
+                                <c:LTextBlock Text="Prochaines actions" FontWeight="SemiBold" />
+                                <ItemsControl ItemsSource="{Binding NextActions}" Margin="0,8,0,0">
+                                    <ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,6" /></DataTemplate></ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </UniformGrid>
+
+                <!-- Bibliothèque + benchmark rapide -->
+                <Grid Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="2*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Style="{StaticResource GlowCard}">
+                        <StackPanel>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="+ Ajouter un jeu" Command="{Binding OpenGamingCommand}" />
+                                <c:LTextBlock Text="{Binding LibraryText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </DockPanel>
+                            <ItemsControl ItemsSource="{Binding DashGames}" Margin="0,10,0,0">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Width="96" Margin="0,0,10,0">
+                                            <Border Width="96" Height="132" CornerRadius="8" Background="#13243A" ClipToBounds="True">
+                                                <Grid>
+                                                    <TextBlock Text="{Binding Initial}" FontSize="34" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding NoCover, Converter={StaticResource BoolToVis}}" />
+                                                    <Image Source="{Binding Cover}" Stretch="UniformToFill" Visibility="{Binding HasCover, Converter={StaticResource BoolToVis}}" />
+                                                </Grid>
+                                            </Border>
+                                            <TextBlock Text="{Binding Name}" FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource GlowCard}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Bottom" Style="{StaticResource PrimaryButton}" Content="Lancer un benchmark" Command="{Binding OpenBenchmarkCommand}" Margin="0,10,0,0" />
+                            <StackPanel>
+                                <c:LTextBlock Text="Benchmark rapide" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding LastBenchText}" Style="{StaticResource Muted}" TextWrapping="Wrap" FontSize="12" Margin="0,8,0,0" />
+                                <Button Style="{StaticResource GhostButton}" Content="Voir l'historique" Command="{Binding OpenHistoryCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </Grid>
 
                 <ItemsControl ItemsSource="{Binding Findings}" Margin="0,0,0,8" />
                 <c:LTextBlock Text="{Binding ChecksText}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,16" />
@@ -100,14 +200,6 @@
                             <c:LTextBlock Text="Stockage" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
                             <c:LTextBlock Text="Disques détectés" Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,14" />
                             <ItemsControl ItemsSource="{Binding Disks}" />
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource Card}" Width="340" Margin="0,0,16,16">
-                        <StackPanel>
-                            <c:LTextBlock Text="FPS" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
-                            <c:LTextBlock Text="{Binding FpsText}" Margin="0,8,0,0" TextWrapping="Wrap" />
-                            <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
-                                       Text="Les FPS apparaîtront ici pendant une session de jeu mesurée. Rien n'est affiché sans mesure réelle." />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Card}" Width="340" Margin="0,0,16,16">

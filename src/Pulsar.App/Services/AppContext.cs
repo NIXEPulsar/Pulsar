@@ -23,6 +23,18 @@ public sealed class PulsarContext : IDisposable
     public GamingModeService GamingMode { get; }
     public GameWatcher Watcher { get; }
     public GameLibraryService Library { get; } = new();
+    /// <summary>Demande de navigation par titre de page (utilisée par les raccourcis de l'accueil).</summary>
+    public Action<string>? NavigateTo { get; set; }
+    /// <summary>Levé quand le Mode Gaming automatique ou les FPS automatiques changent (barre latérale ou réglages).</summary>
+    public event Action? AutoModesChanged;
+    public void NotifyAutoModesChanged() => AutoModesChanged?.Invoke();
+    public void SetAutoGamingMode(bool on)
+    {
+        Settings.Current.AutoGamingMode = on;
+        try { Settings.Save(); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { App.Log("Réglages : " + ex.Message); }
+        Watcher.Enabled = Settings.Current.AutoGamingMode || Settings.Current.AutoFps;
+        AutoModesChanged?.Invoke();
+    }
     public GameLauncher Launcher { get; }
     private string? _autoFpsProcess;
 

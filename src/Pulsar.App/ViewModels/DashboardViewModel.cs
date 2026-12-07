@@ -61,7 +61,14 @@ public sealed class DashboardViewModel : PageViewModel
         GpuLoad = MetricViewModel.GpuLoad();
         GpuTemp = MetricViewModel.GpuTemp();
         Ram = MetricViewModel.Ram();
-        Metrics = new[] { CpuLoad, CpuTemp, GpuLoad, GpuTemp, Ram };
+        CpuFreq = MetricViewModel.CpuFreq();
+        GpuFreq = MetricViewModel.GpuFreq();
+        Metrics = new[] { CpuLoad, CpuTemp, GpuLoad, GpuTemp, Ram, CpuFreq, GpuFreq };
+        OpenGamingCommand = new RelayCommand(_ => _ctx.NavigateTo?.Invoke("Gaming Center"));
+        OpenBenchmarkCommand = new RelayCommand(_ => _ctx.NavigateTo?.Invoke("Performance Test"));
+        OpenHistoryCommand = new RelayCommand(_ => _ctx.NavigateTo?.Invoke("Historique"));
+        ctx.Fps.Updated += OnFps;
+        ctx.Fps.Stopped += () => System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(ResetFps));
 
         AnalyzeCommand = new RelayCommand(_ => RunAnalysis(), _ => !_isAnalyzing);
         RefreshCommand = new RelayCommand(_ => _ = DetectAsync(force: true));
@@ -69,6 +76,101 @@ public sealed class DashboardViewModel : PageViewModel
 
         ctx.Monitoring.Updated += OnSensors;
         _ = DetectAsync(force: false);
+    }
+
+    public MetricViewModel CpuFreq { get; }
+    public MetricViewModel GpuFreq { get; }
+    public ICommand OpenGamingCommand { get; }
+    public ICommand OpenBenchmarkCommand { get; }
+    public ICommand OpenHistoryCommand { get; }
+
+    // ---- Cartes de l'accueil (toutes les valeurs viennent des capteurs ou des mesures ; « N/D » sinon) ----
+    private string _ramSub = SensorValue.UnavailableText, _ssdText = SensorValue.UnavailableText, _ssdSub = SensorValue.UnavailableText;
+    private double _ssdRatio = double.NaN, _scoreNumber = double.NaN;
+    public string RamSub { get => _ramSub; private set => Set(ref _ramSub, value); }
+    public string SsdText { get => _ssdText; private set => Set(ref _ssdText, value); }
+    public string SsdSub { get => _ssdSub; private set => Set(ref _ssdSub, value); }
+    public double SsdRatio { get => _ssdRatio; private set => Set(ref _ssdRatio, value); }
+    public double ScoreNumber { get => _scoreNumber; private set => Set(ref _scoreNumber, value); }
+    public string ScoreRingText => HasScore ? ScoreText : "—";
+
+    // FPS en temps réel : uniquement pendant une mesure (Gaming Center / lancement d'un jeu).
+    private string _fpsNow = "N/D", _fpsAvg = "N/D", _fpsLow = "N/D", _fpsPoint1 = "N/D", _fpsNote = "Aucune mesure active : lancez un jeu depuis le Gaming Center.";
+    private IReadOnlyList<double?>? _fpsSeries;
+    private readonly List<double?> _fpsBuffer = new();
+    public string FpsNow { get => _fpsNow; private set => Set(ref _fpsNow, value); }
+    public string FpsAvg { get => _fpsAvg; private set => Set(ref _fpsAvg, value); }
+    public string FpsLow { get => _fpsLow; private set => Set(ref _fpsLow, value); }
+    public string FpsPoint1 { get => _fpsPoint1; private set => Set(ref _fpsPoint1, value); }
+    public string FpsNote { get => _fpsNote; private set => Set(ref _fpsNote, value); }
+    public IReadOnlyList<double?>? FpsSeries { get => _fpsSeries; private set => Set(ref _fpsSeries, value); }
+
+    private void OnFps(FpsReading r)
+    {
+        if (!IsActive || r.Live is not { } l) return;
+        FpsNow = $"{l.AverageFps:0}";
+        FpsAvg = r.Session is { } s ? $"{s.AverageFps:0}" : "N/D";
+        FpsLow = $"{l.OnePercentLowFps:0}";
+        FpsPoint1 = r.Session?.PointOneLowFps is { } p ? $"{p:0}" : "N/D";
+        FpsNote = _ctx.Overlay.GameName is { } g ? "Mesure en cours : " + g : "Mesure en cours.";
+        _fpsBuffer.Add(l.AverageFps);
+        if (_fpsBuffer.Count > 90) _fpsBuffer.RemoveAt(0);
+        FpsSeries = _fpsBuffer.Count >= 2 ? _fpsBuffer.ToList() : null;
+    }
+
+    private void ResetFps()
+    {
+        _fpsBuffer.Clear(); FpsSeries = null;
+        FpsNow = FpsAvg = FpsLow = FpsPoint1 = "N/D";
+        FpsNote = "Aucune mesure active : lancez un jeu depuis le Gaming Center.";
+    }
+
+    // Prochaines actions : constats réels de l'analyse, sinon invitation à analyser.
+    public ObservableCollection<string> NextActions { get; } = new();
+    private void RebuildActions()
+    {
+        NextActions.Clear();
+        if (!HasScore) { NextActions.Add("Analyse du PC non lancée : cliquez sur « ANALYSER MON PC »."); }
+        else if (Findings.Count == 0) NextActions.Add("Aucun problème détecté par l'analyse.");
+        else foreach (var f in Findings.Take(3)) NextActions.Add(f.Title);
+        NextActions.Add(_ctx.Settings.Current.AutoGamingMode ? "Mode Gaming automatique : actif" : "Mode Gaming automatique : inactif");
+    }
+
+    // Bibliothèque : jeux installés (favoris d'abord), jaquettes en cache, chargés une fois.
+    public ObservableCollection<GameItemViewModel> DashGames { get; } = new();
+    private string _libraryText = "Recherche des jeux…";
+    public string LibraryText { get => _libraryText; private set => Set(ref _libraryText, value); }
+    private bool _gamesLoaded;
+    private async Task LoadGamesAsync()
+    {
+        if (_gamesLoaded) return;
+        _gamesLoaded = true;
+        try
+        {
+            var scan = await GameDetectionService.ScanInstalledAsync();
+            var data = _ctx.Library.Data;
+            var merged = GameLibrary.Merge(scan.Games, data, File.Exists).Where(g => g.Installed).ToList();
+            var view = GameLibrary.Apply(merged, data, null, LibraryFilter.All, LibrarySort.LastLaunch);
+            DashGames.Clear();
+            foreach (var g in view.Take(5)) { var item = new GameItemViewModel(g, data); DashGames.Add(item); _ = item.LoadCoverAsync(); }
+            LibraryText = merged.Count == 0 ? "Aucun jeu installé détecté" : $"Ma bibliothèque ({merged.Count} jeu{(merged.Count > 1 ? "x" : "")})";
+        }
+        catch (Exception ex) { App.Log("Accueil : jeux : " + ex.Message); LibraryText = "Bibliothèque indisponible"; _gamesLoaded = false; }
+    }
+
+    // Dernier benchmark complet.
+    private string _lastBench = "Aucun benchmark : lancez-en un pour obtenir vos points.";
+    public string LastBenchText { get => _lastBench; private set => Set(ref _lastBench, value); }
+    private void LoadLastBench()
+    {
+        Task.Run(() =>
+        {
+            try { return new SqliteBenchmarkStore(SqliteBenchmarkStore.DefaultPath()).List().FirstOrDefault(r => r.Name == "SCORE TOTAL"); }
+            catch (Exception ex) { App.Log("Accueil : dernier score : " + ex.Message); return null; }
+        }).ContinueWith(t => System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (t.Result is { } r) LastBenchText = $"Dernier score : {r.Score:N0} points ({r.Timestamp.LocalDateTime:d})";
+        })));
     }
 
     public MetricViewModel CpuLoad { get; }
@@ -169,11 +271,18 @@ public sealed class DashboardViewModel : PageViewModel
         if (!IsActive) return;
         foreach (var m in Metrics) m.Update(_ctx.Monitoring, s, TimeSpan.FromMinutes(1));
         OnPropertyChanged(nameof(RamPercentText));
+        var total = _ctx.Profile?.Ram.TotalBytes;
+        RamSub = s.RamUsedBytes.Value is { } used && total is { } t
+            ? $"{ByteFormat.Format(used)} / {ByteFormat.Format(t)}" : SensorValue.UnavailableText;
     }
 
     protected override void OnActiveChanged()
     {
-        if (IsActive && _ctx.Monitoring.Latest is { } s) OnSensors(s);
+        if (!IsActive) return;
+        if (_ctx.Monitoring.Latest is { } s) OnSensors(s);
+        _ = LoadGamesAsync();
+        LoadLastBench();
+        RebuildActions();
     }
 
     private async Task DetectAsync(bool force)
@@ -222,6 +331,14 @@ public sealed class DashboardViewModel : PageViewModel
 
         Disks.Clear();
         foreach (var d in p.Disks) Disks.Add(new DiskRowViewModel(d));
+        var known = p.Disks.Where(d => d.TotalBytes is > 0 && d.UsedBytes is not null).ToList();
+        if (known.Count > 0)
+        {
+            double tot = known.Sum(d => (double)d.TotalBytes!.Value), used = known.Sum(d => (double)d.UsedBytes!.Value);
+            SsdRatio = used / tot * 100;
+            SsdText = $"{SsdRatio:0} %";
+            SsdSub = $"{ByteFormat.Format((long)used)} / {ByteFormat.Format((long)tot)}";
+        }
     }
 
     private void RunAnalysis()
@@ -243,10 +360,13 @@ public sealed class DashboardViewModel : PageViewModel
                 ? T("Aucun retrait : tous les points vérifiés sont bons.")
                 : T("Calcul : 100 − ") + string.Join(" − ", score.Deductions.Select(d => $"{d.Points} ({T(d.Title)})"))) +
             (score.NotEvaluated > 0 ? " · " + Pulsar.Core.Localization.Loc.F("{0} vérification(s) non évaluable(s), sans retrait.", score.NotEvaluated) : "");
+        ScoreNumber = score.Score;
         HasScore = true;
+        OnPropertyChanged(nameof(ScoreRingText));
         StatusText = score.Deductions.Count == 0
             ? $"Aucun problème détecté parmi les {report.ChecksPerformed.Count} vérifications effectuées."
             : $"{score.Deductions.Count} point(s) à examiner (sur {report.ChecksPerformed.Count} vérifications).";
+        RebuildActions();
         ChecksText = "Vérifications effectuées : " + string.Join(" · ", report.ChecksPerformed) +
                      ". Le score est indicatif : chaque retrait est affiché ci-dessus.";
     }

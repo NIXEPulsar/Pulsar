@@ -20,6 +20,8 @@ public sealed class MainViewModel : ViewModelBase
         _currentPage.IsActive = true;
 
         NavigateCommand = new RelayCommand(p => { if (p is PageViewModel page) CurrentPage = page; });
+        ctx.NavigateTo = title => { if (Pages.FirstOrDefault(x => x.Title == title) is { } page) CurrentPage = page; };
+        ctx.AutoModesChanged += () => { OnPropertyChanged(nameof(GamingModeAuto)); OnPropertyChanged(nameof(GamingModeText)); OnPropertyChanged(nameof(AutoFpsText)); };
         DismissNotificationCommand = new RelayCommand(_ => Notification = null);
         ctx.Monitoring.Updated += s =>
         {
@@ -54,6 +56,15 @@ public sealed class MainViewModel : ViewModelBase
         private set { if (Set(ref _notification, value)) OnPropertyChanged(nameof(HasNotification)); }
     }
     public bool HasNotification => _notification is not null;
+
+    /// <summary>Interrupteur de la barre latérale : prépare Windows (avec confirmation) à la détection d'un jeu.</summary>
+    public bool GamingModeAuto
+    {
+        get => _ctx.Settings.Current.AutoGamingMode;
+        set { if (value != _ctx.Settings.Current.AutoGamingMode) _ctx.SetAutoGamingMode(value); }
+    }
+    public string GamingModeText => GamingModeAuto ? "Actif" : "Inactif";
+    public string AutoFpsText => _ctx.Settings.Current.AutoFps ? "FPS en jeu : ON" : "FPS en jeu : OFF";
 
     public ICommand NavigateCommand { get; }
     public ICommand DismissNotificationCommand { get; }

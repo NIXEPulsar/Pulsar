@@ -6,7 +6,7 @@
         Title="PULSAR — PC Performance Suite"
         Icon="pack://application:,,,/Resources/pulsar.png"
         MinWidth="900" MinHeight="600"
-        Background="{StaticResource BackgroundBrush}"
+        Background="{StaticResource WindowBackgroundBrush}"
         WindowStartupLocation="CenterScreen"
         d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -39,6 +39,20 @@
                     </StackPanel>
                     <c:LTextBlock Text="PC PERFORMANCE SUITE" FontSize="10" Style="{StaticResource Muted}" Margin="0,2,0,0" />
                 </StackPanel>
+
+                <!-- Mode Gaming : prépare Windows (avec confirmation) quand un jeu est détecté. -->
+                <Border DockPanel.Dock="Bottom" Style="{StaticResource Chip}" Margin="16,0,16,14" Padding="12,10" CornerRadius="12">
+                    <StackPanel>
+                        <DockPanel>
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding GamingModeAuto, Mode=TwoWay}" VerticalAlignment="Center" />
+                            <StackPanel>
+                                <c:LTextBlock Text="Mode Gaming" FontWeight="SemiBold" FontSize="13" />
+                                <TextBlock Text="{Binding GamingModeText}" Foreground="{StaticResource AccentBrush}" FontSize="12" />
+                            </StackPanel>
+                        </DockPanel>
+                        <TextBlock Text="{Binding AutoFpsText}" Style="{StaticResource Muted}" FontSize="11" Margin="0,8,0,0" />
+                    </StackPanel>
+                </Border>
 
                 <c:LTextBlock DockPanel.Dock="Bottom" Text="Take control of your performance."
                            FontSize="11" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="24,0,24,20" />
