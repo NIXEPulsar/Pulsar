@@ -36,6 +36,13 @@ public partial class App : Application
             Shutdown(code);
             return;
         }
+        if (e.Args.Length == 2 && e.Args[0] == "--selftest")
+        {
+            var code = SelfTest.Run(e.Args[1]);
+            Environment.ExitCode = code;
+            Shutdown(code);
+            return;
+        }
         Settings.Load();
         Context = new PulsarContext(Settings, Dispatcher);
         Context.Monitoring.Start();

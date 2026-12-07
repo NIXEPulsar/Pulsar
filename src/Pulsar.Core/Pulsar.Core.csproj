@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
     <RootNamespace>Pulsar.Core</RootNamespace>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <!-- Volontairement aucune dépendance NuGet : le cœur est pur .NET, testable partout. -->
