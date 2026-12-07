@@ -16,7 +16,8 @@ jobs:
           "PROBE sha256 " + (Get-FileHash pm.exe -Algorithm SHA256).Hash
           $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
           "PROBE admin=$isAdmin"
-          .\pm.exe --help 2>&1 | ForEach-Object { "PROBE help | $_" }
+          .\pm.exe --help 2>&1 | Select-Object -First 3 | ForEach-Object { "PROBE help | $_" }
+          $global:LASTEXITCODE = 0
       - name: Publier PULSAR
         run: dotnet publish src/Pulsar.App -c Release -o publish
       - name: Capturer les images de PULSAR
