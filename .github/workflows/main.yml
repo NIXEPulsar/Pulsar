@@ -102,7 +102,6 @@ jobs:
           if (Test-Path "$csv.log") { Get-Content "$csv.log" | ForEach-Object { "FPSCHAIN log | $_" } } else { "FPSCHAIN pas de journal assistant" }
       - name: Validation FPS (banc d'essai avec source d'images de cadence connue)
         shell: pwsh
-        continue-on-error: true
         timeout-minutes: 6
         run: |
           New-Item -ItemType Directory -Force -Path diag | Out-Null
@@ -115,6 +114,8 @@ jobs:
           if (Test-Path $d) { Copy-Item $d diag\fps-last-diagnostic.txt; Get-Content $d | ForEach-Object { "FPSDIAG | $_" } }
           $l = "$env:APPDATA\Pulsar\pulsar.log"
           if (Test-Path $l) { Select-String -Path $l -Pattern "FPS" | ForEach-Object { "FPSLOG | $($_.Line)" } }
+          # Le banc d'essai doit être validé de bout en bout : un verdict autre que Pass casse la compilation.
+          if (-not (Test-Path $out) -or -not (Select-String -Path $out -Pattern "VERDICT : Pass" -Quiet)) { throw "Banc d'essai FPS non validé (voir les lignes FPSVAL)." }
       - name: Diagnostic PresentMon (variantes de capture avec source d'images connue)
         shell: pwsh
         continue-on-error: true

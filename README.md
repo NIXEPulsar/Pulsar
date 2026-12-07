@@ -26,7 +26,7 @@ Les fichiers ne sont pas signés numériquement : Windows SmartScreen peut affic
 | Dashboard / Hardware Monitor | ✅ | Capturés en CI |
 | Pulsar Boost (analyse, recommandations expliquées, optimiser le recommandé **ou** choix manuel, confirmation explicite, sauvegarde, application, vérification, rapport) | ✅ | Moteur couvert par des tests unitaires |
 | Gaming Center : détection Steam / Epic / Riot / Rockstar / FiveM, profils Valorant, Fortnite, GTA V/GTA RP | ✅ | Parseurs testés ; **non testé avec de vrais jeux** |
-| Mesure FPS / frametime / 1% low / pire image (PresentMon 2.6.1) | ⚠️ | Outil embarqué et empreinte vérifiés en CI ; analyse du CSV testée ; **chaîne complète (UAC → PresentMon → jeu) non testée sur un PC avec jeu** |
+| Mesure FPS / frametime / FPS min / 1% low / 0,1% low (PresentMon 2.6.1, mode présentations, sans injection) | ⚠️ | **Validée en CI sur une source d'images de cadence connue** (60 images/s mesurées à 60,0 FPS, frametime 16,67 ms, contrôle négatif, découverte des programmes) ; diagnostic en 4 étapes (jeu détecté → capture active → images reçues → FPS mesurés) avec cause précise des échecs. **Pas encore validée avec un vrai jeu** : protocole dans `docs/PROTOCOLE-TEST-FPS.md` |
 | Overlay (fenêtre indépendante, raccourci global, profils, déplaçable, opacité, taille, métriques, couleur) | ✅ | Compilé ; **non testé par-dessus un jeu** |
 | Performance Test : CPU 1 thread / multi-thread, mémoire, stockage séquentiel, historique SQLite, courbe, comparaison avant/après avec avertissement si conditions différentes | ✅ | Exécuté pour de vrai en CI (valeurs mesurées) |
 | Mesurer un autre programme (jeu non reconnu, émulateur…) | ✅ | Compilé ; même chaîne FPS que ci-dessus |
