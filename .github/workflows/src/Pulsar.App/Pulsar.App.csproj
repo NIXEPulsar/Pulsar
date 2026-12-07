@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Pulsar.App</RootNamespace>
+    <AssemblyName>Pulsar</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <!--
+    Dépendances prévues, ajoutées module par module (voir README) :
+    LibreHardwareMonitorLib, System.Management, LiveChartsCore.SkiaSharpView.WPF, Microsoft.Data.Sqlite.
+    Elles sont volontairement absentes tant que le module qui les utilise n'existe pas.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\Pulsar.Core\Pulsar.Core.csproj" />
+  </ItemGroup>
+
+</Project>
