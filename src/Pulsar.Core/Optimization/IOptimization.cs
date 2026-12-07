@@ -36,8 +36,9 @@ public interface IOptimization
     Task RestoreAsync(string backup, CancellationToken ct);
 }
 
-public sealed record InspectionResult(bool IsRecommended, string Reason)
+public sealed record InspectionResult(bool IsRecommended, string Reason, bool AlreadyApplied = false)
 {
     public static InspectionResult Recommended(string reason) => new(true, reason);
     public static InspectionResult NotNeeded(string reason) => new(false, reason);
+    public static InspectionResult Applied(string reason) => new(false, reason, true);
 }

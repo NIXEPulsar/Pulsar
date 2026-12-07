@@ -2,6 +2,10 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:vm="clr-namespace:Pulsar.App.ViewModels">
 
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/Themes/Pulsar.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
     <!-- Page non réalisée : le dit honnêtement, ne simule rien. -->
     <DataTemplate DataType="{x:Type vm:PageViewModel}">
         <DockPanel>

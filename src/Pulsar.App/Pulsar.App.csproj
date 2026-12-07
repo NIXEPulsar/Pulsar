@@ -9,6 +9,7 @@
     <RootNamespace>Pulsar.App</RootNamespace>
     <AssemblyName>Pulsar</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <StartupObject>Pulsar.App.Program</StartupObject>
     <!-- Publication : un seul .exe autonome, aucun .NET à installer. -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>

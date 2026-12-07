@@ -9,6 +9,8 @@ public partial class App : Application
 {
     public static SettingsService Settings { get; } = new(SettingsService.DefaultPath());
 
+    public static string[] Args { get; private set; } = Array.Empty<string>();
+
     public static PulsarContext Context { get; private set; } = null!;
 
     public static string LogPath { get; } =
@@ -16,6 +18,7 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        Args = e.Args;
         Settings.Load();
         Context = new PulsarContext(Settings, Dispatcher);
         Context.Monitoring.Start();

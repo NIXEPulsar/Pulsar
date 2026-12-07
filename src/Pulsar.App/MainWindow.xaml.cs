@@ -1,6 +1,8 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Pulsar.App.ViewModels;
 
 namespace Pulsar.App;
@@ -24,6 +26,11 @@ public partial class MainWindow : Window
             else if (e.Key == Key.Escape && _isFullscreen) ToggleFullscreen();
         };
         Closing += (_, _) => SaveWindowPlacement();
+
+        // Mode diagnostic (--screenshots <dossier>) : parcourt chaque page et l'enregistre en PNG, puis quitte.
+        // Sert à vérifier l'interface réelle dans l'intégration continue ; inactif en usage normal.
+        var i = Array.IndexOf(App.Args, "--screenshots");
+        if (i >= 0 && i + 1 < App.Args.Length) Loaded += (_, _) => _ = RunScreenshotModeAsync(App.Args[i + 1]);
     }
 
     /// <summary>Plein écran ⇄ fenêtre (F11, ou Échap pour revenir).</summary>
@@ -72,5 +79,34 @@ public partial class MainWindow : Window
         {
             App.Log("Impossible d'enregistrer les préférences : " + ex.Message);
         }
+    }
+
+    private async Task RunScreenshotModeAsync(string directory)
+    {
+        try
+        {
+            Directory.CreateDirectory(directory);
+            await Task.Delay(4000);
+            var vm = (MainViewModel)DataContext;
+            for (var n = 0; n < vm.Pages.Count; n++)
+            {
+                vm.NavigateCommand.Execute(vm.Pages[n]);
+                await Task.Delay(2500);
+                var name = new string(vm.Pages[n].Title.Where(char.IsLetterOrDigit).ToArray());
+                CaptureTo(Path.Combine(directory, $"{n + 1:00}-{name}.png"));
+            }
+        }
+        catch (Exception ex) { App.Log("Mode captures : " + ex); }
+        finally { Application.Current.Shutdown(); }
+    }
+
+    private void CaptureTo(string path)
+    {
+        var rtb = new RenderTargetBitmap((int)ActualWidth, (int)ActualHeight, 96, 96, PixelFormats.Pbgra32);
+        rtb.Render(this);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(rtb));
+        using var fs = File.Create(path);
+        encoder.Save(fs);
     }
 }
