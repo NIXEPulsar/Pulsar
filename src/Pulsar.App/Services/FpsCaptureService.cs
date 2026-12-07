@@ -253,7 +253,10 @@ public sealed class FpsCaptureService : IDisposable
             };
             // Tous les programmes sont observés (sortie standard, rien n'est écrit sur le disque pour les autres) :
             // seul le programme retenu est copié dans le CSV lu par PULSAR.
-            foreach (var a in new[] { "--output_stdout", "--stop_existing_session",
+            // Mode « présentations » : les images sont rapportées dès l'appel à Present, sans attendre leur affichage à l'écran ni
+            // le suivi GPU/entrées. Vérifié en CI : en mode complet, PresentMon retient les images tant qu'aucun écran ne les affiche ;
+            // dans ce mode elles arrivent à la cadence réelle (colonne MsBetweenPresents).
+            foreach (var a in new[] { "--output_stdout", "--no_track_display", "--no_track_gpu", "--no_track_input", "--stop_existing_session",
                                       "--session_name", "PulsarFps" + Environment.ProcessId, "--no_console_stats" })
                 psi.ArgumentList.Add(a);
             var diag = csv + ".log";
