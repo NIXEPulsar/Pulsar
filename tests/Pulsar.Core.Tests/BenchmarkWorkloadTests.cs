@@ -106,10 +106,11 @@ public class ScoringTests
     [Fact]
     public void GpuScenes_AreOrderedByLoad()
     {
+        static long Work(GpuScene g) => (long)g.Width * g.Height * g.Iterations;
         var a = GpuScene.All;
         Assert.Equal(3, a.Count);
-        Assert.True(a[0].Width * a[0].Height * a[0].Iterations < a[1].Width * a[1].Height * a[1].Iterations);
-        Assert.True(a[1].Width * a[1].Height * a[1].Iterations < a[2].Width * a[2].Height * a[2].Iterations);
+        Assert.True(Work(a[0]) < Work(a[1]));
+        Assert.True(Work(a[1]) < Work(a[2]));
     }
 }
 
