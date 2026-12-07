@@ -17,6 +17,29 @@ public sealed class OverlayProfile
     public bool ShowGpu { get; set; } = true;
     public bool ShowRam { get; set; } = true;
     public bool ShowVram { get; set; } = true;
+    /// <summary>Position personnalisée (écran, pixels logiques) après déplacement manuel ; null = préréglage « Position ».</summary>
+    public double? Left { get; set; }
+    public double? Top { get; set; }
+
+    public static readonly string[] Positions = { "TopLeft", "TopRight", "BottomLeft", "BottomRight" };
+
+    public void Normalize()
+    {
+        Opacity = Math.Clamp(Opacity, 0.2, 1.0);
+        Scale = Math.Clamp(Scale, 0.5, 3.0);
+        if (!Positions.Contains(Position)) Position = "TopLeft";
+        if (!System.Text.RegularExpressions.Regex.IsMatch(AccentColor ?? "", "^#[0-9A-Fa-f]{6}$")) AccentColor = "#00E5FF";
+        if (string.IsNullOrWhiteSpace(Name)) Name = "Profil";
+    }
+}
+
+/// <summary>Profil d'un jeu : exécutable connu, profil d'overlay associé. Aucun fichier du jeu n'est jamais modifié.</summary>
+public sealed class GameProfile
+{
+    public string GameId { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string? ExePath { get; set; }
+    public string? OverlayProfile { get; set; }
 }
 
 public sealed class AppSettings
@@ -36,6 +59,7 @@ public sealed class AppSettings
     public string OverlayHotkey { get; set; } = "Ctrl+Shift+F10";
     public string ActiveOverlayProfile { get; set; } = "Défaut";
     public List<OverlayProfile> OverlayProfiles { get; set; } = new() { new OverlayProfile() };
+    public List<GameProfile> GameProfiles { get; set; } = new();
 
     public double WindowWidth { get; set; } = 1280;
     public double WindowHeight { get; set; } = 800;
@@ -51,6 +75,7 @@ public sealed class AppSettings
         WindowWidth = Math.Max(900, WindowWidth);
         WindowHeight = Math.Max(600, WindowHeight);
         if (OverlayProfiles.Count == 0) OverlayProfiles.Add(new OverlayProfile());
+        foreach (var p in OverlayProfiles) p.Normalize();
         if (OverlayProfiles.All(p => p.Name != ActiveOverlayProfile))
             ActiveOverlayProfile = OverlayProfiles[0].Name;
     }

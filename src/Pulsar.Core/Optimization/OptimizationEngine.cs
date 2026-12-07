@@ -29,7 +29,8 @@ public sealed record OptimizationReport(
 
 public sealed class OptimizationEngine
 {
-    private readonly IReadOnlyDictionary<string, IOptimization> _catalog;
+    private readonly Dictionary<string, IOptimization> _catalog;
+    private readonly object _gate = new();
     private readonly IJournalStore _journal;
     private readonly Action<string>? _log;
 
@@ -40,14 +41,19 @@ public sealed class OptimizationEngine
         _log = log;
     }
 
-    public IReadOnlyCollection<IOptimization> Catalog => _catalog.Values.ToList();
+    public IReadOnlyCollection<IOptimization> Catalog { get { lock (_gate) return _catalog.Values.ToList(); } }
+
+    /// <summary>Ajoute (ou remplace) une optimisation documentée, ex. la préférence GPU d'un jeu dont l'exécutable vient d'être connu.</summary>
+    public void Register(IOptimization optimization) { lock (_gate) _catalog[optimization.Id] = optimization; }
+
+    private IOptimization? Find(string id) { lock (_gate) return _catalog.GetValueOrDefault(id); }
 
     /// <summary>Étapes 1-3 : examine le système, ne modifie rien.</summary>
     public async Task<IReadOnlyList<(IOptimization Optimization, InspectionResult Result)>> AnalyzeAsync(
         CancellationToken ct = default)
     {
         var list = new List<(IOptimization, InspectionResult)>();
-        foreach (var o in _catalog.Values)
+        foreach (var o in Catalog)
         {
             ct.ThrowIfCancellationRequested();
             try { list.Add((o, await o.InspectAsync(ct).ConfigureAwait(false))); }
@@ -79,7 +85,7 @@ public sealed class OptimizationEngine
             if (!confirmation.ApprovedIds.Contains(opt.Id))
                 throw new InvalidOperationException(
                     $"« {opt.Id} » n'a pas été validée explicitement par l'utilisateur.");
-            if (!_catalog.ContainsKey(opt.Id))
+            if (Find(opt.Id) is null)
                 throw new InvalidOperationException($"« {opt.Id} » ne fait pas partie du catalogue documenté.");
 
             string backup;
@@ -109,7 +115,7 @@ public sealed class OptimizationEngine
     }
 
     public bool IsReversible(string optimizationId) =>
-        _catalog.TryGetValue(optimizationId, out var o) && o.IsReversible;
+        Find(optimizationId) is { IsReversible: true };
 
     /// <summary>
     /// Une entrée est restaurable si elle a une sauvegarde, que l'optimisation est réversible
@@ -127,8 +133,8 @@ public sealed class OptimizationEngine
     {
         if (entry.Backup is null)
             throw new InvalidOperationException("Cette entrée n'a pas de sauvegarde : restauration impossible.");
-        if (!_catalog.TryGetValue(entry.OptimizationId, out var opt))
-            throw new InvalidOperationException($"Optimisation inconnue : {entry.OptimizationId}");
+        var opt = Find(entry.OptimizationId)
+                  ?? throw new InvalidOperationException($"Optimisation inconnue : {entry.OptimizationId}");
         if (!opt.IsReversible)
             throw new InvalidOperationException($"« {opt.Title} » n'est pas réversible automatiquement.");
 
