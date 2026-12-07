@@ -77,6 +77,7 @@ jobs:
       - name: Test de la chaîne FPS (PresentMon mesure PULSAR lui-même)
         shell: pwsh
         continue-on-error: true
+        timeout-minutes: 5
         run: |
           $dir = "$env:LOCALAPPDATA\Pulsar\fps"; New-Item -ItemType Directory -Force -Path $dir | Out-Null
           $csv = "$dir\capture-ci.csv"; $evt = "Local\PulsarFpsStop-ci"
@@ -86,12 +87,15 @@ jobs:
           Start-Sleep -Seconds 2
           $pm = "$env:LOCALAPPDATA\Pulsar\tools\PresentMon-2.6.1.exe"
           "FPSCHAIN presentmon present=$(Test-Path $pm)"
+          function Run-PM($pmArgs, $tag) {
+            $pp = Start-Process -FilePath $pm -ArgumentList $pmArgs -PassThru -NoNewWindow -RedirectStandardOutput "$dir\$tag.out" -RedirectStandardError "$dir\$tag.err"
+            if (-not $pp.WaitForExit(25000)) { $pp.Kill(); "FPSCHAIN $tag : tué après 25 s" } else { "FPSCHAIN $tag exit=$($pp.ExitCode)" }
+            foreach ($f in "$dir\$tag.out","$dir\$tag.err") { if (Test-Path $f) { Get-Content $f | Select-Object -First 5 | ForEach-Object { "FPSCHAIN $tag sortie | $_" } } }
+          }
           if (Test-Path $pm) {
-            $o1 = & $pm --timed 6 --no_console_stats --output_file "$dir\all.csv" --stop_existing_session 2>&1
-            "FPSCHAIN sans filtre exit=$LASTEXITCODE sortie=$($o1 -join ' / ')"
+            Run-PM @("--timed","6","--no_console_stats","--output_file","$dir\all.csv","--stop_existing_session") "sansfiltre"
             if (Test-Path "$dir\all.csv") { $a = Get-Content "$dir\all.csv"; "FPSCHAIN sans filtre lignes=$($a.Count)"; if ($a.Count -gt 0) { "FPSCHAIN sans filtre header=" + $a[0] } } else { "FPSCHAIN sans filtre : pas de csv" }
-            $o2 = & $pm --process_name Pulsar.exe --timed 6 --no_console_stats --output_file "$dir\filtre.csv" --stop_existing_session 2>&1
-            "FPSCHAIN filtre Pulsar exit=$LASTEXITCODE sortie=$($o2 -join ' / ')"
+            Run-PM @("--process_name","Pulsar.exe","--timed","6","--no_console_stats","--output_file","$dir\filtre.csv","--stop_existing_session") "filtre"
             if (Test-Path "$dir\filtre.csv") { "FPSCHAIN filtre lignes=$((Get-Content "$dir\filtre.csv").Count)" } else { "FPSCHAIN filtre : pas de csv" }
           }
           $helper = Start-Process -FilePath "publish\Pulsar.exe" -ArgumentList "--fps-helper","Pulsar.exe",$csv,$evt,"$PID" -PassThru
