@@ -5,6 +5,8 @@ public static class EnglishCatalog
 {
     public static readonly (string Fr, string En)[] Entries =
     {
+        ("Aucun fichier personnel n'est touché.", "No personal file is touched."),
+        ("Les fichiers en cours d'utilisation sont ignorés.", "Files in use are skipped."),
         ("Optimisez votre PC en un clic : vous choisissez ce qui est appliqué, tout est sauvegardé, vérifié et annulable.", "Optimize your PC in one click: you choose what is applied; everything is backed up, verified and undoable."),
         ("Analyse de votre PC…", "Analyzing your PC…"),
         ("PULSAR examine votre configuration Windows. Rien n'est modifié.", "PULSAR is examining your Windows configuration. Nothing is changed."),
