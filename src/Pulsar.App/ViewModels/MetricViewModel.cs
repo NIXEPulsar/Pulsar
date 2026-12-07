@@ -49,11 +49,13 @@ public sealed class MetricViewModel : ViewModelBase
             var step = window.Count / 150.0;
             window = Enumerable.Range(0, 150).Select(i => window[(int)(i * step)]).ToList();
         }
-        Values = window.ToArray();
-        if (!_logged && _local.Count == 3)
+        // L'historique partagé (rempli dès le démarrage, même page fermée) est préféré quand il contient une vraie courbe.
+        var shared = monitoring.History(_historyKey).Values(span, 150);
+        Values = shared.Count(v => v.HasValue) >= 2 ? shared : window.ToArray();
+        if (!_logged && _local.Count == 1)
         {
             _logged = true;
-            App.Log($"Courbe {_historyKey}: {_local.Count} points locaux, {monitoring.History(_historyKey).Count} dans l'historique, valeurs réelles: {_local.Count(p => p.Value.HasValue)}");
+            App.Log($"Courbe {_historyKey}: {_local.Count} point local, {monitoring.History(_historyKey).Count} dans l'historique, valeurs réelles: {_local.Count(p => p.Value.HasValue)}");
         }
     }
 
