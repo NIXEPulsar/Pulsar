@@ -49,7 +49,11 @@ public sealed record SensorSnapshot(
     SensorValue GpuLoad, SensorValue GpuTemperature, SensorValue GpuFrequency, SensorValue GpuPower,
     SensorValue RamUsedBytes, SensorValue RamAvailableBytes,
     SensorValue VramUsedBytes,
-    IReadOnlyList<StorageReading>? Storage = null);
+    IReadOnlyList<StorageReading>? Storage = null,
+    IReadOnlyList<FanReading>? Fans = null);
 
 /// <summary>Température d'un disque lue par les capteurs (peut être indisponible).</summary>
 public sealed record StorageReading(string Name, SensorValue Temperature);
+
+/// <summary>Vitesse d'un ventilateur en tours/minute (capteurs carte mère ou GPU ; indisponible sans les droits ou le matériel adéquats).</summary>
+public sealed record FanReading(string Name, SensorValue Rpm);

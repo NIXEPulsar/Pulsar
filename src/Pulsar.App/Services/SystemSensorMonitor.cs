@@ -31,7 +31,7 @@ public sealed class SystemSensorMonitor : ISensorMonitor
         _opened = true;
         try
         {
-            var computer = new Computer { IsCpuEnabled = true, IsGpuEnabled = true, IsStorageEnabled = true };
+            var computer = new Computer { IsCpuEnabled = true, IsGpuEnabled = true, IsStorageEnabled = true, IsMotherboardEnabled = true };
             computer.Open();
             _computer = computer;
         }
@@ -62,6 +62,7 @@ public sealed class SystemSensorMonitor : ISensorMonitor
         var gpuPower = SensorValue.Unavailable("W");
         var vramUsed = SensorValue.Unavailable("B");
         var storage = new List<StorageReading>();
+        var fans = new List<FanReading>();
 
         if (_computer is not null)
         {
@@ -70,6 +71,11 @@ public sealed class SystemSensorMonitor : ISensorMonitor
                 try
                 {
                     UpdateAll(hw);
+                    foreach (var f in AllSensors(hw).Where(x => x.SensorType == SensorType.Fan))
+                    {
+                        var rpm = SensorValue.Checked(f.Value, "tr/min", 1, 20000); // 0 tr/min = arrêté ou non câblé : non affiché
+                        if (rpm.Value is not null) fans.Add(new FanReading($"{hw.Name} – {f.Name}", rpm));
+                    }
                     switch (hw.HardwareType)
                     {
                         case HardwareType.Cpu:
@@ -112,7 +118,7 @@ public sealed class SystemSensorMonitor : ISensorMonitor
         return new SensorSnapshot(now,
             cpuLoad, cpuTemp, cpuFreq, cpuPower,
             gpuLoad, gpuTemp, gpuFreq, gpuPower,
-            ramUsed, ramAvailable, vramUsed, storage);
+            ramUsed, ramAvailable, vramUsed, storage, fans);
     }
 
     // ---------- Charge CPU et RAM (API Windows) ----------

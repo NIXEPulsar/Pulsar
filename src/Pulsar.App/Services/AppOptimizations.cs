@@ -74,15 +74,31 @@ public sealed class TempCleanupOptimization : IOptimization
     private readonly string _dir;
     private (int Count, long Bytes) _before;
 
-    public TempCleanupOptimization() : this(Path.GetTempPath()) { }
-    public TempCleanupOptimization(string tempDirectory) => _dir = Path.GetFullPath(tempDirectory).TrimEnd('\\', '/');
+    private readonly string[] _allowedNames;
+    private readonly long _recommendBytes;
 
-    public string Id => "cleanup.temp-files";
-    public string Title => "Nettoyage des fichiers temporaires";
-    public string Description => "Supprime les fichiers de plus de 24 h du dossier temporaire de votre session Windows.";
-    public string Consequences => "Suppression définitive (non réversible) de fichiers temporaires que les programmes recréent au besoin. " +
-                                  "Aucun fichier personnel n'est touché. Les fichiers en cours d'utilisation sont ignorés.";
-    public string Justification => "Libère de l'espace disque sans toucher aux données de l'utilisateur.";
+    public TempCleanupOptimization() : this(Path.GetTempPath()) { }
+    public TempCleanupOptimization(string tempDirectory) : this(tempDirectory, "cleanup.temp-files",
+        "Nettoyage des fichiers temporaires",
+        "Supprime les fichiers de plus de 24 h du dossier temporaire de votre session Windows.",
+        "Suppression définitive (non réversible) de fichiers temporaires que les programmes recréent au besoin. " +
+        "Aucun fichier personnel n'est touché. Les fichiers en cours d'utilisation sont ignorés.",
+        "Libère de l'espace disque sans toucher aux données de l'utilisateur.",
+        new[] { "Temp", "Tmp" }, 500L * 1024 * 1024) { }
+
+    public TempCleanupOptimization(string directory, string id, string title, string description, string consequences,
+        string justification, string[] allowedNames, long recommendBytes)
+    {
+        _dir = Path.GetFullPath(directory).TrimEnd('\\', '/');
+        Id = id; Title = title; Description = description; Consequences = consequences; Justification = justification;
+        _allowedNames = allowedNames; _recommendBytes = recommendBytes;
+    }
+
+    public string Id { get; }
+    public string Title { get; }
+    public string Description { get; }
+    public string Consequences { get; }
+    public string Justification { get; }
     public bool RequiresAdministrator => false;
     public bool IsReversible => false;
 
@@ -90,7 +106,7 @@ public sealed class TempCleanupOptimization : IOptimization
     {
         var name = Path.GetFileName(_dir);
         var parent = Path.GetDirectoryName(_dir);
-        return (name.Equals("Temp", StringComparison.OrdinalIgnoreCase) || name.Equals("Tmp", StringComparison.OrdinalIgnoreCase))
+        return _allowedNames.Any(n => name.Equals(n, StringComparison.OrdinalIgnoreCase))
                && !string.IsNullOrEmpty(parent) && Directory.Exists(_dir);
     }
 
@@ -120,10 +136,12 @@ public sealed class TempCleanupOptimization : IOptimization
 
     public Task<InspectionResult> InspectAsync(CancellationToken ct)
     {
+        if (!Directory.Exists(_dir))
+            return Task.FromResult(InspectionResult.NotNeeded("Dossier absent : rien à nettoyer."));
         if (!IsSafeDirectory())
-            return Task.FromResult(InspectionResult.NotNeeded("Dossier temporaire personnalisé : nettoyage refusé par sécurité."));
+            return Task.FromResult(InspectionResult.NotNeeded("Dossier personnalisé : nettoyage refusé par sécurité."));
         var (count, bytes) = Scan();
-        return Task.FromResult(bytes >= 500L * 1024 * 1024
+        return Task.FromResult(bytes >= _recommendBytes
             ? InspectionResult.Recommended($"{ByteFormat.Format(bytes)} de fichiers temporaires anciens ({count} fichiers).")
             : InspectionResult.NotNeeded($"{ByteFormat.Format(bytes)} de fichiers temporaires anciens : gain faible."));
     }
@@ -250,6 +268,42 @@ public static class OptimizationCatalog
 
             new PowerPlanOptimization(),
             new TempCleanupOptimization(),
+            new TempCleanupOptimization(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D3DSCache"),
+                "cleanup.shader-cache", "Cache de shaders DirectX",
+                "Supprime les fichiers de plus de 24 h du cache de shaders DirectX de votre session.",
+                "Suppression définitive. Windows et les jeux recréent ce cache : le prochain lancement d'un jeu peut être un peu plus long (recompilation des shaders). Aucun fichier personnel n'est touché.",
+                "Le cache D3DSCache (dans %LOCALAPPDATA%) ne contient que des données recalculables ; il peut devenir volumineux.",
+                new[] { "D3DSCache" }, 200L * 1024 * 1024),
+            new TempCleanupOptimization(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CrashDumps"),
+                "cleanup.crash-dumps", "Rapports de plantage anciens",
+                "Supprime les fichiers de plus de 24 h du dossier des rapports de plantage de votre session.",
+                "Suppression définitive. Ces fichiers ne servent qu'au diagnostic d'un plantage ; supprimez-les si vous n'enquêtez pas dessus. Aucun fichier personnel n'est touché.",
+                "Le dossier CrashDumps (dans %LOCALAPPDATA%) contient uniquement des vidages mémoire de plantages, parfois de plusieurs Go.",
+                new[] { "CrashDumps" }, 100L * 1024 * 1024),
+
+            new RegistryOptimization("system.tips-suggestions", "Astuces et suggestions de Windows",
+                "Désactive les suggestions et astuces affichées par Windows (menu Démarrer, notifications).",
+                "Windows n'affichera plus de conseils ni d'applications suggérées. Aucun effet sur les performances de jeu mesurable ; réduit les distractions et quelques tâches d'arrière-plan.",
+                "Valeurs SubscribedContent-338388/338389/310093Enabled et SystemPaneSuggestionsEnabled de HKCU\\...\\ContentDeliveryManager : réglages utilisateur officiels (Paramètres → Personnalisation).",
+                new[]
+                {
+                    new RegTweak(@"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SubscribedContent-338388Enabled", RegValue.DWord(0)),
+                    new RegTweak(@"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SubscribedContent-338389Enabled", RegValue.DWord(0)),
+                    new RegTweak(@"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SubscribedContent-310093Enabled", RegValue.DWord(0)),
+                    new RegTweak(@"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SystemPaneSuggestionsEnabled", RegValue.DWord(0)),
+                }, reg,
+                r => Is(r.Read(@"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SystemPaneSuggestionsEnabled"), 0)
+                    ? InspectionResult.Applied("Suggestions déjà désactivées.")
+                    : InspectionResult.NotNeeded("Optionnel (confort, pas de gain de performance démontré)."), ExportReg),
+
+            new RegistryOptimization("visual.menu-delay", "Délai d'affichage des menus",
+                "Réduit le délai d'ouverture des menus de Windows (de 400 ms à 100 ms).",
+                "Les menus s'ouvrent plus vite. Purement visuel : aucun effet sur les FPS. Pris en compte à la prochaine ouverture de session.",
+                "Valeur MenuShowDelay de HKCU\\Control Panel\\Desktop : réglage utilisateur standard de Windows.",
+                new[] { new RegTweak(@"Control Panel\Desktop", "MenuShowDelay", RegValue.Str("100")) }, reg,
+                r => r.Read(@"Control Panel\Desktop", "MenuShowDelay") is { Kind: RegKind.String, Data: string d } && d == "100"
+                    ? InspectionResult.Applied("Délai déjà réduit.")
+                    : InspectionResult.NotNeeded("Optionnel (confort visuel)."), ExportReg),
         };
     }
 }

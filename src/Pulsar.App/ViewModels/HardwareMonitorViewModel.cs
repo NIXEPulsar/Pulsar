@@ -69,6 +69,9 @@ public sealed class HardwareMonitorViewModel : PageViewModel
     public ComponentCardViewModel Ram { get; }
     public IReadOnlyList<ComponentCardViewModel> Cards { get; }
     public ObservableCollection<StorageTempViewModel> StorageTemps { get; } = new();
+    public ObservableCollection<StorageTempViewModel> Fans { get; } = new();
+    private string _fanNote = "";
+    public string FanNote { get => _fanNote; set => Set(ref _fanNote, value); }
     public ObservableCollection<DiskRowViewModel> Disks { get; } = new();
     public ChoiceGroup Period { get; }
     /// <summary>Sélecteur de fréquence d'actualisation (réglage partagé avec la page Settings).</summary>
@@ -108,6 +111,18 @@ public sealed class HardwareMonitorViewModel : PageViewModel
                 row.Text = r.Temperature.Display("0");
             }
         }
+
+        if (s.Fans is { Count: > 0 } fans)
+        {
+            foreach (var f in fans)
+            {
+                var row = Fans.FirstOrDefault(x => x.Name == f.Name);
+                if (row is null) { row = new StorageTempViewModel(f.Name); Fans.Add(row); }
+                row.Text = f.Rpm.Display("0");
+            }
+            FanNote = "";
+        }
+        else FanNote = "Ventilateurs : non disponible (aucun capteur lisible sur ce PC ; certaines cartes mères exigent de lancer PULSAR en administrateur).";
     }
 
     private void TrySave()
