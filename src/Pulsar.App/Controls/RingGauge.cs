@@ -78,14 +78,14 @@ public sealed class RingGauge : FrameworkElement
             }
         }
 
-        var main = available ? DisplayText : "N/D";
+        var main = Pulsar.Core.Localization.Loc.T(available ? DisplayText : "N/D");
         var ft = new FormattedText(main, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
             new Typeface(new FontFamily("Segoe UI Variable Display, Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal),
             size * 0.20, available ? Light : Muted, dpi);
         dc.DrawText(ft, new Point(cx - ft.Width / 2, cy - ft.Height / 2 - 4));
         if (!string.IsNullOrEmpty(Caption))
         {
-            var cap = new FormattedText(Caption, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
+            var cap = new FormattedText(Pulsar.Core.Localization.Loc.T(Caption), CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
                 new Typeface("Segoe UI"), 12, Muted, dpi);
             dc.DrawText(cap, new Point(cx - cap.Width / 2, cy + r * 0.62));
         }

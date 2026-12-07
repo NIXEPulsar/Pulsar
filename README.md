@@ -34,7 +34,8 @@ Les fichiers ne sont pas signés numériquement : Windows SmartScreen peut affic
 | Security & Recovery (journal, restauration individuelle ou par session, point de restauration Windows) | ✅ | Moteur testé ; **flux UAC non testé** |
 | Settings (démarrage, raccourci, actualisation, conservation de l'historique…) | ✅ | |
 | Graphiques | ⚠️ | Courbes natives légères (`Sparkline`) à la place de LiveCharts2 : plus léger, moins de dépendances |
-| Langue / thème | ⚠️ | Français et thème sombre uniquement |
+| Langue | ✅ | Français et English, au choix dans Settings (appliqué au redémarrage). Traduction vérifiée par captures en anglais ; un texte absent du catalogue reste en français |
+| Thème | ⚠️ | Thème sombre uniquement |
 | « Supprimer les programmes inutiles » | ⚠️ | Couvert seulement par le gestionnaire de démarrage : PULSAR **ne désinstalle rien** |
 
 ## Règles de sécurité appliquées (par conception)

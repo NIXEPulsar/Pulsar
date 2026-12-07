@@ -5,6 +5,11 @@ public static class EnglishCatalog
 {
     public static readonly (string Fr, string En)[] Entries =
     {
+        ("Temp. CPU", "CPU temp."),
+        ("Temp. GPU", "GPU temp."),
+        ("0,25 s", "0.25 s"),
+        ("0,5 s", "0.5 s"),
+        ("FPS : mesure non démarrée (Gaming Center)", "FPS: measurement not started (Gaming Center)"),
         ("◀ mesure APRÈS", "◀ AFTER measurement"),
         ("◀ référence AVANT", "◀ BEFORE reference"),
         ("1% low", "1% low"),
@@ -445,6 +450,8 @@ public static class EnglishCatalog
 
     public static readonly (string Fr, string En)[] Fragments =
     {
+        (" cœurs / ", " cores / "),
+        (" GHz max", " GHz max"),
         ("Fréquence max. connue : ", "Known max. frequency: "),
         ("Fabricant : ", "Manufacturer: "),
         ("Cœurs : ", "Cores: "),

@@ -50,7 +50,7 @@ public sealed class MetricViewModel : ViewModelBase
             window = Enumerable.Range(0, 150).Select(i => window[(int)(i * step)]).ToList();
         }
         Values = window.ToArray();
-        if (!_logged && _local.Count == 20)
+        if (!_logged && _local.Count == 3)
         {
             _logged = true;
             App.Log($"Courbe {_historyKey}: {_local.Count} points locaux, {monitoring.History(_historyKey).Count} dans l'historique, valeurs réelles: {_local.Count(p => p.Value.HasValue)}");
