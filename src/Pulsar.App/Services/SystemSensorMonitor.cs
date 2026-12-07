@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using LibreHardwareMonitor.Hardware;
 using Pulsar.Core.Models;
+using SensorValue = Pulsar.Core.Models.SensorValue;
 
 namespace Pulsar.App.Services;
 
