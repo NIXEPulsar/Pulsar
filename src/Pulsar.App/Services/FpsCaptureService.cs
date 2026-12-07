@@ -245,11 +245,11 @@ public sealed class FpsCaptureService : IDisposable
                     if (lines <= 2) lock (log) log.WriteLine("stdout: " + e.Data);
                     if (header is null)
                     {
-                        parser.TryParse(e.Data, out _, out _);
+                        parser.TryParse(e.Data, out double _h, out string? _a);
                         if (parser.HasHeader) { header = e.Data; output.WriteLine(header); }
                         return;
                     }
-                    if (!parser.TryParse(e.Data, out _, out var app)) return;
+                    if (!parser.TryParse(e.Data, out double _ft, out string? app)) return;
                     if (selector.Accept(app)) { output.WriteLine(e.Data); copied++; }
                     if (!announced && selector.Chosen is not null)
                     {

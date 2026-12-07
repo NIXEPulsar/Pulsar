@@ -42,7 +42,7 @@ public class PresentSourceTests
     public void Parser_exposes_application_column()
     {
         var p = new PresentMonCsvParser();
-        p.TryParse("Application,ProcessID,FrameTime", out _, out _);
+        p.TryParse("Application,ProcessID,FrameTime", out double _h, out string? _a);
         Assert.True(p.TryParse("a.exe,4,16.6", out var ft, out var app));
         Assert.Equal("a.exe", app);
         Assert.Equal(16.6, ft);
