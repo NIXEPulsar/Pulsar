@@ -29,8 +29,6 @@ public sealed class HistoryItemViewModel : ViewModelBase
 
 public sealed class PerformanceTestViewModel : PageViewModel
 {
-    private const int StorageMegabytes = 256, RamMegabytes = 256;
-    private static readonly TimeSpan CpuDuration = TimeSpan.FromSeconds(4);
 
     private readonly PulsarContext _ctx;
     private IBenchmarkStore? _store;
@@ -48,10 +46,11 @@ public sealed class PerformanceTestViewModel : PageViewModel
         : base(title, icon, description, ImplementationState.Implemented)
     {
         _ctx = ctx;
-        RunAllCommand = new RelayCommand(_ => _ = RunAsync(true, true, true), _ => !_busy);
-        RunCpuCommand = new RelayCommand(_ => _ = RunAsync(true, false, false), _ => !_busy);
-        RunRamCommand = new RelayCommand(_ => _ = RunAsync(false, true, false), _ => !_busy);
-        RunStorageCommand = new RelayCommand(_ => _ = RunAsync(false, false, true), _ => !_busy);
+        RunAllCommand = new RelayCommand(_ => _ = RunAsync(BenchmarkOptions.All), _ => !_busy);
+        RunGpuCommand = new RelayCommand(_ => _ = RunAsync(new BenchmarkOptions(false, true, false, false)), _ => !_busy);
+        RunCpuCommand = new RelayCommand(_ => _ = RunAsync(new BenchmarkOptions(true, false, false, false)), _ => !_busy);
+        RunRamCommand = new RelayCommand(_ => _ = RunAsync(new BenchmarkOptions(false, false, true, false)), _ => !_busy);
+        RunStorageCommand = new RelayCommand(_ => _ = RunAsync(new BenchmarkOptions(false, false, false, true)), _ => !_busy);
         CancelCommand = new RelayCommand(_ => _cts?.Cancel(), _ => _busy);
         SetBeforeCommand = new RelayCommand(p => Mark(p as HistoryItemViewModel, true));
         SetAfterCommand = new RelayCommand(p => Mark(p as HistoryItemViewModel, false));
@@ -88,6 +87,7 @@ public sealed class PerformanceTestViewModel : PageViewModel
 
     public ICommand RunAllCommand { get; }
     public ICommand RunCpuCommand { get; }
+    public ICommand RunGpuCommand { get; }
     public ICommand RunRamCommand { get; }
     public ICommand RunStorageCommand { get; }
     public ICommand CancelCommand { get; }
@@ -106,7 +106,7 @@ public sealed class PerformanceTestViewModel : PageViewModel
     public IReadOnlyList<double?>? ChartValues { get => _chartValues; private set => Set(ref _chartValues, value); }
     public ChoiceGroup ChartChoice { get => _chartChoice; private set => Set(ref _chartChoice, value); }
 
-    public string GpuNote => "Test GPU : non implémenté. Mesurer honnêtement un GPU demande une charge 3D ou de calcul dédiée ; PULSAR n'affiche pas de score GPU inventé. Utilisez les FPS réels du Gaming Center.";
+    public string GpuNote => "Test GPU : 3 scènes de calcul graphique (compute shader Direct3D 11) chronométrées image par image sur votre carte. Un adaptateur logiciel n'est jamais noté comme un GPU. Pour les FPS d'un vrai jeu, utilisez le Gaming Center.";
     public string AdviceNote => "Pour une comparaison avant/après fiable : fermez les autres programmes, branchez le secteur sur un portable, gardez le même plan d'alimentation, et lancez chaque test plusieurs fois. Un écart de quelques pour cent est du bruit de mesure.";
 
     // ---- Exécution ----
@@ -118,64 +118,51 @@ public sealed class PerformanceTestViewModel : PageViewModel
         return $"{p?.Cpu.Model ?? "CPU inconnu"} · {Environment.ProcessorCount} threads · plan : {plan} · {power} · droits admin : {(RestorePointService.IsAdministrator() ? "oui" : "non")}";
     }
 
-    private async Task RunAsync(bool cpu, bool ram, bool storage)
+    public sealed record StepRow(string Name, string Detail, string Sensors);
+
+    public ObservableCollection<StepRow> Steps { get; } = new();
+    private double _progress; private string _stepText = "", _stepInfo = "";
+    private string _totalText = "N/D", _totalNote = "Aucun benchmark effectué.", _cpuText = "N/D", _gpuText = "N/D", _ramText = "N/D", _storageText = "N/D", _thermalNote = "";
+    private bool _hasReport;
+    public double Progress { get => _progress; private set => Set(ref _progress, value); }
+    public string StepText { get => _stepText; private set => Set(ref _stepText, value); }
+    public string StepInfo { get => _stepInfo; private set => Set(ref _stepInfo, value); }
+    public string TotalText { get => _totalText; private set => Set(ref _totalText, value); }
+    public string TotalNote { get => _totalNote; private set => Set(ref _totalNote, value); }
+    public string CpuText { get => _cpuText; private set => Set(ref _cpuText, value); }
+    public string GpuText { get => _gpuText; private set => Set(ref _gpuText, value); }
+    public string RamText { get => _ramText; private set => Set(ref _ramText, value); }
+    public string StorageText { get => _storageText; private set => Set(ref _storageText, value); }
+    public string ThermalNote { get => _thermalNote; private set => Set(ref _thermalNote, value); }
+    public bool HasReport { get => _hasReport; private set => Set(ref _hasReport, value); }
+    public string FormulaNote => "Points PULSAR v1 : 5000 points = la référence arbitraire de PULSAR pour chaque test (voir docs/BENCHMARK.md). " +
+        "Les points servent à comparer ce PC à lui-même ; ils ne le classent pas par rapport à d'autres PC.";
+
+    private static string Pts(double? p) => p is { } v ? string.Create(CultureInfo.CurrentCulture, $"{v:N0}") : "N/D";
+    private static string Temp(double? t) => t is { } v ? $"{v:0} °C" : "N/D";
+
+    private async Task RunAsync(BenchmarkOptions options)
     {
         IsBusy = true;
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
-        Current.Clear();
-        var notes = new List<string>();
+        Current.Clear(); Steps.Clear(); HasReport = false; Progress = 0;
         try
         {
             if (_ctx.Profile is null) await _ctx.DetectAsync(); // pour décrire la machine dans les conditions
             var cond = Conditions();
             var label = string.IsNullOrWhiteSpace(Label) ? null : Label.Trim();
-            if (SystemParameters.PowerLineStatus == PowerLineStatus.Offline)
-                notes.Add("Sur batterie : les scores seront plus bas que sur secteur.");
-
-            async Task Do(string name, BenchmarkKind kind, string unit, string param, Func<double> run)
+            Status = "Benchmark en cours… ne touchez à rien (quelques dizaines de secondes).";
+            var runner = new BenchmarkRunner(() => _ctx.Monitoring.Latest);
+            var progress = new Progress<BenchmarkProgress>(p =>
             {
-                Status = $"Test en cours : {name}… (ne touchez à rien pendant quelques secondes)";
-                var score = await Task.Run(run, ct);
-                var r = new BenchmarkResult(Guid.NewGuid(), DateTimeOffset.UtcNow, kind, name, Math.Round(score, 2), unit, cond + " · " + param, label);
-                Current.Add(r);
-                try { _store?.Add(r); }
-                catch (Exception ex) { App.Log("Historique : " + ex.Message); notes.Add("Résultat non enregistré dans l'historique."); }
-            }
-
-            if (cpu)
-            {
-                await Do("CPU – 1 thread", BenchmarkKind.Cpu, "Mops/s", $"charge {CpuDuration.TotalSeconds:0} s", () => Workloads.CpuMopsPerSecond(1, CpuDuration, ct));
-                await Do($"CPU – {Environment.ProcessorCount} threads", BenchmarkKind.Cpu, "Mops/s", $"charge {CpuDuration.TotalSeconds:0} s", () => Workloads.CpuMopsPerSecond(Environment.ProcessorCount, CpuDuration, ct));
-            }
-            if (ram)
-                await Do("Mémoire – copie", BenchmarkKind.Ram, "Go/s", $"{RamMegabytes} Mo × 7 passes", () => Workloads.RamCopyGBps(RamMegabytes, 7, ct));
-            if (storage)
-            {
-                var dir = Path.Combine(Path.GetTempPath(), "PulsarBench");
-                var free = new DriveInfo(Path.GetPathRoot(dir)!).AvailableFreeSpace;
-                if (free < 1024L * 1024 * 1024)
-                    notes.Add("Test de stockage ignoré : moins de 1 Go libre sur le disque des fichiers temporaires.");
-                else
-                {
-                    Workloads.StorageSpeed? speed = null;
-                    var runCt = ct;
-                    await Do("Stockage – écriture", BenchmarkKind.Storage, "Mo/s", $"{StorageMegabytes} Mo séquentiel", () =>
-                    {
-                        speed = Workloads.StorageSequential(dir, StorageMegabytes, runCt);
-                        return speed.WriteMBps;
-                    });
-                    if (speed is not null)
-                    {
-                        var r = new BenchmarkResult(Guid.NewGuid(), DateTimeOffset.UtcNow, BenchmarkKind.Storage, "Stockage – lecture", Math.Round(speed.ReadMBps, 2), "Mo/s",
-                            cond + $" · {StorageMegabytes} Mo séquentiel", label);
-                        Current.Add(r);
-                        try { _store?.Add(r); } catch (Exception ex) { App.Log("Historique : " + ex.Message); }
-                        if (!speed.BypassedSystemCache) notes.Add("Le cache système n'a pas pu être contourné : le score de lecture peut être surévalué.");
-                    }
-                }
-            }
-            Status = (Current.Count == 0 ? "Aucun test exécuté." : $"{Current.Count} mesure(s) terminée(s).") + (notes.Count > 0 ? " " + string.Join(" ", notes) : "");
+                Progress = p.Fraction; StepText = $"Étape {Math.Min(p.Step, p.Total)}/{p.Total} — {p.Name}"; StepInfo = p.Info;
+            });
+            var report = await runner.RunAsync(options, cond, progress, ct);
+            if (SystemParameters.PowerLineStatus == PowerLineStatus.Offline) report.Notes.Add("Sur batterie : les scores seront plus bas que sur secteur.");
+            Show(report);
+            Save(report, label);
+            Status = $"Benchmark terminé : {report.Steps.Count} étape(s)." + (report.Notes.Count > 0 ? " " + string.Join(" ", report.Notes) : "");
         }
         catch (OperationCanceledException) { Status = "Test annulé : aucun résultat partiel n'est enregistré pour le test interrompu."; }
         catch (Exception ex)
@@ -187,8 +174,64 @@ public sealed class PerformanceTestViewModel : PageViewModel
         {
             _cts?.Dispose(); _cts = null;
             IsBusy = false;
+            StepText = ""; StepInfo = "";
             Reload();
         }
+    }
+
+    private void Show(BenchmarkReport r)
+    {
+        foreach (var s in r.Steps)
+        {
+            var sn = s.Sensors;
+            var sensors = sn.Samples == 0 ? "capteurs : N/D"
+                : $"CPU {Temp(sn.CpuTempMax)} max · GPU {Temp(sn.GpuTempMax)} max" +
+                  (sn.GpuLoadAvg is { } gl ? $" · charge GPU {gl:0} %" : "") + (sn.GpuClockAvgMHz is { } gc ? $" · {gc:0} MHz" : "");
+            Steps.Add(new StepRow(s.Name, s.Detail, sensors));
+        }
+        var total = r.Total;
+        TotalText = Pts(total.Points);
+        TotalNote = total.Points is null ? "Aucun composant mesuré." : (total.Partial ? "Score partiel : au moins un composant n'a pas pu être mesuré. " : "") + total.Formula;
+        CpuText = Pts(r.CpuPoints); GpuText = Pts(r.GpuPoints); RamText = Pts(r.RamPoints); StorageText = Pts(r.StoragePoints);
+        var gpu = r.GpuName is null ? "GPU : N/D" : $"GPU : {r.GpuName}" + (r.GpuVramBytes > 0 ? $" ({r.GpuVramBytes / 1073741824.0:0.#} Go)" : "");
+        var hot = (r.MaxCpuTemp ?? 0) >= 90 || (r.MaxGpuTemp ?? 0) >= 85;
+        ThermalNote = $"{gpu} · Température max pendant le test : CPU {Temp(r.MaxCpuTemp)}, GPU {Temp(r.MaxGpuTemp)}" +
+            (hot ? " — ATTENTION : température élevée, vérifiez le refroidissement (le score a pu être limité par la chauffe)." : ".");
+        HasReport = true;
+    }
+
+    private void Save(BenchmarkReport r, string? label)
+    {
+        var cond = r.Conditions;
+        void Add(BenchmarkKind k, string name, double? v, string unit, string param)
+        {
+            if (v is not { } val || !double.IsFinite(val)) return;
+            var res = new BenchmarkResult(Guid.NewGuid(), DateTimeOffset.UtcNow, k, name, Math.Round(val, 2), unit, cond + " · " + param, label);
+            Current.Add(res);
+            try { _store?.Add(res); } catch (Exception ex) { App.Log("Historique : " + ex.Message); }
+        }
+        Add(BenchmarkKind.Cpu, "CPU – 1 thread", r.CpuSingleMops, "Mops/s", "charge 4 s");
+        Add(BenchmarkKind.Cpu, $"CPU – {Environment.ProcessorCount} threads", r.CpuMultiMops, "Mops/s", "charge 4 s");
+        foreach (var g in r.GpuScenes) Add(BenchmarkKind.Gpu, g.Scene.Name, g.MedianFps, "FPS", $"{g.Scene.Width}×{g.Scene.Height}, {g.Scene.Iterations} it., GPU {r.GpuName}");
+        Add(BenchmarkKind.Ram, "Mémoire – copie", r.RamCopyGBps, "Go/s", "256 Mo × 7 passes");
+        Add(BenchmarkKind.Ram, "Mémoire – lecture", r.RamReadGBps, "Go/s", "256 Mo × 7 passes");
+        Add(BenchmarkKind.Ram, "Mémoire – écriture", r.RamWriteGBps, "Go/s", "256 Mo × 7 passes");
+        Add(BenchmarkKind.Ram, "Mémoire – latence", r.RamLatencyNs, "ns", "128 Mo");
+        Add(BenchmarkKind.Storage, "Stockage – écriture", r.SeqWriteMBps, "Mo/s", "256 Mo séquentiel");
+        Add(BenchmarkKind.Storage, "Stockage – lecture", r.SeqReadMBps, "Mo/s", "256 Mo séquentiel");
+        Add(BenchmarkKind.Storage, "Stockage – 4 Ko lecture", r.RandReadIops, "IOPS", "4 Ko aléatoire, profondeur 1");
+        Add(BenchmarkKind.Storage, "Stockage – 4 Ko écriture", r.RandWriteIops, "IOPS", "4 Ko aléatoire, profondeur 1");
+        Add(BenchmarkKind.Cpu, "SCORE CPU", r.CpuPoints, "points", "échelle PULSAR v1");
+        Add(BenchmarkKind.Gpu, "SCORE GPU", r.GpuPoints, "points", "échelle PULSAR v1");
+        Add(BenchmarkKind.Ram, "SCORE RAM", r.RamPoints, "points", "échelle PULSAR v1");
+        Add(BenchmarkKind.Storage, "SCORE STOCKAGE", r.StoragePoints, "points", "échelle PULSAR v1");
+        var t = r.Total;
+        if (t.Points is { } tp && !t.Partial)
+            try
+            {
+                _store?.Add(new BenchmarkResult(Guid.NewGuid(), DateTimeOffset.UtcNow, BenchmarkKind.Cpu, "SCORE TOTAL", tp, "points", cond + " · échelle PULSAR v1", label));
+            }
+            catch (Exception ex) { App.Log("Historique : " + ex.Message); }
     }
 
     // ---- Historique ----

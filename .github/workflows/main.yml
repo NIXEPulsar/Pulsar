@@ -116,6 +116,17 @@ jobs:
           if (Test-Path $l) { Select-String -Path $l -Pattern "FPS" | ForEach-Object { "FPSLOG | $($_.Line)" } }
           # Le banc d'essai doit être validé de bout en bout : un verdict autre que Pass casse la compilation.
           if (-not (Test-Path $out) -or -not (Select-String -Path $out -Pattern "VERDICT : Pass" -Quiet)) { throw "Banc d'essai FPS non validé (voir les lignes FPSVAL)." }
+      - name: Validation du benchmark graphique (compute shader sur adaptateur logiciel)
+        shell: pwsh
+        timeout-minutes: 6
+        run: |
+          New-Item -ItemType Directory -Force -Path diag | Out-Null
+          $out = "$PWD\diag\gpu-selftest.txt"
+          $p = Start-Process -FilePath "publish\Pulsar.exe" -ArgumentList "--gpu-selftest",$out -PassThru
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); "GPUVAL TIMEOUT" }
+          "GPUVAL exit=$($p.ExitCode)"
+          if (Test-Path $out) { Get-Content $out | ForEach-Object { "GPUVAL | $_" } } else { "GPUVAL pas de rapport" }
+          if (-not (Test-Path $out) -or -not (Select-String -Path $out -Pattern "VERDICT : Pass" -Quiet)) { throw "Benchmark graphique non validé (voir les lignes GPUVAL)." }
       - name: Diagnostic PresentMon (variantes de capture avec source d'images connue)
         shell: pwsh
         continue-on-error: true

@@ -21,7 +21,7 @@ public partial class App : Application
         Args = e.Args;
 
         // Une seule instance : deux PULSAR en parallèle se disputeraient le raccourci, l'overlay et les capteurs.
-        if (!Array.Exists(Args, a => a == "--screenshots" || a == "--fps-selftest") && !AcquireSingleInstance())
+        if (!Array.Exists(Args, a => a == "--screenshots" || a == "--fps-selftest" || a == "--gpu-selftest") && !AcquireSingleInstance())
         {
             BringExistingToFront();
             Shutdown();
@@ -57,6 +57,9 @@ public partial class App : Application
         var st = Array.IndexOf(Args, "--fps-selftest");
         if (st >= 0 && st + 1 < Args.Length)
             _ = Dispatcher.InvokeAsync(() => Services.FpsSelfTest.RunCliAsync(Context, Args[st + 1]));
+        var gt = Array.IndexOf(Args, "--gpu-selftest");
+        if (gt >= 0 && gt + 1 < Args.Length)
+            _ = Dispatcher.InvokeAsync(() => Services.GpuSelfTest.RunCliAsync(Args[gt + 1]));
     }
 
     private static Mutex? _instance;

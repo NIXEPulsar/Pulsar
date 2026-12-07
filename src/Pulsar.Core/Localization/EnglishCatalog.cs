@@ -703,5 +703,16 @@ public static class EnglishCatalog
         ("Overlay indisponible, le jeu se lance quand même.", "Overlay unavailable, the game launches anyway."),
         ("Analyse rapide et préparation de Windows (vous validez avant toute modification)…", "Quick analysis and Windows preparation (you confirm before any change)…"),
         ("Jeu lancé. La mesure des FPS démarrera dès que le jeu affichera des images.", "Game launched. FPS measurement will start as soon as the game presents frames."),
+        ("SCORE TOTAL", "TOTAL SCORE"),
+        ("points PULSAR", "PULSAR points"),
+        ("STOCKAGE", "STORAGE"),
+        ("GPU", "GPU"),
+        ("Test GPU : 3 scènes de calcul graphique (compute shader Direct3D 11) chronométrées image par image sur votre carte. Un adaptateur logiciel n'est jamais noté comme un GPU. Pour les FPS d'un vrai jeu, utilisez le Gaming Center.", "GPU test: 3 graphics compute scenes (Direct3D 11 compute shader) timed frame by frame on your card. A software adapter is never scored as a GPU. For FPS in a real game, use the Gaming Center."),
+        ("Points PULSAR v1 : 5000 points = la référence arbitraire de PULSAR pour chaque test (voir docs/BENCHMARK.md). Les points servent à comparer ce PC à lui-même ; ils ne le classent pas par rapport à d'autres PC.", "PULSAR v1 points: 5000 points = PULSAR's arbitrary reference for each test (see docs/BENCHMARK.md). Points compare this PC with itself; they do not rank it against other PCs."),
+        ("Aucun benchmark effectué.", "No benchmark run yet."),
+        ("Aucun composant mesuré.", "No component measured."),
+        ("Score partiel : au moins un composant n'a pas pu être mesuré. ", "Partial score: at least one component could not be measured. "),
+        ("Benchmark en cours… ne touchez à rien (quelques dizaines de secondes).", "Benchmark running… don't touch anything (a few dozen seconds)."),
+        ("capteurs : N/D", "sensors: N/A"),
     };
 }
