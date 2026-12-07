@@ -413,6 +413,45 @@ public sealed class GamingViewModel : PageViewModel
     public bool ShowRam { get => ActiveProfile.ShowRam; set => Edit(p => p.ShowRam = value); }
     public bool ShowVram { get => ActiveProfile.ShowVram; set => Edit(p => p.ShowVram = value); }
     public bool ShowBackground { get => ActiveProfile.ShowBackground; set => Edit(p => p.ShowBackground = value); }
+    public bool ShowAvgFps { get => ActiveProfile.ShowAvgFps; set => Edit(p => p.ShowAvgFps = value); }
+    public bool ShowMinFps { get => ActiveProfile.ShowMinFps; set => Edit(p => p.ShowMinFps = value); }
+    public bool ShowPointOneLow { get => ActiveProfile.ShowPointOneLow; set => Edit(p => p.ShowPointOneLow = value); }
+    public bool ShowCpuFreq { get => ActiveProfile.ShowCpuFreq; set => Edit(p => p.ShowCpuFreq = value); }
+    public bool ShowGpuFreq { get => ActiveProfile.ShowGpuFreq; set => Edit(p => p.ShowGpuFreq = value); }
+    public bool ShowSession { get => ActiveProfile.ShowSession; set => Edit(p => p.ShowSession = value); }
+
+    private ChoiceGroup? _layoutChoice;
+    public ChoiceGroup LayoutChoice
+    {
+        get
+        {
+            if (_layoutChoice is not null) return _layoutChoice;
+            _layoutChoice = new ChoiceGroup(new (string, object)[]
+            {
+                ("Verticale", OverlayProfile.LayoutVertical), ("Horizontale", OverlayProfile.LayoutHorizontal), ("Minimale (FPS)", OverlayProfile.LayoutMinimal),
+            }, ActiveProfile.Layout);
+            _layoutChoice.Changed += v => Edit(p => p.Layout = (string)v);
+            return _layoutChoice;
+        }
+    }
+
+    private System.Windows.UIElement? _preview;
+    /// <summary>Aperçu : même rendu que l'overlay en jeu, avec les capteurs réels du moment. Les FPS affichent N/D tant qu'aucune mesure n'est active.</summary>
+    public System.Windows.UIElement? OverlayPreview { get => _preview; private set => Set(ref _preview, value); }
+    public string OverlayPreviewNote => "Aperçu en direct : valeurs réelles des capteurs ; les FPS n'apparaissent que pendant une mesure (sinon N/D).";
+    private void RefreshPreview() =>
+        OverlayPreview = OverlayRenderer.Build(ActiveProfile, _ctx.Monitoring.Latest, _ctx.Overlay.LastFps, _ctx.Overlay.GameName, _ctx.Overlay.SessionElapsed);
+
+    public string OverlayMethodText
+    {
+        get
+        {
+            var rtss = File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "RivaTuner Statistics Server", "RTSS.exe"));
+            return "Méthode utilisée : fenêtre transparente toujours au-dessus (sans injection dans le jeu) + mesure des FPS par PresentMon (événements Windows ETW). " +
+                   (rtss ? "RTSS est installé sur ce PC mais PULSAR ne l'utilise pas : cette intégration n'est pas implémentée (RTSS ne peut pas être redistribué sans l'accord de son auteur). " : "") +
+                   "Plein écran exclusif : l'overlay peut être masqué par Windows, passez le jeu en mode fenêtré sans bordure.";
+        }
+    }
 
     private void Edit(Action<OverlayProfile> change)
     {
@@ -421,8 +460,10 @@ public sealed class GamingViewModel : PageViewModel
         Save();
         _ctx.Overlay.Refresh();
         foreach (var n in new[] { nameof(ShowFps), nameof(ShowFrametime), nameof(ShowLow), nameof(ShowCpu), nameof(ShowGpu),
-                                  nameof(ShowRam), nameof(ShowVram), nameof(ShowBackground), nameof(OpacityText), nameof(ScaleText) })
+                                  nameof(ShowRam), nameof(ShowVram), nameof(ShowBackground), nameof(OpacityText), nameof(ScaleText),
+                                  nameof(ShowAvgFps), nameof(ShowMinFps), nameof(ShowPointOneLow), nameof(ShowCpuFreq), nameof(ShowGpuFreq), nameof(ShowSession) })
             OnPropertyChanged(n);
+        RefreshPreview();
     }
 
     private void Save()
@@ -462,6 +503,7 @@ public sealed class GamingViewModel : PageViewModel
     {
         PositionChoice.SetSilently(ActiveProfile.Position);
         ColorChoice.SetSilently(ActiveProfile.AccentColor);
+        _layoutChoice = null; OnPropertyChanged(nameof(LayoutChoice));
         Edit(_ => { });
     }
 
@@ -476,6 +518,8 @@ public sealed class GamingViewModel : PageViewModel
             AccentColor = ActiveProfile.AccentColor, Position = ActiveProfile.Position, ShowFps = ActiveProfile.ShowFps,
             ShowFrametime = ActiveProfile.ShowFrametime, ShowOnePercentLow = ActiveProfile.ShowOnePercentLow, ShowCpu = ActiveProfile.ShowCpu,
             ShowGpu = ActiveProfile.ShowGpu, ShowRam = ActiveProfile.ShowRam, ShowVram = ActiveProfile.ShowVram,
+            Layout = ActiveProfile.Layout, ShowAvgFps = ActiveProfile.ShowAvgFps, ShowMinFps = ActiveProfile.ShowMinFps, ShowPointOneLow = ActiveProfile.ShowPointOneLow,
+            ShowCpuFreq = ActiveProfile.ShowCpuFreq, ShowGpuFreq = ActiveProfile.ShowGpuFreq, ShowSession = ActiveProfile.ShowSession,
         };
         s.OverlayProfiles.Add(copy);
         s.ActiveOverlayProfile = copy.Name;
@@ -839,6 +883,7 @@ public sealed class GamingViewModel : PageViewModel
     {
         if (_ctx.Fps.IsRunning) _acc?.Add(s.CpuTemperature.Value, s.GpuTemperature.Value, s.CpuPower.Value, s.GpuPower.Value);
         if (!IsActive) return;
+        RefreshPreview();
         CpuText = $"{s.CpuLoad.Display("0")} · {s.CpuTemperature.Display("0")}";
         GpuText = $"{s.GpuLoad.Display("0")} · {s.GpuTemperature.Display("0")}";
         RamText = MonitoringService.RamPercent(s) is { } p ? $"{p:0} %" : SensorValue.UnavailableText;

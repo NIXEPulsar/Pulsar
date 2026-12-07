@@ -17,6 +17,16 @@ public sealed class OverlayProfile
     public bool ShowGpu { get; set; } = true;
     public bool ShowRam { get; set; } = true;
     public bool ShowVram { get; set; } = true;
+    /// <summary>Disposition : verticale (liste), horizontale (barre compacte) ou minimale (FPS seulement).</summary>
+    public string Layout { get; set; } = LayoutVertical;
+    public bool ShowAvgFps { get; set; }
+    public bool ShowMinFps { get; set; }
+    public bool ShowPointOneLow { get; set; }
+    public bool ShowCpuFreq { get; set; }
+    public bool ShowGpuFreq { get; set; }
+    public bool ShowSession { get; set; }
+    public const string LayoutVertical = "Vertical", LayoutHorizontal = "Horizontal", LayoutMinimal = "Minimal";
+    public static readonly string[] Layouts = { LayoutVertical, LayoutHorizontal, LayoutMinimal };
     /// <summary>Position personnalisée (écran, pixels logiques) après déplacement manuel ; null = préréglage « Position ».</summary>
     public double? Left { get; set; }
     public double? Top { get; set; }
@@ -28,6 +38,7 @@ public sealed class OverlayProfile
         Opacity = Math.Clamp(Opacity, 0.2, 1.0);
         Scale = Math.Clamp(Scale, 0.5, 3.0);
         if (!Positions.Contains(Position)) Position = "TopLeft";
+        if (!Layouts.Contains(Layout)) Layout = LayoutVertical;
         if (!System.Text.RegularExpressions.Regex.IsMatch(AccentColor ?? "", "^#[0-9A-Fa-f]{6}$")) AccentColor = "#00E5FF";
         if (string.IsNullOrWhiteSpace(Name)) Name = "Profil";
     }

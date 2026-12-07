@@ -59,3 +59,16 @@ public sealed class SettingsAndSensorTests : IDisposable
         Assert.Equal(AppSettings.MinRefreshIntervalMs, new SettingsService(path).Load().RefreshIntervalMs);
     }
 }
+
+public class OverlayProfileLayoutTests
+{
+    [Fact]
+    public void Normalize_FixesUnknownLayout_AndDefaultsKeepOldBehaviour()
+    {
+        var p = new Pulsar.Core.Settings.OverlayProfile { Layout = "n'importe quoi" };
+        p.Normalize();
+        Assert.Equal(Pulsar.Core.Settings.OverlayProfile.LayoutVertical, p.Layout);
+        Assert.False(p.ShowAvgFps); Assert.False(p.ShowPointOneLow); Assert.False(p.ShowSession);
+        Assert.True(p.ShowFps); Assert.True(p.ShowCpu);
+    }
+}

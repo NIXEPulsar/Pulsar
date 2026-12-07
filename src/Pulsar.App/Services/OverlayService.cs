@@ -24,6 +24,8 @@ public sealed class OverlayService : IDisposable
     public string HotkeyStatus { get; private set; } = "Raccourci non enregistré.";
     public string? GameName { get; set; }
     public FpsReading? LastFps { get; set; }
+    private DateTime? _sessionStart;
+    public TimeSpan? SessionElapsed => _sessionStart is { } t ? DateTime.Now - t : null;
 
     public event Action? VisibilityChanged;
     public event Action<string>? HotkeyStatusChanged;
@@ -43,7 +45,9 @@ public sealed class OverlayService : IDisposable
         _source = new HwndSource(p);
         _source.AddHook(WndProc);
         RegisterConfiguredHotkey();
-        _ctx.Monitoring.Updated += s => { if (IsVisible) _window!.Render(s, LastFps, GameName); };
+        _ctx.Fps.Started += () => _sessionStart = DateTime.Now;
+        _ctx.Fps.Stopped += () => _sessionStart = null;
+        _ctx.Monitoring.Updated += s => { if (IsVisible) _window!.Render(s, LastFps, GameName, SessionElapsed); };
     }
 
     /// <summary>(Ré)enregistre le raccourci des réglages. Un échec (raccourci déjà pris) est dit clairement.</summary>
@@ -91,7 +95,7 @@ public sealed class OverlayService : IDisposable
             _window.Moved += (l, t) => { ActiveProfile.Left = l; ActiveProfile.Top = t; SaveQuietly(); };
         }
         _window.ApplyProfile(ActiveProfile);
-        _window.Render(_ctx.Monitoring.Latest, LastFps, GameName);
+        _window.Render(_ctx.Monitoring.Latest, LastFps, GameName, SessionElapsed);
         _window.Show();
         VisibilityChanged?.Invoke();
     }
@@ -107,7 +111,7 @@ public sealed class OverlayService : IDisposable
     {
         if (_window is null || !IsVisible) return;
         _window.ApplyProfile(ActiveProfile);
-        _window.Render(_ctx.Monitoring.Latest, LastFps, GameName);
+        _window.Render(_ctx.Monitoring.Latest, LastFps, GameName, SessionElapsed);
     }
 
     public void SetMoveMode(bool on)

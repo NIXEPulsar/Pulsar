@@ -490,7 +490,21 @@
                         <CheckBox Content="RAM" IsChecked="{Binding ShowRam}" Foreground="{StaticResource TextBrush}" Margin="0,0,16,6" />
                         <CheckBox Content="VRAM" IsChecked="{Binding ShowVram}" Foreground="{StaticResource TextBrush}" Margin="0,0,16,6" />
                         <CheckBox Content="Fond" IsChecked="{Binding ShowBackground}" Foreground="{StaticResource TextBrush}" Margin="0,0,16,6" />
+                        <CheckBox Content="FPS moyen" IsChecked="{Binding ShowAvgFps}" Foreground="{StaticResource TextBrush}" Margin="0,0,16,6" />
+                        <CheckBox Content="FPS minimum" IsChecked="{Binding ShowMinFps}" Foreground="{StaticResource TextBrush}" Margin="0,0,16,6" />
+                        <CheckBox Content="0,1% low" IsChecked="{Binding ShowPointOneLow}" Foreground="{StaticResource TextBrush}" Margin="0,0,16,6" />
+                        <CheckBox Content="Fréquence CPU" IsChecked="{Binding ShowCpuFreq}" Foreground="{StaticResource TextBrush}" Margin="0,0,16,6" />
+                        <CheckBox Content="Fréquence GPU" IsChecked="{Binding ShowGpuFreq}" Foreground="{StaticResource TextBrush}" Margin="0,0,16,6" />
+                        <CheckBox Content="Durée de session" IsChecked="{Binding ShowSession}" Foreground="{StaticResource TextBrush}" Margin="0,0,16,6" />
                     </WrapPanel>
+                    <c:LTextBlock Text="Disposition" Style="{StaticResource Muted}" FontSize="12" Margin="0,10,0,4" />
+                    <ContentControl Content="{Binding LayoutChoice}" />
+                    <c:LTextBlock Text="Aperçu" Style="{StaticResource Muted}" FontSize="12" Margin="0,12,0,4" />
+                    <Border Background="#05080B" BorderBrush="#26303A" BorderThickness="1" CornerRadius="8" Padding="12" HorizontalAlignment="Left">
+                        <ContentControl Content="{Binding OverlayPreview}" />
+                    </Border>
+                    <c:LTextBlock Text="{Binding OverlayPreviewNote}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <TextBlock Text="{Binding OverlayMethodText, Mode=OneWay}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,10,0,0" />
                 </StackPanel></Border>
             </StackPanel>
         </ScrollViewer>
