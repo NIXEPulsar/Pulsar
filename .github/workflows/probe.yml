@@ -1,0 +1,36 @@
+name: Probe PresentMon
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Télécharger PresentMon
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/GameTechDev/PresentMon/releases/download/v2.6.1/PresentMon-2.6.1-x64.exe" -OutFile pm.exe
+          "PROBE sha256 " + (Get-FileHash pm.exe -Algorithm SHA256).Hash
+          $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+          "PROBE admin=$isAdmin"
+          .\pm.exe --help 2>&1 | ForEach-Object { "PROBE help | $_" }
+      - name: Publier PULSAR
+        run: dotnet publish src/Pulsar.App -c Release -o publish
+      - name: Capturer les images de PULSAR
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $app = Start-Process -FilePath "publish\Pulsar.exe" -ArgumentList "--screenshots","$PWD\diag" -PassThru
+          Start-Sleep -Seconds 6
+          $pm = Start-Process -FilePath ".\pm.exe" -ArgumentList "--process_name","Pulsar.exe","--output_file","$PWD\fps.csv","--timed","12","--terminate_after_timed","--stop_existing_session","--session_name","PulsarProbe" -PassThru -Wait -RedirectStandardOutput pm_out.txt -RedirectStandardError pm_err.txt
+          "PROBE pm exit=$($pm.ExitCode)"
+          Get-Content pm_out.txt -TotalCount 15 | ForEach-Object { "PROBE out | $_" }
+          Get-Content pm_err.txt -TotalCount 15 | ForEach-Object { "PROBE err | $_" }
+          if (Test-Path fps.csv) {
+            "PROBE csv lines=" + (Get-Content fps.csv).Count
+            Get-Content fps.csv -TotalCount 6 | ForEach-Object { "PROBE csv | $_" }
+          } else { "PROBE csv missing" }
+          if (-not $app.HasExited) { $app.Kill() }
