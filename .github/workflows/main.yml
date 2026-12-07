@@ -71,6 +71,18 @@ jobs:
         with:
           name: Pulsar-exe
           path: publish/Pulsar.exe
+      - name: Empreinte au repos (mémoire et CPU mesurés, fenêtre Dashboard)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $p = Start-Process -FilePath "publish\Pulsar.exe" -PassThru
+          Start-Sleep -Seconds 25
+          $p.Refresh(); $c1 = $p.TotalProcessorTime
+          Start-Sleep -Seconds 30
+          $p.Refresh(); $c2 = $p.TotalProcessorTime
+          $cpu = ($c2 - $c1).TotalSeconds / 30 / [Environment]::ProcessorCount * 100
+          "FOOTPRINT working_set_MB=$([math]::Round($p.WorkingSet64/1MB,1)) private_MB=$([math]::Round($p.PrivateMemorySize64/1MB,1)) cpu_percent_30s=$([math]::Round($cpu,2)) threads=$($p.Threads.Count) logical_cpus=$([Environment]::ProcessorCount)"
+          $p.Kill()
       - name: Installateur (Inno Setup)
         shell: pwsh
         run: |
