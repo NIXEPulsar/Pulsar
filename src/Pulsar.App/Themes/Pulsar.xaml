@@ -20,6 +20,8 @@
     <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}" />
     <SolidColorBrush x:Key="TextMutedBrush" Color="{StaticResource TextMutedColor}" />
 
+    <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
     <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
@@ -175,7 +177,7 @@
                 <TextBlock Text="{Binding Label}" Style="{StaticResource Muted}" />
             </DockPanel>
             <c:Sparkline Grid.Row="1" Margin="0,6,0,0" Values="{Binding Values}"
-                         MinValue="{Binding Min}" MaxValue="{Binding Max}" Stroke="{StaticResource AccentBrush}" />
+                         MinValue="{Binding MinBound}" MaxValue="{Binding MaxBound}" Stroke="{StaticResource AccentBrush}" />
         </Grid>
     </DataTemplate>
 

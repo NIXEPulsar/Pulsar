@@ -18,19 +18,19 @@ public sealed class Sparkline : FrameworkElement
         nameof(Stroke), typeof(Brush), typeof(Sparkline),
         new FrameworkPropertyMetadata(Brushes.Cyan, FrameworkPropertyMetadataOptions.AffectsRender));
 
-    /// <summary>Borne basse fixe (ex. 0 pour un pourcentage). null = automatique.</summary>
+    /// <summary>Borne basse fixe (ex. 0 pour un pourcentage). NaN = automatique.</summary>
     public static readonly DependencyProperty MinValueProperty = DependencyProperty.Register(
-        nameof(MinValue), typeof(double?), typeof(Sparkline),
-        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+        nameof(MinValue), typeof(double), typeof(Sparkline),
+        new FrameworkPropertyMetadata(double.NaN, FrameworkPropertyMetadataOptions.AffectsRender));
 
     public static readonly DependencyProperty MaxValueProperty = DependencyProperty.Register(
-        nameof(MaxValue), typeof(double?), typeof(Sparkline),
-        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+        nameof(MaxValue), typeof(double), typeof(Sparkline),
+        new FrameworkPropertyMetadata(double.NaN, FrameworkPropertyMetadataOptions.AffectsRender));
 
     public IReadOnlyList<double?>? Values { get => (IReadOnlyList<double?>?)GetValue(ValuesProperty); set => SetValue(ValuesProperty, value); }
     public Brush Stroke { get => (Brush)GetValue(StrokeProperty); set => SetValue(StrokeProperty, value); }
-    public double? MinValue { get => (double?)GetValue(MinValueProperty); set => SetValue(MinValueProperty, value); }
-    public double? MaxValue { get => (double?)GetValue(MaxValueProperty); set => SetValue(MaxValueProperty, value); }
+    public double MinValue { get => (double)GetValue(MinValueProperty); set => SetValue(MinValueProperty, value); }
+    public double MaxValue { get => (double)GetValue(MaxValueProperty); set => SetValue(MaxValueProperty, value); }
 
     protected override void OnRender(DrawingContext dc)
     {
@@ -40,7 +40,7 @@ public sealed class Sparkline : FrameworkElement
 
         dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(18, 255, 255, 255)), null, new Rect(0, 0, w, h));
         var values = Values;
-        var real = values?.Where(v => v.HasValue).Select(v => v!.Value).ToList();
+        var real = values?.Where(v => v.HasValue && double.IsFinite(v.Value)).Select(v => v!.Value).ToList();
 
         if (values is null || real is null || real.Count == 0)
         {
@@ -51,11 +51,13 @@ public sealed class Sparkline : FrameworkElement
             return;
         }
 
-        var lo = MinValue ?? real.Min();
-        var hi = MaxValue ?? real.Max();
+        var autoMin = double.IsNaN(MinValue);
+        var autoMax = double.IsNaN(MaxValue);
+        var lo = autoMin ? real.Min() : MinValue;
+        var hi = autoMax ? real.Max() : MaxValue;
         if (hi - lo < 1e-9) { hi = lo + 1; }
-        if (MinValue is null) lo -= (hi - lo) * 0.05;
-        if (MaxValue is null) hi += (hi - lo) * 0.05;
+        if (autoMin) lo -= (hi - lo) * 0.05;
+        if (autoMax) hi += (hi - lo) * 0.05;
 
         const double pad = 3;
         double X(int i) => values.Count == 1 ? w / 2 : pad + (w - 2 * pad) * i / (values.Count - 1);
@@ -67,7 +69,7 @@ public sealed class Sparkline : FrameworkElement
             var open = false;
             for (var i = 0; i < values.Count; i++)
             {
-                if (values[i] is not { } v) { open = false; continue; }
+                if (values[i] is not { } v || !double.IsFinite(v)) { open = false; continue; }
                 var p = new Point(X(i), Y(v));
                 if (!open) { ctx.BeginFigure(p, false, false); open = true; }
                 else ctx.LineTo(p, true, true);

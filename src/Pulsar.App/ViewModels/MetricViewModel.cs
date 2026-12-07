@@ -24,6 +24,8 @@ public sealed class MetricViewModel : ViewModelBase
     public string Label { get; }
     public double? Min { get; }
     public double? Max { get; }
+    public double MinBound => Min ?? double.NaN;
+    public double MaxBound => Max ?? double.NaN;
     public string ValueText { get => _valueText; private set => Set(ref _valueText, value); }
     public IReadOnlyList<double?>? Values { get => _values; private set => Set(ref _values, value); }
 

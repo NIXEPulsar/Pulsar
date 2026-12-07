@@ -26,6 +26,10 @@ public static class PcAnalyzer
     public const double DiskTempWarningC = 70;
     public const int OldDriverMonths = 12;
 
+    private static bool IsMicrosoftAdapter(GpuInfo g) =>
+        (g.Manufacturer?.Contains("Microsoft", StringComparison.OrdinalIgnoreCase) ?? false) ||
+        (g.Model?.Contains("Microsoft", StringComparison.OrdinalIgnoreCase) ?? false);
+
     public static AnalysisReport Analyze(PcProfile profile, SensorSnapshot? snapshot, DateTimeOffset? now = null)
     {
         var at = now ?? DateTimeOffset.Now;
@@ -102,7 +106,12 @@ public static class PcAnalyzer
 
         // --- Pilote graphique ---
         checks.Add("Ancienneté du pilote graphique");
-        foreach (var g in profile.Gpus)
+        var vendorGpus = profile.Gpus.Where(g => !IsMicrosoftAdapter(g)).ToList();
+        if (profile.Gpus.Count > 0 && vendorGpus.Count == 0)
+            findings.Add(new Finding(FindingSeverity.Info, "Pilote graphique générique Microsoft",
+                "Seul un adaptateur graphique Microsoft de base (ou virtuel) est détecté.",
+                "Sur un PC physique, installez le pilote officiel du fabricant (NVIDIA, AMD ou Intel) : le pilote générique n'exploite pas la carte pour les jeux. PULSAR n'installe jamais de pilote."));
+        foreach (var g in vendorGpus)
             if (g.DriverDate is { } dd && dd < at.DateTime.AddMonths(-OldDriverMonths))
                 findings.Add(new Finding(FindingSeverity.Info, $"Pilote graphique ancien : {g.Model}",
                     $"Version {g.DriverVersion ?? "inconnue"} datée du {dd:d}.",

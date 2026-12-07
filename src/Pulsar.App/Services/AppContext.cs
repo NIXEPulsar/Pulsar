@@ -1,4 +1,6 @@
+using System.Windows;
 using Pulsar.Core.Models;
+using Pulsar.Core.Optimization;
 using Pulsar.Core.Settings;
 
 namespace Pulsar.App.Services;
@@ -12,6 +14,15 @@ public sealed class PulsarContext : IDisposable
     public IHardwareDetector Detector { get; }
     public MonitoringService Monitoring { get; }
     public string? SensorNote { get; }
+    public IJournalStore Journal { get; }
+    public OptimizationEngine Engine { get; }
+
+    /// <summary>Dossier des sauvegardes (réglage utilisateur, sinon dossier par défaut).</summary>
+    public string BackupDirectory => Settings.Current.BackupDirectory ?? ViewModels.SettingsViewModel.DefaultBackupDirectory;
+
+    /// <summary>Demande de confirmation avant toute action sensible. Remplaçable (tests).</summary>
+    public Func<string, string, bool> Confirm { get; set; } = (title, message) =>
+        MessageBox.Show(message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
     public Func<bool> IsWindowMinimized { get; set; } = () => false;
 
     /// <summary>Dernier profil matériel détecté (null tant que la détection n'a pas abouti).</summary>
@@ -26,6 +37,11 @@ public sealed class PulsarContext : IDisposable
         SensorNote = sensors.Note;
         Monitoring = new MonitoringService(sensors, dispatcher,
             () => settings.Current.RefreshIntervalMs, () => IsWindowMinimized());
+
+        var dataDir = Path.GetDirectoryName(Path.GetFullPath(SettingsService.DefaultPath()))!;
+        Journal = new JsonFileJournalStore(Path.Combine(dataDir, "journal.jsonl"));
+        Engine = new OptimizationEngine(
+            OptimizationCatalog.Create(new CurrentUserRegistryStore(), () => BackupDirectory), Journal, App.Log);
     }
 
     /// <summary>Lance (ou rejoint) la détection. Appelable depuis le thread de l'interface.</summary>

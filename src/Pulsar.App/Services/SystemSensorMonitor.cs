@@ -66,7 +66,7 @@ public sealed class SystemSensorMonitor : ISensorMonitor
                             break;
                         case HardwareType.Storage:
                             var t = Pick(hw, SensorType.Temperature, "Temperature", "Composite");
-                            storage.Add(new StorageReading(hw.Name, Make(t, "°C")));
+                            storage.Add(new StorageReading(hw.Name, SensorValue.Checked(t, "°C", MinTemp, MaxTemp)));
                             break;
                     }
                 }
@@ -82,12 +82,12 @@ public sealed class SystemSensorMonitor : ISensorMonitor
                 .FirstOrDefault();
             if (gpu is not null)
             {
-                gpuLoad = Make(Pick(gpu, SensorType.Load, "GPU Core"), "%");
-                gpuTemp = Make(Pick(gpu, SensorType.Temperature, "GPU Core"), "°C");
-                gpuFreq = Make(Pick(gpu, SensorType.Clock, "GPU Core"), "MHz");
-                gpuPower = Make(Pick(gpu, SensorType.Power, "GPU Package", "GPU Power", "Package"), "W");
+                gpuLoad = SensorValue.Checked(Pick(gpu, SensorType.Load, "GPU Core"), "%", 0, 100.5);
+                gpuTemp = SensorValue.Checked(Pick(gpu, SensorType.Temperature, "GPU Core"), "°C", MinTemp, MaxTemp);
+                gpuFreq = SensorValue.Checked(Pick(gpu, SensorType.Clock, "GPU Core"), "MHz", MinFreq, MaxFreq);
+                gpuPower = SensorValue.Checked(Pick(gpu, SensorType.Power, "GPU Package", "GPU Power", "Package"), "W", 0, MaxPower);
                 var vram = Pick(gpu, SensorType.SmallData, "GPU Memory Used");
-                if (vram.HasValue) vramUsed = new SensorValue(vram.Value * 1024.0 * 1024.0, "B");
+                vramUsed = SensorValue.Checked(vram * 1024.0 * 1024.0, "B", 0, 1e13);
             }
         }
 
@@ -131,20 +131,25 @@ public sealed class SystemSensorMonitor : ISensorMonitor
 
     private static void ReadCpu(IHardware cpu, ref SensorValue temp, ref SensorValue freq, ref SensorValue power)
     {
-        var sensors = AllSensors(cpu).Where(s => s.Value.HasValue).ToList();
+        var sensors = AllSensors(cpu).Where(Finite).ToList();
 
         var temps = sensors.Where(s => s.SensorType == SensorType.Temperature).ToList();
         var chosen = temps.FirstOrDefault(s => Has(s, "Package") || Has(s, "Tctl") || Has(s, "Tdie"))
                      ?? temps.FirstOrDefault(s => Has(s, "Average"));
-        if (chosen?.Value is { } tv) temp = new SensorValue(tv, "°C");
-        else if (temps.Count > 0) temp = new SensorValue(temps.Max(s => s.Value!.Value), "°C");
+        if (chosen?.Value is { } tv) temp = SensorValue.Checked(tv, "°C", MinTemp, MaxTemp);
+        else if (temps.Count > 0) temp = SensorValue.Checked(temps.Max(s => s.Value!.Value), "°C", MinTemp, MaxTemp);
 
         var clocks = sensors.Where(s => s.SensorType == SensorType.Clock && s.Name.StartsWith("Core #", StringComparison.OrdinalIgnoreCase)).ToList();
-        if (clocks.Count > 0) freq = new SensorValue(clocks.Average(s => s.Value!.Value), "MHz");
+        if (clocks.Count > 0) freq = SensorValue.Checked(clocks.Average(s => s.Value!.Value), "MHz", MinFreq, MaxFreq);
 
         var pw = sensors.FirstOrDefault(s => s.SensorType == SensorType.Power && (Has(s, "Package") || Has(s, "CPU")));
-        if (pw?.Value is { } pv) power = new SensorValue(pv, "W");
+        if (pw?.Value is { } pv) power = SensorValue.Checked(pv, "W", 0, MaxPower);
     }
+
+    // Plages plausibles : au-delà, la valeur est rejetée (« Non disponible »).
+    private const double MinTemp = 1, MaxTemp = 125, MinFreq = 100, MaxFreq = 10_000, MaxPower = 1_500;
+
+    private static bool Finite(ISensor s) => s.Value is { } v && float.IsFinite(v);
 
     private static bool Has(ISensor s, string part) => s.Name.Contains(part, StringComparison.OrdinalIgnoreCase);
 
@@ -164,7 +169,7 @@ public sealed class SystemSensorMonitor : ISensorMonitor
     /// <summary>Premier capteur du type demandé dont le nom contient l'un des motifs, sinon le premier du type.</summary>
     private static float? Pick(IHardware hw, SensorType type, params string[] preferredNames)
     {
-        var candidates = AllSensors(hw).Where(s => s.SensorType == type && s.Value.HasValue).ToList();
+        var candidates = AllSensors(hw).Where(s => s.SensorType == type && Finite(s)).ToList();
         foreach (var name in preferredNames)
         {
             var match = candidates.FirstOrDefault(s => Has(s, name));

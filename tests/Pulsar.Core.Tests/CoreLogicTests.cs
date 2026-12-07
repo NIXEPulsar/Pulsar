@@ -116,3 +116,24 @@ public sealed class CoreLogicTests
         Assert.False(Hotkey.TryParse("", out _));
     }
 }
+
+public sealed class PlausibilityTests
+{
+    [Fact]
+    public void Checked_RejectsNaN_Infinity_AndOutOfRange()
+    {
+        Assert.False(Pulsar.Core.Models.SensorValue.Checked(double.NaN, "MHz", 100, 10000).IsAvailable);
+        Assert.False(Pulsar.Core.Models.SensorValue.Checked(double.PositiveInfinity, "W", 0, 1500).IsAvailable);
+        Assert.False(Pulsar.Core.Models.SensorValue.Checked(192, "°C", 1, 125).IsAvailable);
+        Assert.False(Pulsar.Core.Models.SensorValue.Checked(60404.4, "W", 0, 1500).IsAvailable);
+        Assert.False(Pulsar.Core.Models.SensorValue.Checked(null, "°C", 1, 125).IsAvailable);
+    }
+
+    [Fact]
+    public void Checked_AcceptsPlausibleValue()
+    {
+        var v = Pulsar.Core.Models.SensorValue.Checked(64, "°C", 1, 125);
+        Assert.True(v.IsAvailable);
+        Assert.Equal(64.0, v.Value!.Value);
+    }
+}

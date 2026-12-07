@@ -108,6 +108,20 @@ public sealed class OptimizationEngine
         return new OptimizationReport(session, started, entries);
     }
 
+    public bool IsReversible(string optimizationId) =>
+        _catalog.TryGetValue(optimizationId, out var o) && o.IsReversible;
+
+    /// <summary>
+    /// Une entrée est restaurable si elle a une sauvegarde, que l'optimisation est réversible
+    /// et qu'elle n'a pas déjà été restaurée dans la même session.
+    /// </summary>
+    public bool IsRestorable(JournalEntry e, IReadOnlyList<JournalEntry> all) =>
+        e.Backup is not null
+        && e.Status is OperationStatus.Applied or OperationStatus.VerifyFailed
+        && IsReversible(e.OptimizationId)
+        && !all.Any(x => x.Status == OperationStatus.Restored && x.SessionId == e.SessionId
+                         && x.OptimizationId == e.OptimizationId);
+
     /// <summary>Restaure une entrée du journal à partir de sa sauvegarde.</summary>
     public async Task<JournalEntry> RestoreAsync(JournalEntry entry, CancellationToken ct = default)
     {
@@ -127,8 +141,7 @@ public sealed class OptimizationEngine
     {
         var all = await _journal.ReadAllAsync(ct).ConfigureAwait(false);
         var toRestore = all
-            .Where(e => e.SessionId == sessionId && e.Backup is not null &&
-                        e.Status is OperationStatus.Applied or OperationStatus.VerifyFailed)
+            .Where(e => e.SessionId == sessionId && IsRestorable(e, all))
             .Reverse().ToList();
 
         var restored = new List<JournalEntry>();

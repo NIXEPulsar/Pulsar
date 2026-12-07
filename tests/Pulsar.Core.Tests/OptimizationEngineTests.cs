@@ -137,3 +137,41 @@ public sealed class OptimizationEngineTests : IDisposable
         }
     }
 }
+
+public sealed class RestorableTests
+{
+    private sealed class Opt : IOptimization
+    {
+        public Opt(string id, bool reversible = true) { Id = id; IsReversible = reversible; }
+        public string Id { get; } public string Title => Id; public string Description => ""; public string Consequences => "";
+        public string Justification => ""; public bool RequiresAdministrator => false; public bool IsReversible { get; }
+        public Task<InspectionResult> InspectAsync(CancellationToken ct) => Task.FromResult(InspectionResult.Recommended(""));
+        public Task<string> CaptureBackupAsync(CancellationToken ct) => Task.FromResult("b");
+        public Task ApplyAsync(CancellationToken ct) => Task.CompletedTask;
+        public Task<bool> VerifyAsync(CancellationToken ct) => Task.FromResult(true);
+        public Task RestoreAsync(string backup, CancellationToken ct) => Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task AlreadyRestoredEntry_IsNotRestorableAgain_AndIrreversibleNever()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "pulsar-r-" + Guid.NewGuid() + ".jsonl");
+        try
+        {
+            var a = new Opt("a"); var b = new Opt("b", reversible: false);
+            var engine = new OptimizationEngine(new IOptimization[] { a, b }, new JsonFileJournalStore(path));
+            var report = await engine.ApplyAsync(new IOptimization[] { a, b }, UserConfirmation.For(new IOptimization[] { a, b }));
+            var journal = new JsonFileJournalStore(path);
+
+            var all = await journal.ReadAllAsync();
+            Assert.True(engine.IsRestorable(all.Single(e => e.OptimizationId == "a"), all));
+            Assert.False(engine.IsRestorable(all.Single(e => e.OptimizationId == "b"), all));
+
+            await engine.RestoreAsync(all.Single(e => e.OptimizationId == "a"));
+            all = await journal.ReadAllAsync();
+            Assert.False(engine.IsRestorable(all.First(e => e.OptimizationId == "a"), all));
+            Assert.Equal(0, (await engine.RestoreSessionAsync(report.SessionId)).Count);
+        }
+        finally { File.Delete(path); }
+    }
+}

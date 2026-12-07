@@ -101,3 +101,20 @@ public sealed class AnalyzerTests
         Assert.Equal("Non disponible", ByteFormat.Format(null, c));
     }
 }
+
+public sealed class AnalyzerGpuTests
+{
+    private static PcProfile P(params GpuInfo[] gpus) => new(
+        new CpuInfo("cpu", "Intel", 8, 16, 4000), gpus, new RamInfo(16L * 1024 * 1024 * 1024, 3200, 2, null),
+        new MotherboardInfo(null, null, null, null), Array.Empty<DiskInfo>(),
+        new OsInfo("Windows 11", "10.0", "X64"), Array.Empty<DisplayInfo>(), Array.Empty<NetworkAdapterInfo>(),
+        DateTimeOffset.Now);
+
+    [Fact]
+    public void MicrosoftOnlyGpu_ReportsGenericDriver_AndNoAgeAdvice()
+    {
+        var r = PcAnalyzer.Analyze(P(new GpuInfo("Microsoft Hyper-V Video", "Microsoft", null, "10.0", new DateTime(2006, 6, 21))), null);
+        Assert.True(r.Findings.Any(f => f.Title.Contains("générique Microsoft")));
+        Assert.False(r.Findings.Any(f => f.Title.Contains("ancien")));
+    }
+}

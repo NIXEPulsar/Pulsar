@@ -19,6 +19,15 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         Args = e.Args;
+
+        // Mode « assistant » élevé : exécute uniquement la création d'un point de restauration, sans interface.
+        if (e.Args.Length == 1 && e.Args[0] == RestorePointService.HelperArgument)
+        {
+            var code = RestorePointService.CreateInProcess();
+            Environment.ExitCode = code;
+            Shutdown(code);
+            return;
+        }
         Settings.Load();
         Context = new PulsarContext(Settings, Dispatcher);
         Context.Monitoring.Start();

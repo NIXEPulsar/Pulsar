@@ -7,6 +7,7 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Themes/Pulsar.xaml" />
                 <ResourceDictionary Source="Views/PageViews.xaml" />
+                <ResourceDictionary Source="Views/ToolViews.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>
