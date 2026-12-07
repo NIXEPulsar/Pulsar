@@ -68,13 +68,13 @@ public sealed class MetricViewModel : ViewModelBase
     // ---- Fabriques ----
     public static MetricViewModel CpuLoad() => new("Utilisation", "cpu.load", s => s.CpuLoad.Display("0"), 0, 100, s => s.CpuLoad.Value);
     public static MetricViewModel CpuTemp() => new("Température", "cpu.temp", s => s.CpuTemperature.Display("0"), null, null, s => s.CpuTemperature.Value);
-    public static MetricViewModel CpuFreq() => new("Fréquence", "cpu.freq", s => s.CpuFrequency.Display("0")).WithSeries(s => s.CpuFrequency.Value);
-    public static MetricViewModel CpuPower() => new("Consommation", "cpu.power", s => s.CpuPower.Display("0.0")).WithSeries(s => s.CpuPower.Value);
+    public static MetricViewModel CpuFreq() => new MetricViewModel("Fréquence", "cpu.freq", s => s.CpuFrequency.Display("0")).WithSeries(s => s.CpuFrequency.Value);
+    public static MetricViewModel CpuPower() => new MetricViewModel("Consommation", "cpu.power", s => s.CpuPower.Display("0.0")).WithSeries(s => s.CpuPower.Value);
     public static MetricViewModel GpuLoad() => new("Utilisation", "gpu.load", s => s.GpuLoad.Display("0"), 0, 100, s => s.GpuLoad.Value);
     public static MetricViewModel GpuTemp() => new("Température", "gpu.temp", s => s.GpuTemperature.Display("0"), null, null, s => s.GpuTemperature.Value);
-    public static MetricViewModel GpuFreq() => new("Fréquence", "gpu.freq", s => s.GpuFrequency.Display("0")).WithSeries(s => s.GpuFrequency.Value);
-    public static MetricViewModel GpuPower() => new("Consommation", "gpu.power", s => s.GpuPower.Display("0.0")).WithSeries(s => s.GpuPower.Value);
-    public static MetricViewModel Vram() => new("VRAM utilisée", "vram.used",
+    public static MetricViewModel GpuFreq() => new MetricViewModel("Fréquence", "gpu.freq", s => s.GpuFrequency.Display("0")).WithSeries(s => s.GpuFrequency.Value);
+    public static MetricViewModel GpuPower() => new MetricViewModel("Consommation", "gpu.power", s => s.GpuPower.Display("0.0")).WithSeries(s => s.GpuPower.Value);
+    public static MetricViewModel Vram() => new MetricViewModel("VRAM utilisée", "vram.used",
         s => Pulsar.Core.Analysis.ByteFormat.Format(s.VramUsedBytes.Value)).WithSeries(s => s.VramUsedBytes.Value);
 
     public static MetricViewModel Ram() => new("Mémoire utilisée", "ram.percent", s =>
