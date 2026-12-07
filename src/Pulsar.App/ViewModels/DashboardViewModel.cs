@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows.Input;
 using Pulsar.App.Services;
 using Pulsar.Core.Analysis;
+using Pulsar.Core.Gaming;
 using Pulsar.Core.Models;
 
 namespace Pulsar.App.ViewModels;
