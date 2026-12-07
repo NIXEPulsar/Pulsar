@@ -30,7 +30,7 @@ public class ScoreAndBottleneckTests
     [Fact]
     public void Unavailable_data_is_not_penalised()
     {
-        var r = HealthScore.Compute(Report(new(FindingSeverity.Info, "Température du processeur non disponible", "", "")));
+        var r = HealthScore.Compute(Report(new Finding(FindingSeverity.Info, "Température du processeur non disponible", "", "")));
         Assert.Equal(100, r.Score);
         Assert.Equal(1, r.NotEvaluated);
     }
