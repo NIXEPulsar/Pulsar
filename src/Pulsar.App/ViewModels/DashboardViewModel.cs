@@ -244,9 +244,9 @@ public sealed class DashboardViewModel : PageViewModel
                 : T("Calcul : 100 − ") + string.Join(" − ", score.Deductions.Select(d => $"{d.Points} ({T(d.Title)})"))) +
             (score.NotEvaluated > 0 ? " · " + Pulsar.Core.Localization.Loc.F("{0} vérification(s) non évaluable(s), sans retrait.", score.NotEvaluated) : "");
         HasScore = true;
-        StatusText = report.WarningCount == 0
+        StatusText = score.Deductions.Count == 0
             ? $"Aucun problème détecté parmi les {report.ChecksPerformed.Count} vérifications effectuées."
-            : $"{report.WarningCount} point(s) à examiner (sur {report.ChecksPerformed.Count} vérifications).";
+            : $"{score.Deductions.Count} point(s) à examiner (sur {report.ChecksPerformed.Count} vérifications).";
         ChecksText = "Vérifications effectuées : " + string.Join(" · ", report.ChecksPerformed) +
                      ". Le score est indicatif : chaque retrait est affiché ci-dessus.";
     }
