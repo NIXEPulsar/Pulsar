@@ -115,25 +115,42 @@ jobs:
           if (Test-Path $d) { Copy-Item $d diag\fps-last-diagnostic.txt; Get-Content $d | ForEach-Object { "FPSDIAG | $_" } }
           $l = "$env:APPDATA\Pulsar\pulsar.log"
           if (Test-Path $l) { Select-String -Path $l -Pattern "FPS" | ForEach-Object { "FPSLOG | $($_.Line)" } }
-      - name: Diagnostic PresentMon (options et capture tous programmes)
+      - name: Diagnostic PresentMon (variantes de capture avec source d'images connue)
         shell: pwsh
         continue-on-error: true
-        timeout-minutes: 4
+        timeout-minutes: 6
         run: |
           $pm = "$env:LOCALAPPDATA\Pulsar\tools\PresentMon-2.6.1.exe"
           if (-not (Test-Path $pm)) { "PMDIAG outil absent"; exit 0 }
-          & $pm --help 2>&1 | ForEach-Object { "PMDIAG help | $_" }
-          $o = "$PWD\pm_stdout.txt"; $e = "$PWD\pm_stderr.txt"
-          $p1 = Start-Process -FilePath $pm -ArgumentList "--output_stdout","--timed","8","--terminate_after_timed","--stop_existing_session","--session_name","PulsarDiag1" -RedirectStandardOutput $o -RedirectStandardError $e -PassThru -WindowStyle Hidden
-          if (-not $p1.WaitForExit(60000)) { $p1.Kill(); "PMDIAG stdout-run TIMEOUT" }
-          "PMDIAG stdout exit=$($p1.ExitCode) lines=$((Get-Content $o -ErrorAction SilentlyContinue | Measure-Object).Count)"
-          Get-Content $o -TotalCount 4 -ErrorAction SilentlyContinue | ForEach-Object { "PMDIAG stdout | $_" }
-          Get-Content $e -TotalCount 6 -ErrorAction SilentlyContinue | ForEach-Object { "PMDIAG stderr | $_" }
-          $f = "$PWD\pm_file.csv"
-          $p2 = Start-Process -FilePath $pm -ArgumentList "--output_file",$f,"--timed","8","--terminate_after_timed","--stop_existing_session","--session_name","PulsarDiag2" -PassThru -WindowStyle Hidden
-          if (-not $p2.WaitForExit(60000)) { $p2.Kill(); "PMDIAG file-run TIMEOUT" }
-          "PMDIAG file exit=$($p2.ExitCode) exists=$(Test-Path $f)"
-          if (Test-Path $f) { Get-Content $f -TotalCount 3 | ForEach-Object { "PMDIAG file | $_" } }
+          $src = "$PWD\PulsarPresentTest.exe"
+          Copy-Item publish\Pulsar.exe $src
+          $so = "$PWD\src_out.txt"; $se = "$PWD\src_err.txt"
+          $ps = Start-Process -FilePath $src -ArgumentList "--present-test","60","50" -PassThru -RedirectStandardOutput $so -RedirectStandardError $se -WindowStyle Hidden
+          Start-Sleep -Seconds 3
+          "PMDIAG source vivante=$(-not $ps.HasExited) exit=$(if ($ps.HasExited) { $ps.ExitCode } else { '-' })"
+          Get-Content $se -ErrorAction SilentlyContinue | ForEach-Object { "PMDIAG source stderr | $_" }
+          $variants = @(
+            @{ n = "defaut"; a = @() },
+            @{ n = "no_track_display"; a = @("--no_track_display") },
+            @{ n = "no_track_display+no_track_gpu"; a = @("--no_track_display","--no_track_gpu","--no_track_input") },
+            @{ n = "process_name"; a = @("--process_name","PulsarPresentTest.exe") },
+            @{ n = "v1_metrics"; a = @("--v1_metrics") }
+          )
+          $i = 0
+          foreach ($v in $variants) {
+            $i++
+            $f = "$PWD\pm_v$i.csv"; $o = "$PWD\pm_v$i.out"; $e = "$PWD\pm_v$i.err"
+            $args = @("--output_file",$f,"--timed","7","--terminate_after_timed","--stop_existing_session","--session_name","PulsarDiag$i") + $v.a
+            $p = Start-Process -FilePath $pm -ArgumentList $args -PassThru -WindowStyle Hidden -RedirectStandardOutput $o -RedirectStandardError $e
+            if (-not $p.WaitForExit(60000)) { $p.Kill(); "PMDIAG [$($v.n)] TIMEOUT" }
+            $n = if (Test-Path $f) { (Get-Content $f | Measure-Object).Count } else { -1 }
+            "PMDIAG [$($v.n)] exit=$($p.ExitCode) csv_lignes=$n"
+            if ($n -gt 0) { Get-Content $f -TotalCount 3 | ForEach-Object { "PMDIAG [$($v.n)] csv | $_" } }
+            Get-Content $e -TotalCount 4 -ErrorAction SilentlyContinue | ForEach-Object { "PMDIAG [$($v.n)] stderr | $_" }
+            Get-Content $o -TotalCount 4 -ErrorAction SilentlyContinue | ForEach-Object { "PMDIAG [$($v.n)] stdout | $_" }
+          }
+          if (-not $ps.HasExited) { $ps.Kill() }
+          Get-Content $so -ErrorAction SilentlyContinue | ForEach-Object { "PMDIAG source stdout | $_" }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
