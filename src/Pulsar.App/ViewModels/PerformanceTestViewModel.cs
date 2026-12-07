@@ -138,6 +138,15 @@ public sealed class PerformanceTestViewModel : PageViewModel
     public string FormulaNote => "Points PULSAR v1 : 5000 points = la référence arbitraire de PULSAR pour chaque test (voir docs/BENCHMARK.md). " +
         "Les points servent à comparer ce PC à lui-même ; ils ne le classent pas par rapport à d'autres PC.";
 
+    private readonly List<CounterAnimator> _counters = new();
+    private void Count(double? target, Action<string> set)
+    {
+        if (target is not { } t) { set("N/D"); return; }
+        var a = new CounterAnimator();
+        _counters.Add(a);
+        a.Run(0, t, v => set(Pts(Math.Round(v))));
+    }
+
     private static string Pts(double? p) => p is { } v ? string.Create(CultureInfo.CurrentCulture, $"{v:N0}") : "N/D";
     private static string Temp(double? t) => t is { } v ? $"{v:0} °C" : "N/D";
 
@@ -181,6 +190,7 @@ public sealed class PerformanceTestViewModel : PageViewModel
 
     private void Show(BenchmarkReport r)
     {
+        _counters.Clear();
         foreach (var s in r.Steps)
         {
             var sn = s.Sensors;
@@ -190,9 +200,11 @@ public sealed class PerformanceTestViewModel : PageViewModel
             Steps.Add(new StepRow(s.Name, s.Detail, sensors));
         }
         var total = r.Total;
-        TotalText = Pts(total.Points);
+        // Les compteurs montent jusqu'aux points réellement calculés ; la valeur finale est exactement le résultat.
+        Count(total.Points, v => TotalText = v);
+        Count(r.CpuPoints, v => CpuText = v); Count(r.GpuPoints, v => GpuText = v);
+        Count(r.RamPoints, v => RamText = v); Count(r.StoragePoints, v => StorageText = v);
         TotalNote = total.Points is null ? "Aucun composant mesuré." : (total.Partial ? "Score partiel : au moins un composant n'a pas pu être mesuré. " : "") + total.Formula;
-        CpuText = Pts(r.CpuPoints); GpuText = Pts(r.GpuPoints); RamText = Pts(r.RamPoints); StorageText = Pts(r.StoragePoints);
         var gpu = r.GpuName is null ? "GPU : N/D" : $"GPU : {r.GpuName}" + (r.GpuVramBytes > 0 ? $" ({r.GpuVramBytes / 1073741824.0:0.#} Go)" : "");
         var hot = (r.MaxCpuTemp ?? 0) >= 90 || (r.MaxGpuTemp ?? 0) >= 85;
         ThermalNote = $"{gpu} · Température max pendant le test : CPU {Temp(r.MaxCpuTemp)}, GPU {Temp(r.MaxGpuTemp)}" +
