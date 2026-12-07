@@ -3,82 +3,76 @@
 > Take control of your performance.
 
 Application Windows (C# / .NET 8 / WPF / MVVM) d'analyse, de surveillance et d'optimisation des performances PC.
-Principe directeur : **aucune donnée simulée, aucune fonctionnalité factice**. Ce qui n'est pas encore réalisé est
-indiqué comme tel dans l'interface.
+Principe directeur : **aucune donnée simulée, aucune fonctionnalité factice**. Une donnée absente s'affiche
+« Non disponible » ; ce qui n'est pas réalisé est dit comme tel dans l'interface. Il n'y a **pas de score de santé
+ni de score de performance inventé**.
 
-## État d'avancement (étape 1)
+## Télécharger
 
-| Module | État |
-|---|---|
-| Architecture (solution, séparation Core / App / Tests) | ✅ en place |
-| Interface : thème noir/cyan, barre latérale à 8 pages, navigation | ✅ écrite — **non compilée** (voir plus bas) |
-| Fenêtre : redimensionnable, plein écran (F11 / Échap), taille mémorisée | ✅ écrite — **non compilée** |
-| Réglages persistants (JSON, écriture atomique, valeurs bornées) | ✅ implémenté et testé |
-| Valeur de capteur « Non disponible » (jamais de valeur inventée) | ✅ implémenté et testé |
-| Moteur d'optimisation (validation explicite, sauvegarde, vérification, journal, restauration) | ✅ implémenté et testé |
-| Optimisations Windows concrètes (mode Jeu, démarrage, alimentation…) | ❌ non implémenté |
-| Détection matérielle (WMI) | ❌ non implémenté |
-| Monitoring temps réel (LibreHardwareMonitor) | ❌ non implémenté |
-| Graphiques (LiveCharts2) | ❌ non implémenté |
-| Gaming Center / FPS (PresentMon) | ❌ non implémenté |
-| Overlay gaming | ❌ non implémenté |
-| Benchmarks | ❌ non implémenté |
-| Advanced Tools | ❌ non implémenté |
-| Historique SQLite | ❌ non implémenté |
-| Installateur / exécutable | ❌ non implémenté |
+Page **Releases** du dépôt, version « dernière version » :
+- `Pulsar.exe` — programme autonome (aucun .NET à installer, aucune installation). Double-clic.
+- `PulsarSetup.exe` — installateur (raccourcis, désinstallation ; ne supprime jamais vos sauvegardes).
 
-Les pages non réalisées affichent « Module non implémenté » au lieu de simuler un fonctionnement.
+Les fichiers ne sont pas signés numériquement : Windows SmartScreen peut afficher « Windows a protégé votre PC » →
+*Informations complémentaires* → *Exécuter quand même*.
+
+## État réel des modules
+
+| Module | État | Vérification effectuée |
+|---|---|---|
+| Interface (thème noir/cyan, 8 pages, F11 plein écran, taille mémorisée) | ✅ | Rendue et capturée à chaque compilation (Windows) |
+| Détection matérielle (WMI) | ✅ | Exécutée sur Windows en CI ; **non testée sur PC physiques variés** |
+| Monitoring temps réel (charge CPU/RAM par API Windows ; températures, fréquences, puissance, GPU par LibreHardwareMonitor) | ✅ | Valeurs absurdes rejetées. **Les capteurs matériels n'ont pas été testés sur du vrai matériel** (le serveur de test est une VM) ; certains exigent les droits administrateur |
+| Dashboard / Hardware Monitor | ✅ | Capturés en CI |
+| Pulsar Boost (analyse, recommandations expliquées, optimiser le recommandé **ou** choix manuel, confirmation explicite, sauvegarde, application, vérification, rapport) | ✅ | Moteur couvert par des tests unitaires |
+| Gaming Center : détection Steam / Epic / Riot / Rockstar / FiveM, profils Valorant, Fortnite, GTA V/GTA RP | ✅ | Parseurs testés ; **non testé avec de vrais jeux** |
+| Mesure FPS / frametime / 1% low / pire image (PresentMon 2.6.1) | ⚠️ | Outil embarqué et empreinte vérifiés en CI ; analyse du CSV testée ; **chaîne complète (UAC → PresentMon → jeu) non testée sur un PC avec jeu** |
+| Overlay (fenêtre indépendante, raccourci global, profils, déplaçable, opacité, taille, métriques, couleur) | ✅ | Compilé ; **non testé par-dessus un jeu** |
+| Performance Test : CPU 1 thread / multi-thread, mémoire, stockage séquentiel, historique SQLite, courbe, comparaison avant/après avec avertissement si conditions différentes | ✅ | Exécuté pour de vrai en CI (valeurs mesurées) |
+| Test GPU | ❌ non implémenté | Aucun score GPU inventé ; utiliser les FPS réels |
+| Advanced Tools (processus, démarrage Windows, pilotes, alimentation, réseau, disques) | ✅ | Capturé en CI |
+| Security & Recovery (journal, restauration individuelle ou par session, point de restauration Windows) | ✅ | Moteur testé ; **flux UAC non testé** |
+| Settings (démarrage, raccourci, actualisation, conservation de l'historique…) | ✅ | |
+| Graphiques | ⚠️ | Courbes natives légères (`Sparkline`) à la place de LiveCharts2 : plus léger, moins de dépendances |
+| Langue / thème | ⚠️ | Français et thème sombre uniquement |
+| « Supprimer les programmes inutiles » | ⚠️ | Couvert seulement par le gestionnaire de démarrage : PULSAR **ne désinstalle rien** |
+
+## Règles de sécurité appliquées (par conception)
+
+- Aucune modification sans confirmation explicite listant : description, conséquences, justification.
+- Sauvegarde **avant** toute modification ; si elle échoue, rien n'est appliqué. Application → **vérification de l'état réel** → rapport → journal. Restauration individuelle ou par session quand c'est possible (« non réversible » est affiché sinon).
+- Registre : uniquement `HKCU`, valeurs précises, sauvegarde JSON + export `.reg`, justification obligatoire, restauration qui refuse les valeurs étrangères.
+- Jamais : désactiver Defender, pare-feu, Windows Update ou des services ; supprimer des fichiers personnels ; overclocker ; télécharger/installer des pilotes ; promettre un gain de FPS sans mesure.
+- Droits administrateur : l'application démarre **sans** élévation. UAC n'est demandé que pour une action précise (point de restauration, mesure FPS) via une nouvelle instance de PULSAR qui n'exécute que cela, avec des paramètres validés. « Créé » n'est annoncé que si Windows le confirme.
+- Overlay et FPS : **aucune injection de DLL**, aucun contournement d'anti-triche. Le FPS est lu via les événements Windows (ETW) par PresentMon (MIT), embarqué dans l'exe et vérifié par SHA-256 avant chaque lancement ; rien n'est téléchargé à l'exécution.
+- Détection des jeux : lecture seule. Aucun fichier de jeu n'est modifié. La seule action liée à un jeu est la préférence « GPU hautes performances » de Windows (clé `HKCU\Software\Microsoft\DirectX\UserGpuPreferences`), proposée avec confirmation, sauvegarde et restauration.
+
+## Limites connues
+
+- **Plein écran exclusif** : l'overlay est une fenêtre indépendante ; Windows peut la masquer par-dessus un jeu en plein écran exclusif. Utilisez le mode fenêtré (sans bordure). Pour la même raison, une mesure FPS peut ne recevoir aucune image dans ce mode : PULSAR affiche alors un message au lieu d'inventer un chiffre.
+- Certains jeux protégés peuvent refuser tout outil tiers ; PULSAR n'essaie jamais de contourner une protection.
+- Les températures CPU/GPU peuvent être « Non disponibles » sans droits administrateur ou sur certaines cartes mères/VM.
+- Les scores de benchmark sont des débits propres à PULSAR : comparables **entre eux, sur la même machine et dans les mêmes conditions**, pas avec d'autres logiciels. Le test de stockage écrit un fichier temporaire de 256 Mo (supprimé ensuite).
+- Tests sur Windows 10 / 11 physiques : à faire. La CI s'exécute sur Windows Server.
 
 ## Structure
 
 ```
-src/Pulsar.Core/   Logique pure .NET, sans dépendance : modèles, moteur d'optimisation, journal, réglages
-src/Pulsar.App/    Interface WPF (MVVM) — accès système et capteurs viendront ici
-tests/Pulsar.Core.Tests/   Tests xUnit du cœur
+src/Pulsar.Core/   Logique pure .NET sans dépendance : modèles, moteur d'optimisation, journal, réglages,
+                   analyse, FPS (parseur PresentMon, statistiques), benchmarks, détection de jeux (parseurs)
+src/Pulsar.App/    Interface WPF (MVVM), accès Windows (WMI, capteurs, registre HKCU, overlay, SQLite)
+tests/             Tests xUnit du cœur (59)
+installer/         Script Inno Setup
 ```
 
-`Pulsar.Core` ne référence ni WPF ni Windows : il se teste partout.
+## Compiler
 
-## Obtenir le .exe (sans Visual Studio)
+Rien à installer : GitHub Actions (`.github/workflows/main.yml`) compile, teste, publie `Pulsar.exe`,
+lance l'application et un auto-test réel, construit l'installateur et met à jour la page Releases.
+En local (SDK .NET 8, Windows) : `dotnet publish src/Pulsar.App -c Release -o publish`
+(placer au préalable `PresentMon-2.6.1-x64.exe` dans `src/Pulsar.App/Resources/PresentMon.exe`, sinon les FPS sont « Non disponibles »).
 
-Aucune installation : la compilation se fait sur GitHub (dossier `.github/workflows`).
-1. Créer un dépôt GitHub et y envoyer le contenu de ce dossier.
-2. Onglet **Actions** : la compilation démarre seule (2 à 3 min).
-3. Télécharger l'artefact **Pulsar-exe** : c'est `Pulsar.exe`, autonome (aucun .NET requis).
+Modes en ligne de commande : `Pulsar.exe --selftest fichier.txt` (benchmarks courts + SQLite, sans interface),
+`--screenshots dossier` (capture des pages, utilisé par la CI).
 
-En ligne de commande (SDK .NET 8, optionnel) :
-`dotnet publish src/Pulsar.App -c Release -o publish`
-
-## Garanties de sécurité déjà appliquées dans le moteur
-
-- Aucune modification sans `UserConfirmation` couvrant explicitement cette optimisation.
-- Si la sauvegarde de l'état échoue, l'optimisation n'est **jamais** appliquée.
-- Chaque application est suivie d'une vérification de l'état réel ; un écart est signalé comme problème.
-- Une erreur sur une optimisation n'interrompt pas les autres ; tout est journalisé (`journal.jsonl`).
-- Restauration individuelle ou par session (ordre inverse) ; une optimisation non réversible est refusée.
-- Seules les optimisations du catalogue documenté peuvent être appliquées.
-
-Interdits de conception (à respecter pour chaque optimisation future) : désactiver Defender, pare-feu, Windows Update,
-services arbitrairement ; supprimer des fichiers personnels ; modifier le registre sans sauvegarde et justification ;
-overclocking automatique ; promettre un gain de FPS sans mesure.
-
-## Dépendances prévues (à ajouter avec leur module)
-
-Versions et licences à **vérifier au moment de l'ajout** :
-
-| Paquet | Usage |
-|---|---|
-| LibreHardwareMonitorLib | Capteurs (températures, charges, fréquences) |
-| System.Management | WMI (détection matérielle) |
-| LiveChartsCore.SkiaSharpView.WPF | Graphiques temps réel |
-| Microsoft.Data.Sqlite | Historique, rapports |
-| PresentMon (outil externe) | FPS / frametime — sans injection de DLL |
-| xunit | Tests (déjà référencé) |
-
-## Limites connues et à documenter
-
-- **Overlay** : une fenêtre transparente « toujours au-dessus » n'apparaît pas par-dessus un jeu en **plein écran
-  exclusif**. Il faut le mode fenêtré sans bordure. Aucune injection de DLL, aucun contournement d'anti-triche.
-- **Droits administrateur** : l'application démarre sans élévation (`asInvoker`) ; l'élévation sera demandée
-  uniquement pour l'action qui l'exige. Certains capteurs (ex. températures CPU) peuvent la nécessiter.
-- **Tests Windows 10 / 11** : à réaliser sur de vraies machines ; rien n'a encore été exécuté sous Windows.
+Composants tiers : voir `THIRD-PARTY-NOTICES.md`.
