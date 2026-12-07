@@ -406,7 +406,7 @@ public sealed class GamingViewModel : PageViewModel
             }
 
             var opt = GamingOptimizations.GpuPreference(g.Game.Id, g.Name, exe, new CurrentUserRegistryStore(),
-                () => _ctx.Profile?.Gpus.Count(x => !x.Name.Contains("Microsoft", StringComparison.OrdinalIgnoreCase)) ?? 1,
+                () => _ctx.Profile?.Gpus.Count(x => x.Model?.Contains("Microsoft", StringComparison.OrdinalIgnoreCase) != true) ?? 1,
                 ExportReg);
             var inspection = await opt.InspectAsync(default);
             if (inspection.AlreadyApplied) { Message = inspection.Reason; return; }
