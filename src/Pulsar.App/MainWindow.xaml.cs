@@ -1,0 +1,74 @@
+using System.Windows;
+using System.Windows.Input;
+using Pulsar.App.ViewModels;
+
+namespace Pulsar.App;
+
+public partial class MainWindow : Window
+{
+    private WindowState _stateBeforeFullscreen = WindowState.Normal;
+    private WindowStyle _styleBeforeFullscreen = WindowStyle.SingleBorderWindow;
+    private bool _isFullscreen;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        DataContext = new MainViewModel();
+        RestoreWindowPlacement();
+
+        KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.F11) ToggleFullscreen();
+            else if (e.Key == Key.Escape && _isFullscreen) ToggleFullscreen();
+        };
+        Closing += (_, _) => SaveWindowPlacement();
+    }
+
+    /// <summary>Plein écran ⇄ fenêtre (F11, ou Échap pour revenir).</summary>
+    public void ToggleFullscreen()
+    {
+        if (!_isFullscreen)
+        {
+            _stateBeforeFullscreen = WindowState;
+            _styleBeforeFullscreen = WindowStyle;
+            WindowStyle = WindowStyle.None;
+            // Repasser par Normal garantit que la fenêtre recouvre aussi la barre des tâches.
+            WindowState = WindowState.Normal;
+            WindowState = WindowState.Maximized;
+            _isFullscreen = true;
+        }
+        else
+        {
+            WindowStyle = _styleBeforeFullscreen;
+            WindowState = _stateBeforeFullscreen;
+            _isFullscreen = false;
+        }
+    }
+
+    private void RestoreWindowPlacement()
+    {
+        var s = App.Settings.Current;
+        Width = Math.Min(s.WindowWidth, SystemParameters.WorkArea.Width);
+        Height = Math.Min(s.WindowHeight, SystemParameters.WorkArea.Height);
+        if (s.WindowMaximized) WindowState = WindowState.Maximized;
+    }
+
+    private void SaveWindowPlacement()
+    {
+        try
+        {
+            var s = App.Settings.Current;
+            // RestoreBounds : la taille « fenêtrée », même si la fenêtre est maximisée au moment de fermer.
+            var bounds = WindowState == WindowState.Normal ? new Rect(0, 0, ActualWidth, ActualHeight) : RestoreBounds;
+            s.WindowWidth = bounds.Width;
+            s.WindowHeight = bounds.Height;
+            s.WindowMaximized = WindowState == WindowState.Maximized && !_isFullscreen
+                                || _isFullscreen && _stateBeforeFullscreen == WindowState.Maximized;
+            App.Settings.Save();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            App.Log("Impossible d'enregistrer les préférences : " + ex.Message);
+        }
+    }
+}
