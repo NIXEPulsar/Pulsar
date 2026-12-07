@@ -43,7 +43,10 @@ public sealed class SettingsViewModel : PageViewModel
         Notifications.Changed += v => Save(() => ctx.Settings.Current.NotificationsEnabled = (bool)v);
 
         AutoGamingMode = OnOff(s.AutoGamingMode);
-        AutoGamingMode.Changed += v => Save(() => { ctx.Settings.Current.AutoGamingMode = (bool)v; ctx.Watcher.Enabled = (bool)v; });
+        AutoGamingMode.Changed += v => Save(() => { ctx.Settings.Current.AutoGamingMode = (bool)v; ctx.Watcher.Enabled = ctx.Settings.Current.AutoGamingMode || ctx.Settings.Current.AutoFps; });
+
+        AutoFps = OnOff(s.AutoFps);
+        AutoFps.Changed += v => Save(() => { ctx.Settings.Current.AutoFps = (bool)v; ctx.Watcher.Enabled = ctx.Settings.Current.AutoGamingMode || ctx.Settings.Current.AutoFps; });
 
         Refresh = new ChoiceGroup(new (string, object)[]
             { ("0,25 s", 250), ("0,5 s", 500), ("1 s", 1000), ("2 s", 2000), ("5 s", 5000) }, s.RefreshIntervalMs);
@@ -90,6 +93,7 @@ public sealed class SettingsViewModel : PageViewModel
     public ChoiceGroup StartWithWindows { get; }
     public ChoiceGroup Notifications { get; }
     public ChoiceGroup AutoGamingMode { get; }
+    public ChoiceGroup AutoFps { get; }
     public ChoiceGroup Refresh { get; }
     public ChoiceGroup Retention { get; }
 

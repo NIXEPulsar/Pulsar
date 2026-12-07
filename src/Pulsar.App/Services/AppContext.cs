@@ -22,6 +22,7 @@ public sealed class PulsarContext : IDisposable
     public OverlayService Overlay { get; }
     public GamingModeService GamingMode { get; }
     public GameWatcher Watcher { get; }
+    private string? _autoFpsProcess;
 
     /// <summary>Dossier des sauvegardes (réglage utilisateur, sinon dossier par défaut).</summary>
     public string BackupDirectory => Settings.Current.BackupDirectory ?? ViewModels.SettingsViewModel.DefaultBackupDirectory;
@@ -52,8 +53,24 @@ public sealed class PulsarContext : IDisposable
         Overlay.Initialize();
         GamingMode = new GamingModeService(this);
         Watcher = new GameWatcher(dispatcher);
-        Watcher.GameStarted += async game =>
+        Watcher.GameExited += proc =>
         {
+            if (_autoFpsProcess is not null && proc.Equals(_autoFpsProcess, StringComparison.OrdinalIgnoreCase) && Fps.IsRunning)
+            {
+                _autoFpsProcess = null;
+                Fps.Stop();
+                App.Log("Mesure FPS automatique arrêtée : le jeu est fermé.");
+            }
+        };
+        Watcher.GameStarted += async (game, proc) =>
+        {
+            if (settings.Current.AutoFps && !Fps.IsRunning)
+            {
+                Overlay.GameName = game.Name;
+                if (await Fps.StartAsync(proc)) { _autoFpsProcess = proc; App.Log($"Mesure FPS automatique lancée sur {proc}."); }
+                else App.Log("Mesure FPS automatique impossible : " + Fps.Status);
+            }
+            if (!settings.Current.AutoGamingMode) return;
             // Une fenêtre de confirmation par jeu lancé ; refuser n'engage à rien.
             var ask = Confirm("Jeu détecté : " + game.Name,
                 "Préparer Windows pour jouer (Mode Gaming) ? Vous verrez le détail de chaque réglage avant toute modification.");
@@ -61,7 +78,7 @@ public sealed class PulsarContext : IDisposable
             var msg = await GamingMode.PrepareAsync(game.Name);
             App.Log("Mode Gaming automatique : " + msg);
         };
-        Watcher.Enabled = settings.Current.AutoGamingMode;
+        Watcher.Enabled = settings.Current.AutoGamingMode || settings.Current.AutoFps;
     }
 
     /// <summary>Lance (ou rejoint) la détection. Appelable depuis le thread de l'interface.</summary>

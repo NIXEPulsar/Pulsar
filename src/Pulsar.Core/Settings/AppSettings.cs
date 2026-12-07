@@ -50,6 +50,9 @@ public sealed class AppSettings
     public bool NotificationsEnabled { get; set; } = true;
     /// <summary>Propose de préparer Windows (Mode Gaming) quand un jeu connu démarre. Désactivé par défaut.</summary>
     public bool AutoGamingMode { get; set; }
+
+    /// <summary>Lance la mesure FPS dès qu'un jeu connu démarre (une demande d'autorisation Windows s'affiche).</summary>
+    public bool AutoFps { get; set; } = true;
     public int RefreshIntervalMs { get; set; } = 1000;
     public int HistoryRetentionDays { get; set; } = 30;
     public string? BackupDirectory { get; set; }

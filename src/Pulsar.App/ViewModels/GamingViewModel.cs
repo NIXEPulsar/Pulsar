@@ -76,6 +76,7 @@ public sealed class GamingViewModel : PageViewModel
 
         _ctx.Fps.Updated += OnFps;
         _ctx.Fps.Stopped += SaveSession;
+        _ctx.Fps.Started += () => { BeginSession(_ctx.Overlay.GameName ?? _ctx.Fps.TargetProcess ?? "", _ctx.Fps.TargetProcess ?? ""); _runningTimer.Start(); };
         LoadSessions();
         _ctx.Fps.StatusChanged += s => { FpsStatus = s; };
         _ctx.Overlay.VisibilityChanged += () => { OnPropertyChanged(nameof(OverlayVisible)); OnPropertyChanged(nameof(OverlayButtonText)); };

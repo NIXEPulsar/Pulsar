@@ -46,6 +46,7 @@ public sealed class FpsCaptureService : IDisposable
     public event Action<string>? StatusChanged;
     /// <summary>Déclenché à la fin d'une mesure (arrêt demandé, jeu fermé ou assistant arrêté), avant l'effacement de l'état.</summary>
     public event Action? Stopped;
+    public event Action? Started;
 
     public static bool IsAdministrator()
     {
@@ -115,6 +116,7 @@ public sealed class FpsCaptureService : IDisposable
         SetStatus($"Mesure en cours sur {processExeName}… en attente d'images.");
         _timer = new Timer(_ => Poll(), null, 500, 500);
         await Task.CompletedTask;
+        Started?.Invoke();
         return true;
     }
 

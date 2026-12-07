@@ -5,6 +5,8 @@ public static class EnglishCatalog
 {
     public static readonly (string Fr, string En)[] Entries =
     {
+        ("Mesure FPS automatique", "Automatic FPS measurement"),
+        ("Quand un jeu connu démarre, PULSAR lance la mesure FPS tout seul (Windows demande une autorisation) et l'arrête à la fermeture du jeu. Pour un autre programme, utilisez « Mesurer un autre programme ».", "When a known game starts, PULSAR starts the FPS measurement by itself (Windows asks for permission) and stops it when the game closes. For another program, use “Measure another program”."),
         ("Ventilateurs", "Fans"),
         ("Vitesse de rotation", "Rotation speed"),
         ("Ventilateurs : non disponible (aucun capteur lisible sur ce PC ; certaines cartes mères exigent de lancer PULSAR en administrateur).", "Fans: not available (no readable sensor on this PC; some motherboards require running PULSAR as administrator)."),

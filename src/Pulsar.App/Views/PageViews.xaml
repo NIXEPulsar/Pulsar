@@ -228,6 +228,13 @@
                 </StackPanel></Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                    <c:LTextBlock Text="Mesure FPS automatique" FontWeight="SemiBold" />
+                    <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"
+                               Text="Quand un jeu connu démarre, PULSAR lance la mesure FPS tout seul (Windows demande une autorisation) et l'arrête à la fermeture du jeu. Pour un autre programme, utilisez « Mesurer un autre programme »." />
+                    <ContentControl Content="{Binding AutoFps}" />
+                </StackPanel></Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
                     <c:LTextBlock Text="Overlay et raccourci clavier" FontWeight="SemiBold" />
                     <c:LTextBlock Text="{Binding OverlayNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8" />
                     <c:LTextBlock Text="Raccourci d'affichage de l'overlay" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,4" />
