@@ -27,6 +27,9 @@ public sealed record OptimizationReport(
     public int ProblemCount => Entries.Count(e => e.Status is not (OperationStatus.Applied or OperationStatus.Restored));
 }
 
+/// <summary>Avancement d'une application : étape en cours (1 à Total) et phase (Sauvegarde, Application, Vérification, Terminé).</summary>
+public sealed record OptimizationProgress(int Index, int Total, string Title, string Phase);
+
 public sealed class OptimizationEngine
 {
     private readonly Dictionary<string, IOptimization> _catalog;
@@ -71,16 +74,22 @@ public sealed class OptimizationEngine
     /// Une optimisation dont la sauvegarde échoue n'est JAMAIS appliquée.
     /// </summary>
     public async Task<OptimizationReport> ApplyAsync(
-        IEnumerable<IOptimization> selected, UserConfirmation confirmation, CancellationToken ct = default)
+        IEnumerable<IOptimization> selected, UserConfirmation confirmation, CancellationToken ct = default,
+        IProgress<OptimizationProgress>? progress = null, TimeSpan? minStepTime = null)
     {
         ArgumentNullException.ThrowIfNull(confirmation);
+        var plan = selected.ToList();
+        var step = 0;
         var session = Guid.NewGuid();
         var started = DateTimeOffset.UtcNow;
         var entries = new List<JournalEntry>();
 
-        foreach (var opt in selected)
+        foreach (var opt in plan)
         {
             ct.ThrowIfCancellationRequested();
+            step++;
+            var stepStart = DateTime.UtcNow;
+            progress?.Report(new OptimizationProgress(step, plan.Count, opt.Title, "Sauvegarde"));
 
             if (!confirmation.ApprovedIds.Contains(opt.Id))
                 throw new InvalidOperationException(
@@ -98,7 +107,9 @@ public sealed class OptimizationEngine
 
             try
             {
+                progress?.Report(new OptimizationProgress(step, plan.Count, opt.Title, "Application"));
                 await opt.ApplyAsync(ct).ConfigureAwait(false);
+                progress?.Report(new OptimizationProgress(step, plan.Count, opt.Title, "Vérification"));
                 var ok = await opt.VerifyAsync(ct).ConfigureAwait(false);
                 entries.Add(await RecordAsync(session, opt,
                     ok ? OperationStatus.Applied : OperationStatus.VerifyFailed, backup,
@@ -109,7 +120,12 @@ public sealed class OptimizationEngine
                 _log?.Invoke($"Échec de {opt.Id} : {ex}");
                 entries.Add(await RecordAsync(session, opt, OperationStatus.Failed, backup, ex.Message, ct));
             }
+
+            // Pause d'affichage : les réglages s'appliquent en quelques millisecondes ; on laisse l'étape visible.
+            if (minStepTime is { } min && DateTime.UtcNow - stepStart is var spent && spent < min)
+                await Task.Delay(min - spent, ct).ConfigureAwait(false);
         }
+        progress?.Report(new OptimizationProgress(plan.Count, plan.Count, "", "Terminé"));
 
         return new OptimizationReport(session, started, entries);
     }

@@ -9,8 +9,10 @@ public sealed class OptimizationItemViewModel : ViewModelBase
 {
     private bool _isSelected;
 
-    public OptimizationItemViewModel(IOptimization o, InspectionResult r)
+    public OptimizationItemViewModel(IOptimization o, InspectionResult r, IReadOnlyList<OptionChoice>? choices = null)
     {
+        if (choices is { Count: > 0 })
+            foreach (var c in choices) Choices.Add(new ChoiceItemViewModel(c));
         Optimization = o;
         Result = r;
         Title = o.Title;
@@ -35,6 +37,25 @@ public sealed class OptimizationItemViewModel : ViewModelBase
     public string Reason { get; }
     public bool CanSelect { get; }
     public bool IsRecommended { get; }
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set { if (Set(ref _isSelected, value)) OnPropertyChanged(nameof(ShowChoices)); }
+    }
+
+    /// <summary>Éléments à cocher à l'intérieur de l'optimisation (applications à fermer, programmes de démarrage…).</summary>
+    public ObservableCollection<ChoiceItemViewModel> Choices { get; } = new();
+    public bool HasChoices => Choices.Count > 0;
+    public bool ShowChoices => IsSelected && HasChoices;
+}
+
+public sealed class ChoiceItemViewModel : ViewModelBase
+{
+    private bool _isSelected;
+    public ChoiceItemViewModel(OptionChoice c) { Key = c.Key; Label = c.Label; Detail = c.Detail; _isSelected = c.SelectedByDefault; }
+    public string Key { get; }
+    public string Label { get; }
+    public string Detail { get; }
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
 }
 
@@ -61,39 +82,35 @@ public sealed class ReportEntryViewModel
     public string? Error { get; }
 }
 
-public enum BoostStage { Idle, Analyzed, Confirming, Done }
+public enum BoostStage { Analyzing, Ready, Working, Done }
 
 public sealed class PulsarBoostViewModel : PageViewModel
 {
     private readonly PulsarContext _ctx;
-    private BoostStage _stage = BoostStage.Idle;
+    private BoostStage _stage = BoostStage.Analyzing;
     private string _message = "";
-    private bool _isBusy;
+    private bool _isBusy, _analyzedOnce, _createRestorePoint;
+    private double _progressValue;
+    private string _progressTitle = "", _progressPhase = "", _progressCounter = "";
+    private int _selectedCount;
 
     public PulsarBoostViewModel(PulsarContext ctx, string title, string icon, string description)
         : base(title, icon, description, ImplementationState.Implemented)
     {
         _ctx = ctx;
-        RestorePointChoice = new ChoiceGroup(new (string, object)[] { ("Oui", true), ("Non", false) }, false);
-
-        AnalyzeCommand = new RelayCommand(_ => _ = AnalyzeAsync(), _ => !_isBusy);
-        OptimizeRecommendedCommand = new RelayCommand(_ => PrepareRecommended(), _ => !_isBusy && Items.Count > 0);
-        ReviewSelectionCommand = new RelayCommand(_ => PrepareSelection(), _ => !_isBusy && Items.Count > 0);
-        ConfirmCommand = new RelayCommand(_ => _ = ApplyAsync(), _ => !_isBusy);
-        CancelCommand = new RelayCommand(_ => { Stage = BoostStage.Analyzed; Message = "Aucune modification n'a été faite."; });
+        OptimizeCommand = new RelayCommand(_ => _ = OptimizeAsync(), _ => _stage == BoostStage.Ready && !_isBusy && _selectedCount > 0);
+        SelectRecommendedCommand = new RelayCommand(_ => { foreach (var i in Items) i.IsSelected = i.CanSelect && i.IsRecommended && !i.HasChoices; });
+        SelectNoneCommand = new RelayCommand(_ => { foreach (var i in Items) i.IsSelected = false; });
         NewAnalysisCommand = new RelayCommand(_ => _ = AnalyzeAsync(), _ => !_isBusy);
     }
 
     public ObservableCollection<OptimizationItemViewModel> Items { get; } = new();
-    public ObservableCollection<OptimizationItemViewModel> Pending { get; } = new();
     public ObservableCollection<ReportEntryViewModel> Report { get; } = new();
-    public ChoiceGroup RestorePointChoice { get; }
+    public ObservableCollection<string> Summary { get; } = new();
 
-    public ICommand AnalyzeCommand { get; }
-    public ICommand OptimizeRecommendedCommand { get; }
-    public ICommand ReviewSelectionCommand { get; }
-    public ICommand ConfirmCommand { get; }
-    public ICommand CancelCommand { get; }
+    public ICommand OptimizeCommand { get; }
+    public ICommand SelectRecommendedCommand { get; }
+    public ICommand SelectNoneCommand { get; }
     public ICommand NewAnalysisCommand { get; }
 
     public BoostStage Stage
@@ -102,97 +119,179 @@ public sealed class PulsarBoostViewModel : PageViewModel
         private set
         {
             if (!Set(ref _stage, value)) return;
-            OnPropertyChanged(nameof(IsIdle)); OnPropertyChanged(nameof(IsAnalyzed));
-            OnPropertyChanged(nameof(IsConfirming)); OnPropertyChanged(nameof(IsDone));
+            OnPropertyChanged(nameof(IsAnalyzing)); OnPropertyChanged(nameof(IsReady));
+            OnPropertyChanged(nameof(IsWorking)); OnPropertyChanged(nameof(IsDone));
+            OnPropertyChanged(nameof(IsNotWorking));
         }
     }
-    public bool IsIdle => _stage == BoostStage.Idle;
-    public bool IsAnalyzed => _stage == BoostStage.Analyzed;
-    public bool IsConfirming => _stage == BoostStage.Confirming;
+    public bool IsAnalyzing => _stage == BoostStage.Analyzing;
+    public bool IsReady => _stage == BoostStage.Ready;
+    public bool IsWorking => _stage == BoostStage.Working;
     public bool IsDone => _stage == BoostStage.Done;
+    public bool IsNotWorking => _stage != BoostStage.Working;
 
     public string Message { get => _message; private set => Set(ref _message, value); }
     public bool IsBusy { get => _isBusy; private set => Set(ref _isBusy, value); }
+    public bool CreateRestorePoint { get => _createRestorePoint; set => Set(ref _createRestorePoint, value); }
+    public double ProgressValue { get => _progressValue; private set => Set(ref _progressValue, value); }
+    public string ProgressTitle { get => _progressTitle; private set => Set(ref _progressTitle, value); }
+    public string ProgressPhase { get => _progressPhase; private set => Set(ref _progressPhase, value); }
+    public string ProgressCounter { get => _progressCounter; private set => Set(ref _progressCounter, value); }
+    public string SelectionText => _selectedCount == 0
+        ? "Cochez au moins un réglage ci-dessous."
+        : Pulsar.Core.Localization.Loc.F("{0} réglage(s) sélectionné(s) : exactement ce qui sera appliqué.", _selectedCount);
     public string BackupInfo => "Chaque modification est sauvegardée avant d'être appliquée (journal + fichier .reg dans : " + _ctx.BackupDirectory + ").";
+
+    protected override void OnActiveChanged()
+    {
+        // Analyse automatique à la première visite : l'utilisateur n'a rien à cliquer avant d'optimiser.
+        if (IsActive && !_analyzedOnce && !_isBusy) _ = AnalyzeAsync();
+    }
+
+    private void RecountSelection()
+    {
+        _selectedCount = Items.Count(i => i.IsSelected && i.CanSelect);
+        OnPropertyChanged(nameof(SelectionText));
+        CommandManager.InvalidateRequerySuggested();
+    }
 
     private async Task AnalyzeAsync()
     {
         IsBusy = true;
-        Message = "Analyse en cours…";
+        _analyzedOnce = true;
+        Stage = BoostStage.Analyzing;
+        Message = "";
         try
         {
-            var results = await Task.Run(() => _ctx.Engine.AnalyzeAsync());
-            Items.Clear();
-            foreach (var (opt, res) in results.OrderByDescending(r => r.Result.IsRecommended && !r.Result.AlreadyApplied))
+            var (results, choices) = await Task.Run(async () =>
             {
-                var item = new OptimizationItemViewModel(opt, res);
-                item.IsSelected = false;
+                var res = await _ctx.Engine.AnalyzeAsync();
+                var ch = new Dictionary<string, IReadOnlyList<OptionChoice>>();
+                foreach (var (o, _) in res)
+                    if (o is IChoiceOptimization c) { try { ch[o.Id] = c.GetChoices(); } catch (Exception ex) { App.Log("Choix " + o.Id + " : " + ex.Message); } }
+                return (res, ch);
+            });
+            foreach (var old in Items) old.PropertyChanged -= OnItemChanged;
+            Items.Clear();
+            foreach (var (opt, res) in results.OrderByDescending(r => r.Result.IsRecommended && !r.Result.AlreadyApplied)
+                                              .ThenBy(r => r.Result.AlreadyApplied))
+            {
+                var item = new OptimizationItemViewModel(opt, res, choices.GetValueOrDefault(opt.Id));
+                item.IsSelected = item.IsRecommended && !item.HasChoices; // les choix à faire soi-même restent décochés
+                item.PropertyChanged += OnItemChanged;
+                foreach (var c in item.Choices) c.PropertyChanged += OnItemChanged;
                 Items.Add(item);
             }
+            RecountSelection();
             var recommended = Items.Count(i => i.IsRecommended);
             Message = recommended == 0
-                ? "Aucune optimisation recommandée : votre configuration est déjà adaptée. Vous pouvez tout de même choisir manuellement."
-                : $"{recommended} optimisation(s) recommandée(s). Rien n'est modifié sans votre validation.";
-            Stage = BoostStage.Analyzed;
+                ? "Votre PC est déjà bien réglé : rien d'urgent. Vous pouvez tout de même cocher des réglages optionnels."
+                : Pulsar.Core.Localization.Loc.F("{0} optimisation(s) recommandée(s), déjà cochées. Cliquez sur OPTIMISER pour les appliquer.", recommended);
+            Stage = BoostStage.Ready;
         }
         catch (Exception ex)
         {
             App.Log("Analyse Pulsar Boost : " + ex);
             Message = "L'analyse a échoué : " + ex.Message;
+            Stage = BoostStage.Ready;
         }
-        finally { IsBusy = false; }
+        finally { IsBusy = false; CommandManager.InvalidateRequerySuggested(); }
     }
 
-    private void PrepareRecommended()
+    private void OnItemChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        foreach (var i in Items) i.IsSelected = i.IsRecommended;
-        PrepareSelection();
+        if (e.PropertyName == nameof(OptimizationItemViewModel.IsSelected)) RecountSelection();
     }
 
-    private void PrepareSelection()
+    private (double? RamBytes, long FreeDisk, int Processes) Snapshot()
     {
-        var selected = Items.Where(i => i.IsSelected && i.CanSelect).ToList();
-        if (selected.Count == 0)
+        long free = 0;
+        try { free = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)!).AvailableFreeSpace; }
+        catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException) { }
+        var count = 0;
+        try { foreach (var p in System.Diagnostics.Process.GetProcesses()) { count++; p.Dispose(); } }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+        return (_ctx.Monitoring.Latest?.RamUsedBytes.Value, free, count);
+    }
+
+    private async Task OptimizeAsync()
+    {
+        var chosen = new List<IOptimization>();
+        var skipped = new List<string>();
+        foreach (var item in Items.Where(i => i.IsSelected && i.CanSelect))
         {
-            Message = "Aucune optimisation sélectionnée.";
+            if (item.Optimization is IChoiceOptimization co)
+            {
+                var keys = item.Choices.Where(c => c.IsSelected).Select(c => c.Key).ToList();
+                if (keys.Count == 0) { skipped.Add(item.Title); continue; }
+                co.SetSelected(keys);
+            }
+            chosen.Add(item.Optimization);
+        }
+        if (chosen.Count == 0)
+        {
+            Message = "Rien à appliquer : cochez au moins un élément dans les listes à choix.";
             return;
         }
-        Pending.Clear();
-        foreach (var s in selected) Pending.Add(s);
-        Message = "";
-        Stage = BoostStage.Confirming;
-    }
 
-    private async Task ApplyAsync()
-    {
         IsBusy = true;
+        Stage = BoostStage.Working;
+        Message = "";
+        ProgressValue = 0; ProgressTitle = "Préparation…"; ProgressPhase = ""; ProgressCounter = "";
         try
         {
+            var before = Snapshot();
             var notes = new List<string>();
-            if ((bool)(RestorePointChoice.SelectedValue ?? false))
+            if (CreateRestorePoint)
             {
+                ProgressTitle = "Création du point de restauration Windows…";
                 var rp = await RestorePointService.CreateAsync();
                 notes.Add(rp.Message);
             }
 
-            var chosen = Pending.Select(p => p.Optimization).ToList();
-            // Le jeton de confirmation n'est créé qu'ici, après le clic explicite sur « Confirmer et appliquer ».
+            var progress = new Progress<OptimizationProgress>(p =>
+            {
+                var frac = p.Phase switch { "Sauvegarde" => 0.1, "Application" => 0.45, "Vérification" => 0.8, _ => 1.0 };
+                if (p.Phase == "Terminé") { ProgressValue = 1; return; }
+                ProgressValue = (p.Index - 1 + frac) / p.Total;
+                ProgressTitle = p.Title;
+                ProgressPhase = p.Phase;
+                ProgressCounter = Pulsar.Core.Localization.Loc.F("Étape {0} sur {1}", p.Index, p.Total);
+            });
+
+            // Le jeton de confirmation n'est créé qu'ici : l'utilisateur vient de cliquer sur OPTIMISER avec la liste exacte sous les yeux.
             var confirmation = UserConfirmation.For(chosen);
-            var report = await Task.Run(() => _ctx.Engine.ApplyAsync(chosen, confirmation));
+            var report = await Task.Run(() => _ctx.Engine.ApplyAsync(chosen, confirmation, default, progress, TimeSpan.FromMilliseconds(450)));
+
+            ProgressTitle = "Mesure du résultat…"; ProgressPhase = ""; ProgressCounter = "";
+            await Task.Delay(2500); // laisse les capteurs se rafraîchir avant la mesure « après »
+            var after = Snapshot();
 
             Report.Clear();
             foreach (var e in report.Entries) Report.Add(new ReportEntryViewModel(e));
-            notes.Add($"{report.AppliedCount} optimisation(s) appliquée(s) et vérifiée(s), {report.ProblemCount} problème(s).");
-            notes.Add("Pour mesurer l'effet réel, utilisez Performance Test avant/après : PULSAR ne promet aucun gain de FPS sans mesure.");
-            Message = string.Join(" ", notes);
+            Summary.Clear();
+            Summary.Add(Pulsar.Core.Localization.Loc.F("{0} optimisation(s) appliquée(s) et vérifiée(s), {1} problème(s).", report.AppliedCount, report.ProblemCount));
+            if (before.RamBytes is { } rb && after.RamBytes is { } ra)
+                Summary.Add(rb - ra > 50e6
+                    ? Pulsar.Core.Localization.Loc.F("Mémoire libérée : {0} (utilisée : {1} → {2}).", Pulsar.Core.Analysis.ByteFormat.Format(rb - ra), Pulsar.Core.Analysis.ByteFormat.Format(rb), Pulsar.Core.Analysis.ByteFormat.Format(ra))
+                    : Pulsar.Core.Localization.Loc.F("Mémoire utilisée : {0} → {1} (pas de changement notable).", Pulsar.Core.Analysis.ByteFormat.Format(rb), Pulsar.Core.Analysis.ByteFormat.Format(ra)));
+            if (after.FreeDisk - before.FreeDisk > 1_000_000)
+                Summary.Add(Pulsar.Core.Localization.Loc.F("Espace disque libéré : {0}.", Pulsar.Core.Analysis.ByteFormat.Format(after.FreeDisk - before.FreeDisk)));
+            if (before.Processes - after.Processes >= 1)
+                Summary.Add(Pulsar.Core.Localization.Loc.F("Processus en cours : {0} → {1}.", before.Processes, after.Processes));
+            if (report.Entries.Any(e => e.Status == OperationStatus.Applied && e.OptimizationId is "visual.performance" or "input.mouse-precision"))
+                Summary.Add("Les réglages d'affichage et de souris sont pris en compte à la prochaine ouverture de session.");
+            foreach (var n in notes) Summary.Add(n);
+            foreach (var sk in skipped) Summary.Add(Pulsar.Core.Localization.Loc.F("« {0} » ignorée : aucun élément coché.", sk));
+            Summary.Add("Tout est annulable : onglet Security & Recovery. PULSAR ne promet aucun gain de FPS sans mesure : comparez avec Performance Test.");
             Stage = BoostStage.Done;
         }
         catch (Exception ex)
         {
             App.Log("Application des optimisations : " + ex);
             Message = "Erreur : " + ex.Message;
-            Stage = BoostStage.Analyzed;
+            Stage = BoostStage.Ready;
         }
-        finally { IsBusy = false; }
+        finally { IsBusy = false; CommandManager.InvalidateRequerySuggested(); }
     }
 }

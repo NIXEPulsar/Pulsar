@@ -46,7 +46,7 @@ public static class PageCatalog
     {
         new DashboardViewModel(ctx, "Dashboard", "", "État général du PC, utilisation, températures, stockage et analyse."),
         new HardwareMonitorViewModel(ctx, "Hardware Monitor", "", "Une carte par composant : températures, fréquences, utilisation, consommation, historique."),
-        new PulsarBoostViewModel(ctx, "Pulsar Boost", "", "Analyse, recommandations expliquées, validation explicite, sauvegarde, application, vérification, rapport."),
+        new PulsarBoostViewModel(ctx, "Pulsar Boost", "", "Optimisez votre PC en un clic : vous choisissez ce qui est appliqué, tout est sauvegardé, vérifié et annulable."),
         new GamingViewModel(ctx, "Gaming Center", "\uE7FC", "Jeux détectés, FPS, frametime, 1% low et profils par jeu."),
         new PerformanceTestViewModel(ctx, "Performance Test", "", "Benchmarks CPU, GPU, RAM, stockage, avec comparaison avant/après."),
         new AdvancedToolsViewModel(ctx, "Advanced Tools", "", "Processus, démarrage Windows, pilotes, alimentation, réseau, disques."),

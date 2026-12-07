@@ -70,7 +70,7 @@ public sealed class PowerPlanOptimization : IOptimization
 /// </summary>
 public sealed class TempCleanupOptimization : IOptimization
 {
-    private static readonly TimeSpan MinAge = TimeSpan.FromHours(24);
+    private readonly TimeSpan _minAge;
     private readonly string _dir;
     private (int Count, long Bytes) _before;
 
@@ -84,11 +84,12 @@ public sealed class TempCleanupOptimization : IOptimization
         "Suppression définitive (non réversible) de fichiers temporaires que les programmes recréent au besoin. " +
         "Aucun fichier personnel n'est touché. Les fichiers en cours d'utilisation sont ignorés.",
         "Libère de l'espace disque sans toucher aux données de l'utilisateur.",
-        new[] { "Temp", "Tmp" }, 500L * 1024 * 1024) { }
+        new[] { "Temp", "Tmp" }, 100L * 1024 * 1024) { }
 
     public TempCleanupOptimization(string directory, string id, string title, string description, string consequences,
-        string justification, string[] allowedNames, long recommendBytes)
+        string justification, string[] allowedNames, long recommendBytes, TimeSpan? minAge = null)
     {
+        _minAge = minAge ?? TimeSpan.FromHours(24);
         _dir = Path.GetFullPath(directory).TrimEnd('\\', '/');
         Id = id; Title = title; Description = description; Consequences = consequences; Justification = justification;
         _allowedNames = allowedNames; _recommendBytes = recommendBytes;
@@ -116,7 +117,7 @@ public sealed class TempCleanupOptimization : IOptimization
         {
             RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint
         };
-        var limit = DateTime.UtcNow - MinAge;
+        var limit = DateTime.UtcNow - _minAge;
         foreach (var path in Directory.EnumerateFiles(_dir, "*", options))
         {
             FileInfo? info = null;
@@ -273,13 +274,13 @@ public static class OptimizationCatalog
                 "Supprime les fichiers de plus de 24 h du cache de shaders DirectX de votre session.",
                 "Suppression définitive. Windows et les jeux recréent ce cache : le prochain lancement d'un jeu peut être un peu plus long (recompilation des shaders). Aucun fichier personnel n'est touché.",
                 "Le cache D3DSCache (dans %LOCALAPPDATA%) ne contient que des données recalculables ; il peut devenir volumineux.",
-                new[] { "D3DSCache" }, 200L * 1024 * 1024),
+                new[] { "D3DSCache" }, 100L * 1024 * 1024),
             new TempCleanupOptimization(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CrashDumps"),
                 "cleanup.crash-dumps", "Rapports de plantage anciens",
                 "Supprime les fichiers de plus de 24 h du dossier des rapports de plantage de votre session.",
                 "Suppression définitive. Ces fichiers ne servent qu'au diagnostic d'un plantage ; supprimez-les si vous n'enquêtez pas dessus. Aucun fichier personnel n'est touché.",
                 "Le dossier CrashDumps (dans %LOCALAPPDATA%) contient uniquement des vidages mémoire de plantages, parfois de plusieurs Go.",
-                new[] { "CrashDumps" }, 100L * 1024 * 1024),
+                new[] { "CrashDumps" }, 50L * 1024 * 1024),
 
             new RegistryOptimization("system.tips-suggestions", "Astuces et suggestions de Windows",
                 "Désactive les suggestions et astuces affichées par Windows (menu Démarrer, notifications).",
@@ -304,6 +305,49 @@ public static class OptimizationCatalog
                 r => r.Read(@"Control Panel\Desktop", "MenuShowDelay") is { Kind: RegKind.String, Data: string d } && d == "100"
                     ? InspectionResult.Applied("Délai déjà réduit.")
                     : InspectionResult.NotNeeded("Optionnel (confort visuel)."), ExportReg),
+            new CloseAppsOptimization(),
+            new StartupAppsOptimization(),
+
+            new RegistryOptimization("visual.performance", "Effets visuels de Windows : performances",
+                "Réduit les animations de Windows (fenêtres, barre des tâches) pour un bureau plus réactif.",
+                "Windows s'affichera avec moins d'animations. Pris en compte à la prochaine ouverture de session ou au redémarrage de l'Explorateur. Aucun effet sur les FPS en jeu démontré.",
+                "Valeurs VisualFXSetting (HKCU\\...\\Explorer\\VisualEffects), TaskbarAnimations (HKCU\\...\\Explorer\\Advanced) et MinAnimate (HKCU\\Control Panel\\Desktop\\WindowMetrics) : réglages de Paramètres système avancés → Performances.",
+                new[]
+                {
+                    new RegTweak(@"Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects", "VisualFXSetting", RegValue.DWord(2)),
+                    new RegTweak(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarAnimations", RegValue.DWord(0)),
+                    new RegTweak(@"Control Panel\Desktop\WindowMetrics", "MinAnimate", RegValue.Str("0")),
+                }, reg,
+                r => Is(r.Read(@"Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects", "VisualFXSetting"), 2)
+                    ? InspectionResult.Applied("Effets visuels déjà réglés sur performances.")
+                    : InspectionResult.Recommended("Les animations de Windows sont actives : les réduire rend le bureau plus réactif."), ExportReg),
+
+            new RegistryOptimization("input.mouse-precision", "Précision du pointeur (sans accélération)",
+                "Désactive « Améliorer la précision du pointeur » : le curseur suit exactement le mouvement de la souris.",
+                "Le curseur Windows n'est plus accéléré : la distance parcourue ne dépend plus de la vitesse du geste. Plus constant pour viser en jeu. Pris en compte à la prochaine ouverture de session.",
+                "Valeurs MouseSpeed, MouseThreshold1 et MouseThreshold2 de HKCU\\Control Panel\\Mouse : case « Améliorer la précision du pointeur » de Paramètres → Souris.",
+                new[]
+                {
+                    new RegTweak(@"Control Panel\Mouse", "MouseSpeed", RegValue.Str("0")),
+                    new RegTweak(@"Control Panel\Mouse", "MouseThreshold1", RegValue.Str("0")),
+                    new RegTweak(@"Control Panel\Mouse", "MouseThreshold2", RegValue.Str("0")),
+                }, reg,
+                r => r.Read(@"Control Panel\Mouse", "MouseSpeed") is { Kind: RegKind.String, Data: string d } && d == "0"
+                    ? InspectionResult.Applied("Accélération du pointeur déjà désactivée.")
+                    : InspectionResult.NotNeeded("Optionnel : change la sensation du curseur ; utile surtout pour les jeux de tir."), ExportReg),
+
+            new TempCleanupOptimization(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "Edge", "User Data", "Default", "Cache", "Cache_Data"),
+                "cleanup.cache-edge", "Cache du navigateur Edge",
+                "Supprime les fichiers du cache d'Edge (profil par défaut) vieux de plus d'une heure.",
+                "Suppression définitive. Edge recrée son cache : les sites visités récemment se rechargeront un peu moins vite la première fois. Mots de passe, favoris et historique ne sont pas touchés.",
+                "Le dossier Cache_Data d'Edge ne contient que des copies de pages web, recréées automatiquement.",
+                new[] { "Cache_Data" }, 300L * 1024 * 1024, TimeSpan.FromHours(1)),
+            new TempCleanupOptimization(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Google", "Chrome", "User Data", "Default", "Cache", "Cache_Data"),
+                "cleanup.cache-chrome", "Cache du navigateur Chrome",
+                "Supprime les fichiers du cache de Chrome (profil par défaut) vieux de plus d'une heure.",
+                "Suppression définitive. Chrome recrée son cache : les sites visités récemment se rechargeront un peu moins vite la première fois. Mots de passe, favoris et historique ne sont pas touchés.",
+                "Le dossier Cache_Data de Chrome ne contient que des copies de pages web, recréées automatiquement.",
+                new[] { "Cache_Data" }, 300L * 1024 * 1024, TimeSpan.FromHours(1)),
         };
     }
 }
