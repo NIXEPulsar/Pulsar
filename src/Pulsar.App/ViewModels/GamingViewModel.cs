@@ -16,7 +16,56 @@ public sealed class GameItemViewModel : ViewModelBase
 {
     private RunningGame? _running;
 
-    public GameItemViewModel(DetectedGame game) => Game = game;
+    private System.Windows.Media.ImageSource? _cover;
+    private bool _favorite;
+    private GameProfileKind _profile;
+    private DateTimeOffset? _last;
+
+    public GameItemViewModel(DetectedGame game, LibraryUserData? data = null)
+    {
+        Game = game;
+        if (data is not null) SyncFrom(data);
+    }
+
+    public void SyncFrom(LibraryUserData data)
+    {
+        _favorite = data.Favorites.Contains(Game.Id);
+        _profile = data.ProfileOf(Game.Id);
+        _last = data.LastLaunchOf(Game.Id);
+        OnPropertyChanged(nameof(IsFavorite)); OnPropertyChanged(nameof(Star)); OnPropertyChanged(nameof(ProfileLabel)); OnPropertyChanged(nameof(LastLaunchText));
+    }
+
+    public bool IsFavorite => _favorite;
+    public string Star => _favorite ? "★" : "☆";
+    public string ProfileLabel => GameProfiles.Label(_profile);
+    public string LastLaunchText => _last is { } d ? "Dernier lancement : " + d.LocalDateTime.ToString("g") : "Jamais lancé depuis PULSAR";
+    public string Initial => string.IsNullOrEmpty(Game.Name) ? "?" : Game.Name[..1].ToUpperInvariant();
+    public string InstallPath => Game.InstallDirectory ?? "Chemin inconnu";
+    public bool HasCover => _cover is not null;
+    public bool NoCover => _cover is null;
+    public System.Windows.Media.ImageSource? Cover { get => _cover; private set { if (Set(ref _cover, value)) { OnPropertyChanged(nameof(HasCover)); OnPropertyChanged(nameof(NoCover)); } } }
+
+    /// <summary>Jaquette : cache local d'abord, sinon téléchargement d'une image publique ; aucune jaquette inventée sinon (initiale affichée).</summary>
+    public async Task LoadCoverAsync()
+    {
+        try
+        {
+            var f = GameLibraryService.CachedCover(Game.Id) ?? await GameLibraryService.FetchCoverAsync(Game.Id, Game.CoverUrl);
+            if (f is null) return;
+            var bi = new System.Windows.Media.Imaging.BitmapImage();
+            bi.BeginInit();
+            bi.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+            bi.DecodePixelWidth = 120;
+            bi.UriSource = new Uri(f);
+            bi.EndInit();
+            bi.Freeze();
+            Cover = bi;
+        }
+        catch (Exception ex) when (ex is IOException or NotSupportedException or InvalidOperationException or UriFormatException or System.Runtime.InteropServices.COMException)
+        {
+            App.Log("Jaquette illisible pour " + Game.Name + " : " + ex.Message);
+        }
+    }
 
     public DetectedGame Game { get; }
     public string Name => Game.Name;
@@ -26,7 +75,7 @@ public sealed class GameItemViewModel : ViewModelBase
         set { if (Set(ref _running, value)) { OnPropertyChanged(nameof(IsRunning)); OnPropertyChanged(nameof(StatusText)); } }
     }
     public bool IsRunning => _running is not null;
-    public string StatusText => IsRunning ? "En cours" : Game.Installed ? "Installé" : "Non détecté (profil disponible)";
+    public string StatusText => IsRunning ? "En cours" : Game.Installed ? "Installé" : "Introuvable";
     public string SourceText => Game.Installed ? Game.Source : "Profil PULSAR";
     public string Advice => KnownGames.All.FirstOrDefault(k => k.Id == Game.Id)?.Advice
                             ?? "Profil générique : PULSAR mesure ce jeu sans aucune modification de ses fichiers.";
@@ -38,6 +87,11 @@ public sealed class GamingViewModel : PageViewModel
     private readonly DispatcherTimer _runningTimer;
     private GameItemViewModel? _selected;
     private bool _scanned, _scanning, _moveMode, _busy;
+    private IReadOnlyList<DetectedGame> _all = Array.Empty<DetectedGame>();
+    private string _search = "";
+    private ChoiceGroup _filterChoice = null!, _sortChoice = null!, _gameProfileChoice = null!;
+    private bool _launching;
+    private string _launchText = "";
     private string _scanNote = "";
     private string _fpsStatus;
     private string _message = "";
@@ -61,6 +115,15 @@ public sealed class GamingViewModel : PageViewModel
         RefreshOtherCommand = new RelayCommand(_ => _ = RefreshOtherAsync());
         MeasureOtherCommand = new RelayCommand(_ => _ = MeasureOtherAsync(), _ => _otherChoice.SelectedValue is string && !_busy);
         ScanCommand = new RelayCommand(_ => _ = ScanAsync(), _ => !_scanning);
+        ToggleFavoriteCommand = new RelayCommand(p => ToggleFavorite(p as GameItemViewModel ?? SelectedGame));
+        RemoveGameCommand = new RelayCommand(_ => RemoveSelected(), _ => SelectedGame is not null);
+        AddManualCommand = new RelayCommand(_ => AddManual());
+        LaunchCommand = new RelayCommand(_ => _ = LaunchAsync(optimize: true), _ => SelectedGame is { } g && CanLaunch(g) && !_launching);
+        LaunchDirectCommand = new RelayCommand(_ => _ = LaunchAsync(optimize: false), _ => SelectedGame is { } g && CanLaunch(g) && !_launching);
+        _filterChoice = new ChoiceGroup(new (string, object)[] { ("Tous", LibraryFilter.All), ("Installés", LibraryFilter.Installed), ("Favoris", LibraryFilter.Favorites), ("Introuvables", LibraryFilter.NotFound) }, LibraryFilter.All);
+        _filterChoice.Changed += _ => ApplyView();
+        _sortChoice = new ChoiceGroup(new (string, object)[] { ("A → Z", LibrarySort.Name), ("Dernier lancement", LibrarySort.LastLaunch) }, LibrarySort.Name);
+        _sortChoice.Changed += _ => ApplyView();
         MeasureCommand = new RelayCommand(_ => _ = MeasureAsync(), _ => SelectedGame?.IsRunning == true && !_busy);
         StopCommand = new RelayCommand(_ => StopMeasure(), _ => _ctx.Fps.IsRunning);
         ToggleOverlayCommand = new RelayCommand(_ => _ctx.Overlay.Toggle());
@@ -92,6 +155,130 @@ public sealed class GamingViewModel : PageViewModel
     }
 
     public ObservableCollection<GameItemViewModel> Games { get; } = new();
+    public ObservableCollection<string> LaunchSteps { get; } = new();
+    public ICommand ToggleFavoriteCommand { get; }
+    public ICommand RemoveGameCommand { get; }
+    public ICommand AddManualCommand { get; }
+    public ICommand LaunchCommand { get; }
+    public ICommand LaunchDirectCommand { get; }
+    public ChoiceGroup FilterChoice => _filterChoice;
+    public ChoiceGroup SortChoice => _sortChoice;
+    public ChoiceGroup GameProfileChoice => _gameProfileChoice;
+    public string GameProfileHelp => SelectedGame is { } g ? GameProfiles.Describe(_ctx.Library.Data.ProfileOf(g.Game.Id)) : "";
+    public string LaunchText { get => _launchText; private set => Set(ref _launchText, value); }
+    public bool IsLaunching => _launching;
+    public string PcStatusText => GameLauncher.PcStatus();
+    public string SearchText
+    {
+        get => _search;
+        set { if (Set(ref _search, value)) ApplyView(); }
+    }
+
+    private static bool CanLaunch(GameItemViewModel g) => g.Game.Installed && (g.Game.LaunchUri is not null || g.Game.ExePath is not null) && !g.IsRunning;
+
+    /// <summary>Reconstruit la liste affichée : fusion avec les ajouts manuels, retrait des jeux masqués, recherche, filtre, tri, favoris en tête.</summary>
+    private void ApplyView()
+    {
+        var data = _ctx.Library.Data;
+        var merged = GameLibrary.Merge(_all, data, File.Exists);
+        var view = GameLibrary.Apply(merged, data, _search,
+            _filterChoice.SelectedValue is LibraryFilter f ? f : LibraryFilter.All,
+            _sortChoice.SelectedValue is LibrarySort so ? so : LibrarySort.Name);
+        var keep = _selected?.Game.Id;
+        var old = Games.ToDictionary(g => g.Game.Id);
+        Games.Clear();
+        foreach (var g in view)
+        {
+            if (old.TryGetValue(g.Id, out var item)) { item.SyncFrom(data); Games.Add(item); }
+            else { var n = new GameItemViewModel(g, data); Games.Add(n); _ = n.LoadCoverAsync(); }
+        }
+        SelectedGame = Games.FirstOrDefault(g => g.Game.Id == keep) ?? Games.FirstOrDefault(g => g.Game.Installed) ?? Games.FirstOrDefault();
+        RefreshRunning();
+    }
+
+    private void ToggleFavorite(GameItemViewModel? g)
+    {
+        if (g is null) return;
+        var fav = _ctx.Library.Data.Favorites;
+        if (!fav.Remove(g.Game.Id)) fav.Add(g.Game.Id);
+        _ctx.Library.Save();
+        ApplyView();
+    }
+
+    private void RemoveSelected()
+    {
+        if (SelectedGame is not { } g) return;
+        if (!_ctx.Confirm("Retirer de la bibliothèque",
+                $"Retirer « {g.Name} » de la bibliothèque PULSAR ?\n\nLe jeu n'est PAS désinstallé et aucun fichier n'est supprimé."))
+            return;
+        _ctx.Library.Data.Hidden.Add(g.Game.Id);
+        _ctx.Library.Data.Manual.RemoveAll(m => LibraryUserData.ManualId(m.ExePath) == g.Game.Id);
+        _ctx.Library.Save();
+        ApplyView();
+        Message = $"« {g.Name} » retiré de la bibliothèque (le jeu reste installé).";
+    }
+
+    private void AddManual()
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Choisir l'exécutable du jeu", Filter = "Programme (*.exe)|*.exe" };
+        if (dlg.ShowDialog() != true) return;
+        var exe = dlg.FileName;
+        var name = Path.GetFileNameWithoutExtension(exe);
+        var data = _ctx.Library.Data;
+        data.Manual.RemoveAll(m => m.ExePath.Equals(exe, StringComparison.OrdinalIgnoreCase));
+        data.Manual.Add(new ManualGame(name, exe));
+        data.Hidden.Remove(LibraryUserData.ManualId(exe));
+        _ctx.Library.Save();
+        ApplyView();
+        Message = $"« {name} » ajouté à la bibliothèque.";
+    }
+
+    private void RebuildGameProfileChoice()
+    {
+        var current = SelectedGame is { } g ? _ctx.Library.Data.ProfileOf(g.Game.Id) : GameProfileKind.Balanced;
+        _gameProfileChoice = new ChoiceGroup(new (string, object)[]
+        {
+            ("Performance", GameProfileKind.Performance), ("Équilibré", GameProfileKind.Balanced),
+            ("Qualité", GameProfileKind.Quality), ("Personnalisé", GameProfileKind.Custom),
+        }, current);
+        _gameProfileChoice.Changed += v =>
+        {
+            if (SelectedGame is not { } sel || v is not GameProfileKind k) return;
+            _ctx.Library.Data.Profiles[sel.Game.Id] = k;
+            _ctx.Library.Save();
+            sel.SyncFrom(_ctx.Library.Data);
+            OnPropertyChanged(nameof(GameProfileHelp));
+            OnPropertyChanged(nameof(CustomVisible));
+        };
+        OnPropertyChanged(nameof(GameProfileChoice)); OnPropertyChanged(nameof(GameProfileHelp)); OnPropertyChanged(nameof(CustomVisible));
+        OnPropertyChanged(nameof(CustomPrepare)); OnPropertyChanged(nameof(CustomOverlay)); OnPropertyChanged(nameof(CustomFps));
+    }
+
+    public bool CustomVisible => SelectedGame is { } g && _ctx.Library.Data.ProfileOf(g.Game.Id) == GameProfileKind.Custom;
+    private ProfileFlags CustomNow => SelectedGame is { } g ? _ctx.Library.Data.FlagsOf(g.Game.Id) : new(false, false, true);
+    private void SetCustom(Func<ProfileFlags, ProfileFlags> f)
+    {
+        if (SelectedGame is not { } g) return;
+        _ctx.Library.Data.CustomFlags[g.Game.Id] = f(CustomNow);
+        _ctx.Library.Save();
+    }
+    public bool CustomPrepare { get => CustomNow.PrepareWindows; set { SetCustom(c => c with { PrepareWindows = value }); OnPropertyChanged(); } }
+    public bool CustomOverlay { get => CustomNow.ShowOverlay; set { SetCustom(c => c with { ShowOverlay = value }); OnPropertyChanged(); } }
+    public bool CustomFps { get => CustomNow.MeasureFps; set { SetCustom(c => c with { MeasureFps = value }); OnPropertyChanged(); } }
+
+    private async Task LaunchAsync(bool optimize)
+    {
+        if (SelectedGame is not { } g) return;
+        _launching = true; OnPropertyChanged(nameof(IsLaunching));
+        LaunchSteps.Clear();
+        LaunchText = "Lancement en cours…";
+        try
+        {
+            LaunchText = await _ctx.Launcher.LaunchAsync(g.Game, optimize, s => LaunchSteps.Add(s));
+            ApplyView();
+        }
+        finally { _launching = false; OnPropertyChanged(nameof(IsLaunching)); CommandManager.InvalidateRequerySuggested(); }
+    }
     public ChoiceGroup ProfileChoice { get; private set; } = null!;
     public ChoiceGroup PositionChoice { get; private set; } = null!;
     public ChoiceGroup ColorChoice { get; private set; } = null!;
@@ -117,6 +304,7 @@ public sealed class GamingViewModel : PageViewModel
         {
             if (!Set(ref _selected, value)) return;
             OnPropertyChanged(nameof(HasSelection));
+            RebuildGameProfileChoice();
             RebuildGameOverlayChoice();
             RefreshAdvice();
         }
@@ -355,17 +543,14 @@ public sealed class GamingViewModel : PageViewModel
         try
         {
             var scan = await GameDetectionService.ScanInstalledAsync();
-            var keep = _selected?.Game.Id;
-            Games.Clear();
-            foreach (var g in scan.Games) Games.Add(new GameItemViewModel(g));
+            _all = scan.Games;
             _scanned = true;
             var installed = scan.Games.Count(g => g.Installed);
             ScanNote = (installed == 0
-                ? "Aucun jeu installé détecté (Steam, Epic Games, Riot, Rockstar, FiveM). Les profils Valorant, Fortnite et GTA restent disponibles."
-                : $"{installed} jeu(x) installé(s) détecté(s) (Steam, Epic Games, Riot, Rockstar, FiveM).") +
+                ? "Aucun jeu installé détecté (Steam, Epic Games, Riot, Ubisoft Connect, EA app, Battle.net, Rockstar, FiveM). Les profils Valorant, Fortnite et GTA restent disponibles."
+                : $"{installed} jeu(x) installé(s) détecté(s) (Steam, Epic Games, Riot, Ubisoft Connect, EA app, Battle.net, Rockstar, FiveM).") +
                 (scan.Notes.Count > 0 ? " " + string.Join(" ", scan.Notes) : "");
-            SelectedGame = Games.FirstOrDefault(g => g.Game.Id == keep) ?? Games.FirstOrDefault(g => g.Game.Installed) ?? Games.FirstOrDefault();
-            RefreshRunning();
+            ApplyView();
         }
         catch (Exception ex)
         {

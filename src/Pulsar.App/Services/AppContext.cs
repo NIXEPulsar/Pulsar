@@ -22,6 +22,8 @@ public sealed class PulsarContext : IDisposable
     public OverlayService Overlay { get; }
     public GamingModeService GamingMode { get; }
     public GameWatcher Watcher { get; }
+    public GameLibraryService Library { get; } = new();
+    public GameLauncher Launcher { get; }
     private string? _autoFpsProcess;
 
     /// <summary>Dossier des sauvegardes (réglage utilisateur, sinon dossier par défaut).</summary>
@@ -52,6 +54,8 @@ public sealed class PulsarContext : IDisposable
         Overlay = new OverlayService(this);
         Overlay.Initialize();
         GamingMode = new GamingModeService(this);
+        Library.Load();
+        Launcher = new GameLauncher(this, Library);
         Watcher = new GameWatcher(dispatcher);
         Watcher.GameExited += proc =>
         {

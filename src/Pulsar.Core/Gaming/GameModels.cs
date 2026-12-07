@@ -6,7 +6,8 @@ namespace Pulsar.Core.Gaming;
 public sealed record KnownGame(string Id, string Name, string[] ProcessNames, string[] ProcessPrefixes, string Advice);
 
 public sealed record DetectedGame(
-    string Id, string Name, string Source, string? InstallDirectory, string? ExePath, bool Installed);
+    string Id, string Name, string Source, string? InstallDirectory, string? ExePath, bool Installed,
+    string? LaunchUri = null, string? CoverUrl = null);
 
 /// <summary>Jeux pour lesquels PULSAR fournit un profil dédié (le processus à mesurer est connu à l'avance).</summary>
 public static class KnownGames
@@ -69,7 +70,12 @@ public static partial class LauncherParsers
     public static IReadOnlyList<string> ParseSteamLibraries(string libraryFoldersVdf) =>
         SteamPathRegex().Matches(libraryFoldersVdf).Select(m => m.Groups[1].Value.Replace(@"\\", @"\")).Distinct().ToList();
 
-    public sealed record SteamApp(string AppId, string Name, string InstallDir);
+    public sealed record SteamApp(string AppId, string Name, string InstallDir)
+    {
+        public string LaunchUri => "steam://rungameid/" + AppId;
+        /// <summary>Jaquette publique du CDN de Steam (sans authentification). Peut ne pas exister pour certains jeux.</summary>
+        public string CoverUrl => "https://cdn.cloudflare.steamstatic.com/steam/apps/" + AppId + "/library_600x900.jpg";
+    }
 
     public static SteamApp? ParseSteamManifest(string acf)
     {
@@ -88,7 +94,7 @@ public static partial class LauncherParsers
     }
 
     // ---- Epic Games ----
-    public sealed record EpicApp(string Name, string InstallLocation, string? LaunchExecutable);
+    public sealed record EpicApp(string Name, string InstallLocation, string? LaunchExecutable, string? LaunchUri = null);
 
     public static EpicApp? ParseEpicManifest(string json)
     {
@@ -99,9 +105,45 @@ public static partial class LauncherParsers
             string? S(string p) => r.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
             var name = S("DisplayName"); var loc = S("InstallLocation");
             if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(loc)) return null;
-            return new EpicApp(name, loc, S("LaunchExecutable"));
+            string? uri = null;
+            var ns = S("CatalogNamespace"); var cat = S("CatalogItemId"); var app = S("AppName");
+            if (!string.IsNullOrWhiteSpace(ns) && !string.IsNullOrWhiteSpace(cat) && !string.IsNullOrWhiteSpace(app))
+                uri = "com.epicgames.launcher://apps/" + Uri.EscapeDataString(ns + ":" + cat + ":" + app) + "?action=launch&silent=true";
+            return new EpicApp(name, loc, S("LaunchExecutable"), uri);
         }
         catch (JsonException) { return null; }
+    }
+
+    // ---- Ubisoft Connect / EA app / Battle.net / autres : entrées de désinstallation Windows ----
+    public sealed record UninstallEntry(string DisplayName, string? Publisher, string? InstallLocation);
+    public sealed record StoreGame(string Name, string Platform, string InstallDir);
+
+    /// <summary>Classe une entrée de désinstallation Windows par éditeur ; null si ce n'est pas un jeu d'une plateforme connue.</summary>
+    public static StoreGame? ClassifyUninstall(UninstallEntry e)
+    {
+        if (string.IsNullOrWhiteSpace(e.DisplayName) || string.IsNullOrWhiteSpace(e.InstallLocation)) return null;
+        var name = e.DisplayName.Trim();
+        var pub = (e.Publisher ?? "").ToLowerInvariant();
+        string? platform = null;
+        if (pub.Contains("blizzard")) platform = "Battle.net";
+        else if (pub.Contains("ubisoft")) platform = "Ubisoft Connect";
+        else if (pub.Contains("electronic arts") || pub.StartsWith("ea ") || pub == "ea") platform = "EA app";
+        else if (pub.Contains("rockstar")) platform = "Rockstar Games";
+        if (platform is null) return null;
+        var lower = name.ToLowerInvariant();
+        // Les lanceurs eux-mêmes et leurs composants ne sont pas des jeux.
+        string[] skip = { "battle.net", "ubisoft connect", "uplay", "ea app", "ea desktop", "origin", "launcher", "redistributable", "social club", "agent" };
+        if (skip.Any(lower.Contains)) return null;
+        return new StoreGame(name, platform, e.InstallLocation.Trim().Trim('"'));
+    }
+
+    /// <summary>Ubisoft Connect : clé de registre Installs\&lt;id&gt; (InstallDir). Le nom est déduit du dossier.</summary>
+    public static StoreGame? ParseUbisoftInstall(string id, string? installDir)
+    {
+        if (string.IsNullOrWhiteSpace(installDir)) return null;
+        var dir = installDir.Trim().TrimEnd('/', '\\').Replace('/', '\\');
+        var name = dir[(dir.LastIndexOf('\\') + 1)..];
+        return string.IsNullOrWhiteSpace(name) ? null : new StoreGame(name, "Ubisoft Connect", dir);
     }
 
     [GeneratedRegex("\"path\"\\s+\"([^\"]+)\"", RegexOptions.IgnoreCase)]

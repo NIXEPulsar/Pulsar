@@ -25,6 +25,8 @@ public static class GameDetectionService
 
         try { ScanSteam(found, notes); } catch (Exception ex) when (IsIo(ex)) { notes.Add("Steam : lecture impossible (" + ex.Message + ")."); }
         try { ScanEpic(found, notes); } catch (Exception ex) when (IsIo(ex)) { notes.Add("Epic Games : lecture impossible (" + ex.Message + ")."); }
+        try { ScanUbisoft(found); } catch (Exception ex) when (IsIo(ex)) { notes.Add("Ubisoft Connect : lecture impossible (" + ex.Message + ")."); }
+        try { ScanUninstallEntries(found); } catch (Exception ex) when (IsIo(ex)) { notes.Add("Battle.net / EA app : lecture impossible (" + ex.Message + ")."); }
         try { ScanKnownLocations(found); } catch (Exception ex) when (IsIo(ex)) { notes.Add("Emplacements connus : " + ex.Message); }
 
         var list = found.Values.OrderByDescending(g => g.Installed).ThenBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -43,12 +45,13 @@ public static class GameDetectionService
         return "game-" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(name)))[..10].ToLowerInvariant();
     }
 
-    private static void Add(Dictionary<string, DetectedGame> found, string name, string source, string? dir, string? exe)
+    private static void Add(Dictionary<string, DetectedGame> found, string name, string source, string? dir, string? exe, string? uri = null, string? cover = null)
     {
         var id = IdFor(name);
         if (found.TryGetValue(id, out var existing) && existing.Installed && id.StartsWith("game-")) return;
         var label = KnownGames.All.FirstOrDefault(k => k.Id == id)?.Name ?? name;
-        found[id] = new DetectedGame(id, label, source, dir ?? existing?.InstallDirectory, exe ?? existing?.ExePath, true);
+        found[id] = new DetectedGame(id, label, source, dir ?? existing?.InstallDirectory, exe ?? existing?.ExePath, true,
+            uri ?? existing?.LaunchUri, cover ?? existing?.CoverUrl);
     }
 
     private static void ScanSteam(Dictionary<string, DetectedGame> found, List<string> notes)
@@ -71,7 +74,7 @@ public static class GameDetectionService
                 var app = LauncherParsers.ParseSteamManifest(File.ReadAllText(manifest));
                 if (app is null) continue;
                 var dir = Path.Combine(apps, "common", app.InstallDir);
-                if (Directory.Exists(dir)) Add(found, app.Name, "Steam", dir, null);
+                if (Directory.Exists(dir)) Add(found, app.Name, "Steam", dir, null, app.LaunchUri, app.CoverUrl);
             }
         }
     }
@@ -91,8 +94,52 @@ public static class GameDetectionService
                 var full = Path.Combine(app.InstallLocation, rel);
                 if (File.Exists(full)) exe = full;
             }
-            Add(found, app.Name, "Epic Games", app.InstallLocation, exe);
+            Add(found, app.Name, "Epic Games", app.InstallLocation, exe, app.LaunchUri);
         }
+    }
+
+    private static void ScanUbisoft(Dictionary<string, DetectedGame> found)
+    {
+        using var root = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Ubisoft\Launcher\Installs");
+        if (root is null) return;
+        foreach (var id in root.GetSubKeyNames())
+        {
+            using var k = root.OpenSubKey(id);
+            var g = LauncherParsers.ParseUbisoftInstall(id, k?.GetValue("InstallDir") as string);
+            if (g is null || !Directory.Exists(g.InstallDir)) continue;
+            Add(found, g.Name, g.Platform, g.InstallDir, FindMainExe(g.InstallDir), "uplay://launch/" + id + "/0");
+        }
+    }
+
+    /// <summary>Battle.net, EA app et Rockstar : lecture seule des entrées de désinstallation de Windows, classées par éditeur.</summary>
+    private static void ScanUninstallEntries(Dictionary<string, DetectedGame> found)
+    {
+        foreach (var path in new[] { @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall" })
+        {
+            using var root = Registry.LocalMachine.OpenSubKey(path);
+            if (root is null) continue;
+            foreach (var sub in root.GetSubKeyNames())
+            {
+                using var k = root.OpenSubKey(sub);
+                if (k is null) continue;
+                var g = LauncherParsers.ClassifyUninstall(new LauncherParsers.UninstallEntry(
+                    k.GetValue("DisplayName") as string ?? "", k.GetValue("Publisher") as string, k.GetValue("InstallLocation") as string));
+                if (g is null || !Directory.Exists(g.InstallDir)) continue;
+                Add(found, g.Name, g.Platform, g.InstallDir, FindMainExe(g.InstallDir));
+            }
+        }
+    }
+
+    /// <summary>Exécutable principal d'un dossier : le plus gros .exe de premier niveau qui n'est pas un utilitaire. Null si ambigu.</summary>
+    private static string? FindMainExe(string dir)
+    {
+        try
+        {
+            return Directory.EnumerateFiles(dir, "*.exe", SearchOption.TopDirectoryOnly)
+                .Where(f => !IsLauncherHelper(Path.GetFileNameWithoutExtension(f)))
+                .Select(f => new FileInfo(f)).OrderByDescending(f => f.Length).FirstOrDefault()?.FullName;
+        }
+        catch (Exception ex) when (IsIo(ex)) { return null; }
     }
 
     private static void ScanKnownLocations(Dictionary<string, DetectedGame> found)

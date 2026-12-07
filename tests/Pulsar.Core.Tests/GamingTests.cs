@@ -137,3 +137,79 @@ public class GamingTests
         Assert.Equal("Profil", p.Name);
     }
 }
+
+public class GameLibraryTests
+{
+    private static DetectedGame G(string id, string name, string src = "Steam", bool inst = true) => new(id, name, src, null, null, inst);
+
+    [Fact]
+    public void Merge_AddsManual_AndHidesRemoved()
+    {
+        var d = new LibraryUserData();
+        d.Manual.Add(new ManualGame("Mon jeu", @"D:\Jeux\mon.exe"));
+        d.Hidden.Add("b");
+        var m = GameLibrary.Merge(new[] { G("a", "A"), G("b", "B") }, d, _ => true);
+        Assert.Contains(m, g => g.Name == "Mon jeu" && g.Installed && g.Source == "Ajout manuel");
+        Assert.DoesNotContain(m, g => g.Id == "b");
+        var gone = GameLibrary.Merge(Array.Empty<DetectedGame>(), d, _ => false);
+        Assert.False(gone.Single().Installed);
+    }
+
+    [Fact]
+    public void Apply_SearchFilterFavoritesFirst()
+    {
+        var d = new LibraryUserData(); d.Favorites.Add("z");
+        var games = new[] { G("a", "Alpha"), G("z", "Zeta"), G("c", "Charlie", "Epic Games", false) };
+        Assert.Equal("Zeta", GameLibrary.Apply(games, d, null, LibraryFilter.All, LibrarySort.Name)[0].Name);
+        Assert.Single(GameLibrary.Apply(games, d, "alp", LibraryFilter.All, LibrarySort.Name));
+        Assert.Equal("Charlie", GameLibrary.Apply(games, d, null, LibraryFilter.NotFound, LibrarySort.Name).Single().Name);
+        Assert.Equal("Charlie", GameLibrary.Apply(games, d, null, LibraryFilter.All, LibrarySort.Name, "Epic Games").Single().Name);
+    }
+
+    [Fact]
+    public void LastLaunchSort_AndJsonRoundTrip_AndCorruptFile()
+    {
+        var d = new LibraryUserData();
+        d.LastLaunch["a"] = DateTimeOffset.UtcNow.AddDays(-2); d.LastLaunch["c"] = DateTimeOffset.UtcNow;
+        d.Profiles["a"] = GameProfileKind.Performance;
+        var games = new[] { G("a", "Alpha"), G("c", "Charlie") };
+        Assert.Equal("Charlie", GameLibrary.Apply(games, d, null, LibraryFilter.All, LibrarySort.LastLaunch)[0].Name);
+        var back = LibraryUserData.FromJson(d.ToJson());
+        Assert.Equal(GameProfileKind.Performance, back.ProfileOf("A"));
+        Assert.Equal(GameProfileKind.Balanced, back.ProfileOf("unknown"));
+        Assert.Empty(LibraryUserData.FromJson("{pas du json").Manual);
+        Assert.Empty(LibraryUserData.FromJson(null).Favorites);
+    }
+
+    [Fact]
+    public void LauncherParsers_NewPlatforms()
+    {
+        var steam = LauncherParsers.ParseSteamManifest("\"AppState\"{\"appid\" \"271590\" \"name\" \"GTA V\" \"installdir\" \"GTA V\"}")!;
+        Assert.Equal("steam://rungameid/271590", steam.LaunchUri);
+        Assert.Contains("271590", steam.CoverUrl);
+        var epic = LauncherParsers.ParseEpicManifest("{\"DisplayName\":\"X\",\"InstallLocation\":\"C:\\\\X\",\"CatalogNamespace\":\"ns\",\"CatalogItemId\":\"cat\",\"AppName\":\"app\"}")!;
+        Assert.StartsWith("com.epicgames.launcher://apps/ns%3Acat%3Aapp", epic.LaunchUri);
+        Assert.Equal("Battle.net", LauncherParsers.ClassifyUninstall(new("Overwatch 2", "Blizzard Entertainment", @"C:\Overwatch"))!.Platform);
+        Assert.Null(LauncherParsers.ClassifyUninstall(new("Battle.net", "Blizzard Entertainment", @"C:\Battle.net")));
+        Assert.Null(LauncherParsers.ClassifyUninstall(new("7-Zip", "Igor Pavlov", @"C:\7z")));
+        Assert.Equal("EA app", LauncherParsers.ClassifyUninstall(new("Apex Legends", "Electronic Arts", @"C:\Apex"))!.Platform);
+        Assert.Equal("Far Cry 6", LauncherParsers.ParseUbisoftInstall("1", @"C:\Ubisoft\Far Cry 6\")!.Name);
+        Assert.Null(LauncherParsers.ParseUbisoftInstall("1", ""));
+    }
+}
+
+public class GameProfileTests
+{
+    [Fact]
+    public void Profiles_MapToDistinctBehaviour()
+    {
+        Assert.Equal(new ProfileFlags(true, true, true), GameProfiles.For(GameProfileKind.Performance, null));
+        Assert.False(GameProfiles.For(GameProfileKind.Quality, null).PrepareWindows);
+        Assert.False(GameProfiles.For(GameProfileKind.Balanced, null).ShowOverlay);
+        Assert.True(GameProfiles.For(GameProfileKind.Custom, new ProfileFlags(false, true, false)).ShowOverlay);
+        var d = new LibraryUserData(); d.Profiles["g"] = GameProfileKind.Custom; d.CustomFlags["g"] = new ProfileFlags(true, false, false);
+        var back = LibraryUserData.FromJson(d.ToJson());
+        Assert.True(back.FlagsOf("g").PrepareWindows);
+        Assert.False(back.FlagsOf("g").MeasureFps);
+    }
+}
