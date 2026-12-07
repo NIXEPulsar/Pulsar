@@ -20,6 +20,8 @@ public sealed class PulsarContext : IDisposable
     public OptimizationEngine Engine { get; }
     public FpsCaptureService Fps { get; }
     public OverlayService Overlay { get; }
+    public GamingModeService GamingMode { get; }
+    public GameWatcher Watcher { get; }
 
     /// <summary>Dossier des sauvegardes (réglage utilisateur, sinon dossier par défaut).</summary>
     public string BackupDirectory => Settings.Current.BackupDirectory ?? ViewModels.SettingsViewModel.DefaultBackupDirectory;
@@ -48,6 +50,18 @@ public sealed class PulsarContext : IDisposable
         Fps = new FpsCaptureService(dispatcher);
         Overlay = new OverlayService(this);
         Overlay.Initialize();
+        GamingMode = new GamingModeService(this);
+        Watcher = new GameWatcher(dispatcher);
+        Watcher.GameStarted += async game =>
+        {
+            // Une fenêtre de confirmation par jeu lancé ; refuser n'engage à rien.
+            var ask = Confirm("Jeu détecté : " + game.Name,
+                "Préparer Windows pour jouer (Mode Gaming) ? Vous verrez le détail de chaque réglage avant toute modification.");
+            if (!ask) return;
+            var msg = await GamingMode.PrepareAsync(game.Name);
+            App.Log("Mode Gaming automatique : " + msg);
+        };
+        Watcher.Enabled = settings.Current.AutoGamingMode;
     }
 
     /// <summary>Lance (ou rejoint) la détection. Appelable depuis le thread de l'interface.</summary>
@@ -68,6 +82,7 @@ public sealed class PulsarContext : IDisposable
 
     public void Dispose()
     {
+        Watcher.Dispose();
         Fps.Dispose();
         Overlay.Dispose();
         Monitoring.Dispose();

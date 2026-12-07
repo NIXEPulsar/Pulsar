@@ -90,6 +90,14 @@ public sealed class DashboardViewModel : PageViewModel
     public string StatusText { get => _statusText; private set => Set(ref _statusText, value); }
     public string ChecksText { get => _checksText; private set => Set(ref _checksText, value); }
 
+    private string _scoreText = "", _scoreLabel = "", _scoreDetail = "";
+    private bool _hasScore;
+    public string ScoreText { get => _scoreText; private set => Set(ref _scoreText, value); }
+    public string ScoreLabel { get => _scoreLabel; private set => Set(ref _scoreLabel, value); }
+    public string ScoreDetail { get => _scoreDetail; private set => Set(ref _scoreDetail, value); }
+    public bool HasScore { get => _hasScore; private set { if (Set(ref _hasScore, value)) OnPropertyChanged(nameof(ScoreVisibility)); } }
+    public System.Windows.Visibility ScoreVisibility => _hasScore ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+
     /// <summary>FPS : alimenté par le Gaming Center (PresentMon). Aucune valeur n'est affichée hors session de jeu.</summary>
     public string FpsText => "Aucune session de jeu détectée";
 
@@ -140,7 +148,7 @@ public sealed class DashboardViewModel : PageViewModel
                 }
             }
             catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException) { App.Log("Rapport : historique illisible : " + ex.Message); }
-            sb.Append("<p class=m>").Append(T("PULSAR n'affiche aucun score global : il serait arbitraire.")).Append("</p></body></html>");
+            sb.Append("<p class=m>").Append(T("Le score est indicatif : chaque retrait est affiché ci-dessus.")).Append("</p></body></html>");
 
             var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PULSAR");
             Directory.CreateDirectory(dir);
@@ -227,10 +235,19 @@ public sealed class DashboardViewModel : PageViewModel
         Findings.Clear();
         foreach (var f in report.Findings.OrderByDescending(f => f.Severity)) Findings.Add(new FindingViewModel(f));
 
+        var score = HealthScore.Compute(report);
+        ScoreText = score.Score.ToString(Pulsar.Core.Localization.Loc.Culture);
+        var T = Pulsar.Core.Localization.Loc.T;
+        ScoreLabel = T(score.Label);
+        ScoreDetail = (score.Deductions.Count == 0
+                ? T("Aucun retrait : tous les points vérifiés sont bons.")
+                : T("Calcul : 100 − ") + string.Join(" − ", score.Deductions.Select(d => $"{d.Points} ({T(d.Title)})"))) +
+            (score.NotEvaluated > 0 ? " · " + Pulsar.Core.Localization.Loc.F("{0} vérification(s) non évaluable(s), sans retrait.", score.NotEvaluated) : "");
+        HasScore = true;
         StatusText = report.WarningCount == 0
             ? $"Aucun problème détecté parmi les {report.ChecksPerformed.Count} vérifications effectuées."
             : $"{report.WarningCount} point(s) à examiner (sur {report.ChecksPerformed.Count} vérifications).";
         ChecksText = "Vérifications effectuées : " + string.Join(" · ", report.ChecksPerformed) +
-                     ". PULSAR n'affiche aucun score global : il serait arbitraire.";
+                     ". Le score est indicatif : chaque retrait est affiché ci-dessus.";
     }
 }

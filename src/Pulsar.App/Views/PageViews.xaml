@@ -45,6 +45,14 @@
                         <StackPanel VerticalAlignment="Center">
                             <c:LTextBlock Text="ÉTAT GÉNÉRAL" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
                             <c:LTextBlock Text="{Binding StatusText}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <StackPanel Visibility="{Binding ScoreVisibility}" Margin="0,10,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <c:LTextBlock Text="{Binding ScoreText}" FontSize="38" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
+                                    <c:LTextBlock Text="/100" FontSize="16" Style="{StaticResource Muted}" VerticalAlignment="Bottom" Margin="4,0,12,7" />
+                                    <c:LTextBlock Text="{Binding ScoreLabel}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Bottom" Margin="0,0,0,7" />
+                                </StackPanel>
+                                <c:LTextBlock Text="{Binding ScoreDetail}" Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" />
+                            </StackPanel>
                             <c:LTextBlock Text="{Binding DetectionError}" Foreground="#FFB454" TextWrapping="Wrap" Margin="0,4,0,0" />
                         </StackPanel>
                     </DockPanel>
@@ -194,6 +202,12 @@
                     <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"
                                Text="Alerte dans PULSAR en cas de température très élevée du processeur ou de la carte graphique (au plus une toutes les 5 minutes)." />
                     <ContentControl Content="{Binding Notifications}" />
+                </StackPanel></Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                    <c:LTextBlock Text="Mode Gaming automatique" FontWeight="SemiBold" />
+                    <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"
+                               Text="Quand un jeu connu démarre (Valorant, Fortnite, GTA V/FiveM, Minecraft), PULSAR propose de préparer Windows. Rien n'est modifié sans votre validation." />
+                    <ContentControl Content="{Binding AutoGamingMode}" />
                 </StackPanel></Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>

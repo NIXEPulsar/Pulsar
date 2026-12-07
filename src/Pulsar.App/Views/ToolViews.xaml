@@ -292,6 +292,63 @@
                 </StackPanel></Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                    <c:LTextBlock Text="Mode Gaming" FontWeight="SemiBold" />
+                    <c:LTextBlock Text="{Binding GamingModeNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,10" />
+                    <WrapPanel>
+                        <Button Style="{StaticResource PrimaryButton}" Content="PRÉPARER WINDOWS POUR JOUER" Command="{Binding PrepareGamingModeCommand}" Margin="0,0,10,8" />
+                        <Button Style="{StaticResource GhostButton}" Content="Annuler le Mode Gaming" Command="{Binding UndoGamingModeCommand}" Margin="0,0,10,8" />
+                    </WrapPanel>
+                </StackPanel></Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                    <c:LTextBlock Text="{Binding AdviceTitle}" FontWeight="SemiBold" />
+                    <c:LTextBlock Text="Réglages à faire dans le jeu : PULSAR ne modifie aucun fichier de jeu et ne promet aucun gain sans mesure." Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8" />
+                    <ItemsControl ItemsSource="{Binding AdviceLines}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,3">
+                                    <c:LTextBlock DockPanel.Dock="Left" Text="•" Foreground="{StaticResource AccentBrush}" Margin="0,0,8,0" />
+                                    <c:LTextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="13" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel></Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                    <c:LTextBlock Text="Détecteur de goulot d'étranglement" FontWeight="SemiBold" />
+                    <c:LTextBlock Text="{Binding BottleneckNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,10" />
+                    <Button Style="{StaticResource GhostButton}" Content="Analyser" Command="{Binding BottleneckCommand}" HorizontalAlignment="Left" Margin="0,0,0,8" />
+                    <ItemsControl ItemsSource="{Binding BottleneckItems}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,6,0,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <c:LTextBlock Text="{Binding SeverityText}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                        <c:LTextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                    <c:LTextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" />
+                                    <c:LTextBlock Text="{Binding Recommendation}" FontSize="12" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel></Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Vider l'historique" Command="{Binding ClearSessionsCommand}" />
+                        <c:LTextBlock Text="Historique des sessions de jeu" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <c:LTextBlock Text="FPS, températures et consommation moyens de chaque session mesurée (au moins quelques secondes de jeu)." Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8" />
+                    <ItemsControl ItemsSource="{Binding SessionRows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate><c:LTextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="12.5" Margin="0,3" /></DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel></Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
                     <c:LTextBlock Text="Overlay" FontWeight="SemiBold" />
                     <c:LTextBlock Text="{Binding HotkeyStatus}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,2" />
                     <c:LTextBlock Text="{Binding OverlayLimitNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10" />

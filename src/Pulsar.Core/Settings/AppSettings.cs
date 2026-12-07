@@ -48,6 +48,8 @@ public sealed class AppSettings
     public string Theme { get; set; } = "Dark";
     public bool StartWithWindows { get; set; }
     public bool NotificationsEnabled { get; set; } = true;
+    /// <summary>Propose de préparer Windows (Mode Gaming) quand un jeu connu démarre. Désactivé par défaut.</summary>
+    public bool AutoGamingMode { get; set; }
     public int RefreshIntervalMs { get; set; } = 1000;
     public int HistoryRetentionDays { get; set; } = 30;
     public string? BackupDirectory { get; set; }

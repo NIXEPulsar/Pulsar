@@ -8,7 +8,7 @@ public sealed record Finding(FindingSeverity Severity, string Title, string Deta
 
 /// <summary>
 /// Résultat d'une analyse. <see cref="ChecksPerformed"/> liste tout ce qui a été vérifié : l'utilisateur voit
-/// la portée réelle de l'analyse. Il n'y a volontairement aucun « score » : un chiffre unique serait arbitraire.
+/// la portée réelle de l'analyse. Le score de santé (HealthScore) est calculé à part, avec le détail de chaque retrait.
 /// </summary>
 public sealed record AnalysisReport(
     DateTimeOffset At, IReadOnlyList<Finding> Findings, IReadOnlyList<string> ChecksPerformed)

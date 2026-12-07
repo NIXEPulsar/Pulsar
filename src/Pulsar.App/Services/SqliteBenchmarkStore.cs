@@ -1,3 +1,4 @@
+using Pulsar.Core.Gaming;
 using System.Globalization;
 using Microsoft.Data.Sqlite;
 using Pulsar.Core.Benchmarks;
@@ -17,6 +18,10 @@ public sealed class SqliteBenchmarkStore : IBenchmarkStore
         Exec(c, @"CREATE TABLE IF NOT EXISTS results (
                     id TEXT PRIMARY KEY, ts TEXT NOT NULL, kind INTEGER NOT NULL, name TEXT NOT NULL,
                     score REAL NOT NULL, unit TEXT NOT NULL, conditions TEXT NOT NULL, label TEXT)");
+        Exec(c, @"CREATE TABLE IF NOT EXISTS sessions (
+                    id TEXT PRIMARY KEY, ts TEXT NOT NULL, game TEXT NOT NULL, process TEXT NOT NULL, duration REAL NOT NULL,
+                    avg_fps REAL NOT NULL, low_fps REAL NOT NULL, avg_ft REAL NOT NULL, max_ft REAL NOT NULL, frames INTEGER NOT NULL,
+                    cpu_t_avg REAL, cpu_t_max REAL, gpu_t_avg REAL, gpu_t_max REAL, cpu_p_avg REAL, gpu_p_avg REAL)");
     }
 
     public static string DefaultPath() =>
@@ -82,5 +87,41 @@ public sealed class SqliteBenchmarkStore : IBenchmarkStore
     {
         using var c = Open();
         Exec(c, "DELETE FROM results");
+    }
+
+    // ---- Historique des sessions de jeu (FPS, températures, consommation) ----
+
+    public void AddSession(GameSessionRecord r)
+    {
+        using var c = Open();
+        Exec(c, @"INSERT INTO sessions VALUES ($id,$ts,$game,$proc,$dur,$fps,$low,$aft,$mft,$n,$cta,$ctm,$gta,$gtm,$cpa,$gpa)",
+            ("$id", r.Id.ToString()), ("$ts", r.StartedAt.UtcDateTime.ToString("O", CultureInfo.InvariantCulture)),
+            ("$game", r.Game), ("$proc", r.Process), ("$dur", r.DurationSeconds), ("$fps", r.AverageFps), ("$low", r.OnePercentLowFps),
+            ("$aft", r.AverageFrametimeMs), ("$mft", r.MaxFrametimeMs), ("$n", r.Frames),
+            ("$cta", r.AvgCpuTemp), ("$ctm", r.MaxCpuTemp), ("$gta", r.AvgGpuTemp), ("$gtm", r.MaxGpuTemp),
+            ("$cpa", r.AvgCpuPower), ("$gpa", r.AvgGpuPower));
+    }
+
+    public IReadOnlyList<GameSessionRecord> ListSessions(int limit = 30)
+    {
+        var list = new List<GameSessionRecord>();
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "SELECT id,ts,game,process,duration,avg_fps,low_fps,avg_ft,max_ft,frames,cpu_t_avg,cpu_t_max,gpu_t_avg,gpu_t_max,cpu_p_avg,gpu_p_avg FROM sessions ORDER BY ts DESC LIMIT $n";
+        cmd.Parameters.AddWithValue("$n", limit);
+        using var r = cmd.ExecuteReader();
+        double? D(int i) => r.IsDBNull(i) ? null : r.GetDouble(i);
+        while (r.Read())
+            list.Add(new GameSessionRecord(Guid.Parse(r.GetString(0)),
+                DateTimeOffset.Parse(r.GetString(1), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
+                r.GetString(2), r.GetString(3), r.GetDouble(4), r.GetDouble(5), r.GetDouble(6), r.GetDouble(7), r.GetDouble(8),
+                r.GetInt32(9), D(10), D(11), D(12), D(13), D(14), D(15)));
+        return list;
+    }
+
+    public void ClearSessions()
+    {
+        using var c = Open();
+        Exec(c, "DELETE FROM sessions");
     }
 }

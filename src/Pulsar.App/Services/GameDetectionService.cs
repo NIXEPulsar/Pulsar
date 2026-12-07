@@ -37,6 +37,7 @@ public static class GameDetectionService
     {
         var n = name.ToLowerInvariant();
         if (n.Contains("fortnite")) return "fortnite";
+        if (n.Contains("minecraft")) return "minecraft";
         if (n.Contains("valorant")) return "valorant";
         if (n.Contains("grand theft auto v") || n == "gta v" || n.Contains("fivem")) return "gta5";
         return "game-" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(name)))[..10].ToLowerInvariant();

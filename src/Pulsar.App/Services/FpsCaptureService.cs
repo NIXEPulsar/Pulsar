@@ -44,6 +44,8 @@ public sealed class FpsCaptureService : IDisposable
     /// <summary>Déclenché sur le thread de l'interface environ deux fois par seconde pendant une mesure.</summary>
     public event Action<FpsReading>? Updated;
     public event Action<string>? StatusChanged;
+    /// <summary>Déclenché à la fin d'une mesure (arrêt demandé, jeu fermé ou assistant arrêté), avant l'effacement de l'état.</summary>
+    public event Action? Stopped;
 
     public static bool IsAdministrator()
     {
@@ -164,6 +166,7 @@ public sealed class FpsCaptureService : IDisposable
         }
         try { _stop?.Set(); } catch (ObjectDisposedException) { }
         CleanUp();
+        Stopped?.Invoke();
         if (!keepStatus) SetStatus("Mesure FPS arrêtée.");
     }
 

@@ -52,6 +52,10 @@ public sealed class GamingViewModel : PageViewModel
         _fpsStatus = ctx.Fps.Status;
         _gameOverlayChoice = new ChoiceGroup(Array.Empty<(string, object)>(), null);
 
+        PrepareGamingModeCommand = new RelayCommand(_ => _ = RunGamingModeAsync(prepare: true), _ => !_busy);
+        UndoGamingModeCommand = new RelayCommand(_ => _ = RunGamingModeAsync(prepare: false), _ => !_busy);
+        BottleneckCommand = new RelayCommand(_ => AnalyzeBottleneck());
+        ClearSessionsCommand = new RelayCommand(_ => ClearSessions());
         RefreshOtherCommand = new RelayCommand(_ => _ = RefreshOtherAsync());
         MeasureOtherCommand = new RelayCommand(_ => _ = MeasureOtherAsync(), _ => _otherChoice.SelectedValue is string && !_busy);
         ScanCommand = new RelayCommand(_ => _ = ScanAsync(), _ => !_scanning);
@@ -71,6 +75,8 @@ public sealed class GamingViewModel : PageViewModel
         RebuildProfileChoices();
 
         _ctx.Fps.Updated += OnFps;
+        _ctx.Fps.Stopped += SaveSession;
+        LoadSessions();
         _ctx.Fps.StatusChanged += s => { FpsStatus = s; };
         _ctx.Overlay.VisibilityChanged += () => { OnPropertyChanged(nameof(OverlayVisible)); OnPropertyChanged(nameof(OverlayButtonText)); };
         _ctx.Overlay.HotkeyStatusChanged += s => OnPropertyChanged(nameof(HotkeyStatus));
@@ -107,6 +113,7 @@ public sealed class GamingViewModel : PageViewModel
             if (!Set(ref _selected, value)) return;
             OnPropertyChanged(nameof(HasSelection));
             RebuildGameOverlayChoice();
+            RefreshAdvice();
         }
     }
     public bool HasSelection => _selected is not null;
@@ -165,6 +172,7 @@ public sealed class GamingViewModel : PageViewModel
             {
                 _otherTarget = exe;
                 _ctx.Overlay.GameName = exe;
+                BeginSession(exe, exe);
                 SessionText = "Mesure démarrée : les statistiques de session s'affichent dès les premières images.";
                 Message = $"Mesure FPS de {exe} lancée. Affichez l'overlay avec le bouton ou le raccourci {_ctx.Settings.Current.OverlayHotkey}.";
                 _runningTimer.Start();
@@ -387,6 +395,123 @@ public sealed class GamingViewModel : PageViewModel
         finally { _refreshing = false; }
     }
 
+    // ---- Game Optimizer : conseils par jeu ----
+    public ObservableCollection<string> AdviceLines { get; } = new();
+    public string AdviceTitle { get => _adviceTitle; private set => Set(ref _adviceTitle, value); }
+    private string _adviceTitle = "Conseils d'optimisation";
+
+    private void RefreshAdvice()
+    {
+        AdviceLines.Clear();
+        if (SelectedGame is not { } g) return;
+        AdviceTitle = Pulsar.Core.Localization.Loc.F("Conseils pour {0}", g.Game.Name);
+        foreach (var line in GameAdvice.For(g.Game.Id)) AdviceLines.Add(line);
+    }
+
+    // ---- Mode Gaming ----
+    private string _gamingModeNote = "Prépare Windows avant de jouer : mode Jeu, capture en arrière-plan, plan d'alimentation. Détail et confirmation avant toute modification.";
+    public ICommand PrepareGamingModeCommand { get; }
+    public ICommand UndoGamingModeCommand { get; }
+    public string GamingModeNote { get => _gamingModeNote; private set => Set(ref _gamingModeNote, value); }
+
+    private async Task RunGamingModeAsync(bool prepare)
+    {
+        _busy = true;
+        CommandManager.InvalidateRequerySuggested();
+        try
+        {
+            GamingModeNote = prepare ? await _ctx.GamingMode.PrepareAsync(SelectedGame?.Game.Name) : await _ctx.GamingMode.UndoAsync();
+        }
+        finally { _busy = false; CommandManager.InvalidateRequerySuggested(); }
+    }
+
+    // ---- Détecteur de goulot d'étranglement ----
+    public ObservableCollection<FindingViewModel> BottleneckItems { get; } = new();
+    private string _bottleneckNote = "Lancez votre jeu, jouez quelques dizaines de secondes, puis cliquez sur « Analyser » : PULSAR compare la charge du processeur et de la carte graphique mesurée sur les 30 dernières secondes.";
+    public ICommand BottleneckCommand { get; }
+    public string BottleneckNote { get => _bottleneckNote; private set => Set(ref _bottleneckNote, value); }
+
+    private void AnalyzeBottleneck()
+    {
+        var span = TimeSpan.FromSeconds(30);
+        double? Avg(string key)
+        {
+            var v = _ctx.Monitoring.History(key).Values(span, 60).Where(x => x.HasValue).Select(x => x!.Value).ToList();
+            return v.Count >= 3 ? v.Average() : null;
+        }
+        double? vramPct = null;
+        if (_ctx.Monitoring.Latest?.VramUsedBytes.Value is { } used && _ctx.Profile?.Gpus.FirstOrDefault()?.VramTotalBytes is { } total && total > 0)
+            vramPct = used / (double)total * 100;
+        var sample = new LoadSample(Avg("cpu.load"), Avg("gpu.load"), Avg("ram.percent"), vramPct, Avg("cpu.temp"), Avg("gpu.temp"));
+        BottleneckItems.Clear();
+        foreach (var f in BottleneckDetector.Analyze(sample)) BottleneckItems.Add(new FindingViewModel(f));
+        BottleneckNote = Pulsar.Core.Localization.Loc.T("Analyse faite sur les 30 dernières secondes de mesures réelles. C'est un indice : un seul cœur saturé n'apparaît pas dans la charge totale.");
+    }
+
+    // ---- Historique des sessions (FPS, températures, consommation) ----
+    public ObservableCollection<string> SessionRows { get; } = new();
+    public ICommand ClearSessionsCommand { get; }
+    private SensorAccumulator? _acc;
+    private DateTimeOffset _sessionStart;
+    private string _sessionGame = "", _sessionProcess = "";
+
+    private void BeginSession(string game, string process)
+    {
+        _acc = new SensorAccumulator(); _sessionStart = DateTimeOffset.Now; _sessionGame = game; _sessionProcess = process;
+    }
+
+    private void SaveSession()
+    {
+        var acc = _acc; _acc = null;
+        var stats = _ctx.Fps.SessionStats();
+        if (acc is null || stats is null || stats.FrameCount < 120) return; // sessions trop courtes : pas de statistique fiable
+        var rec = new GameSessionRecord(Guid.NewGuid(), _sessionStart, _sessionGame, _sessionProcess,
+            (DateTimeOffset.Now - _sessionStart).TotalSeconds, stats.AverageFps, stats.OnePercentLowFps, stats.AverageFrametimeMs,
+            stats.MaxFrametimeMs, stats.FrameCount, acc.AvgCpuTemp, acc.MaxCpuTemp, acc.AvgGpuTemp, acc.MaxGpuTemp, acc.AvgCpuPower, acc.AvgGpuPower);
+        Task.Run(() =>
+        {
+            try { new SqliteBenchmarkStore(SqliteBenchmarkStore.DefaultPath()).AddSession(rec); }
+            catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException) { App.Log("Session non enregistrée : " + ex.Message); }
+        }).ContinueWith(_ => System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(LoadSessions)));
+    }
+
+    private void LoadSessions()
+    {
+        Task.Run(() =>
+        {
+            try { return new SqliteBenchmarkStore(SqliteBenchmarkStore.DefaultPath()).ListSessions(30); }
+            catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException) { App.Log("Historique des sessions : " + ex.Message); return Array.Empty<GameSessionRecord>(); }
+        }).ContinueWith(t => System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            SessionRows.Clear();
+            foreach (var r in t.Result) SessionRows.Add(FormatSession(r));
+            if (SessionRows.Count == 0) SessionRows.Add(Pulsar.Core.Localization.Loc.T("Aucune session enregistrée : mesurez un jeu pour alimenter l'historique."));
+        })));
+    }
+
+    private static string FormatSession(GameSessionRecord r)
+    {
+        static string L(string f, params object?[] a) => Pulsar.Core.Localization.Loc.F(f, a);
+        var culture = Pulsar.Core.Localization.Loc.Culture;
+        var text = L("{0} · {1} · {2} FPS en moyenne · 1% low {3} FPS · {4} min",
+            r.StartedAt.LocalDateTime.ToString("g", culture), r.Game, r.AverageFps.ToString("0"), r.OnePercentLowFps.ToString("0"), (r.DurationSeconds / 60).ToString("0"));
+        if (r.AvgCpuTemp is { } ct) text += L(" · CPU {0} °C (max {1})", ct.ToString("0"), r.MaxCpuTemp?.ToString("0") ?? "?");
+        if (r.AvgGpuTemp is { } gt) text += L(" · GPU {0} °C (max {1})", gt.ToString("0"), r.MaxGpuTemp?.ToString("0") ?? "?");
+        if (r.AvgCpuPower is { } cp) text += L(" · CPU {0} W", cp.ToString("0"));
+        if (r.AvgGpuPower is { } gp) text += L(" · GPU {0} W", gp.ToString("0"));
+        return text;
+    }
+
+    private void ClearSessions()
+    {
+        if (!_ctx.Confirm("Vider l'historique", "Supprimer toutes les sessions de jeu enregistrées ? (Cette action ne touche à aucun autre fichier.)")) return;
+        Task.Run(() =>
+        {
+            try { new SqliteBenchmarkStore(SqliteBenchmarkStore.DefaultPath()).ClearSessions(); }
+            catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException) { App.Log("Vidage des sessions : " + ex.Message); }
+        }).ContinueWith(_ => System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(LoadSessions)));
+    }
+
     // ---- Mesure FPS ----
     private async Task MeasureAsync()
     {
@@ -405,6 +530,7 @@ public sealed class GamingViewModel : PageViewModel
             if (await _ctx.Fps.StartAsync(run.ProcessName))
             {
                 _ctx.Overlay.GameName = run.Game.Name;
+                BeginSession(run.Game.Name, run.ProcessName);
                 SessionText = "Mesure démarrée : les statistiques de session s'affichent dès les premières images.";
                 Message = $"Mesure FPS de {run.Game.Name} lancée. Affichez l'overlay avec le bouton ou le raccourci {s.OverlayHotkey}.";
                 _runningTimer.Start();
@@ -446,6 +572,7 @@ public sealed class GamingViewModel : PageViewModel
 
     private void OnSensors(SensorSnapshot s)
     {
+        if (_ctx.Fps.IsRunning) _acc?.Add(s.CpuTemperature.Value, s.GpuTemperature.Value, s.CpuPower.Value, s.GpuPower.Value);
         if (!IsActive) return;
         CpuText = $"{s.CpuLoad.Display("0")} · {s.CpuTemperature.Display("0")}";
         GpuText = $"{s.GpuLoad.Display("0")} · {s.GpuTemperature.Display("0")}";
