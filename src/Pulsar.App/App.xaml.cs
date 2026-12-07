@@ -21,6 +21,14 @@ public partial class App : Application
         Args = e.Args;
 
         Settings.Load();
+        Pulsar.Core.Localization.Loc.SetLanguage(LanguageFromArgs() ?? Settings.Current.Language);
+        var culture = Pulsar.Core.Localization.Loc.Culture;
+        System.Globalization.CultureInfo.DefaultThreadCurrentCulture = culture;
+        System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = culture;
+        System.Globalization.CultureInfo.CurrentCulture = culture;
+        System.Globalization.CultureInfo.CurrentUICulture = culture;
+        FrameworkElement.LanguageProperty.OverrideMetadata(typeof(FrameworkElement),
+            new FrameworkPropertyMetadata(System.Windows.Markup.XmlLanguage.GetLanguage(culture.IetfLanguageTag)));
         Context = new PulsarContext(Settings, Dispatcher);
         Context.Monitoring.Start();
 
@@ -28,13 +36,20 @@ public partial class App : Application
         DispatcherUnhandledException += (_, args) =>
         {
             Log("Exception non gérée (UI) : " + args.Exception);
-            MessageBox.Show("Une erreur inattendue est survenue. Détails dans :\n" + LogPath,
+            MessageBox.Show(Pulsar.Core.Localization.Loc.T("Une erreur inattendue est survenue. Détails dans :\n{0}").Replace("{0}", LogPath),
                 "PULSAR", MessageBoxButton.OK, MessageBoxImage.Error);
             args.Handled = true;
         };
         AppDomain.CurrentDomain.UnhandledException += (_, args) => Log("Exception fatale : " + args.ExceptionObject);
 
         base.OnStartup(e); // crée MainWindow (StartupUri) : le contexte existe déjà
+    }
+
+    /// <summary>--lang en|fr : force la langue pour une exécution (vérifications automatiques), sans toucher aux réglages.</summary>
+    private string? LanguageFromArgs()
+    {
+        var i = Array.IndexOf(Args, "--lang");
+        return i >= 0 && i + 1 < Args.Length ? Args[i + 1] : null;
     }
 
     protected override void OnExit(ExitEventArgs e)

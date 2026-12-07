@@ -26,7 +26,7 @@ public sealed class PulsarContext : IDisposable
 
     /// <summary>Demande de confirmation avant toute action sensible. Remplaçable (tests).</summary>
     public Func<string, string, bool> Confirm { get; set; } = (title, message) =>
-        MessageBox.Show(message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+        MessageBox.Show(Pulsar.Core.Localization.Loc.T(message), Pulsar.Core.Localization.Loc.T(title), MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
     public Func<bool> IsWindowMinimized { get; set; } = () => false;
 
     /// <summary>Dernier profil matériel détecté (null tant que la détection n'a pas abouti).</summary>

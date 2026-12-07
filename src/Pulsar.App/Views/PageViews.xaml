@@ -10,13 +10,13 @@
     <!-- Page non réalisée : le dit honnêtement, ne simule rien. -->
     <DataTemplate DataType="{x:Type vm:PageViewModel}">
         <DockPanel>
-            <TextBlock DockPanel.Dock="Top" Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
-            <TextBlock DockPanel.Dock="Top" Text="{Binding Description}" Style="{StaticResource Muted}"
+            <c:LTextBlock DockPanel.Dock="Top" Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+            <c:LTextBlock DockPanel.Dock="Top" Text="{Binding Description}" Style="{StaticResource Muted}"
                        FontSize="14" TextWrapping="Wrap" Margin="0,6,0,24" />
             <Border Style="{StaticResource Card}" VerticalAlignment="Top">
                 <StackPanel>
-                    <TextBlock Text="Module non implémenté" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
-                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"
+                    <c:LTextBlock Text="Module non implémenté" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                    <c:LTextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"
                                Text="Cette page sera reliée à sa fonctionnalité réelle dans une prochaine étape. Aucune donnée n'est simulée." />
                 </StackPanel>
             </Border>
@@ -27,8 +27,8 @@
     <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,12,0">
-                <TextBlock Text="Votre PC, sous contrôle." FontSize="32" FontWeight="Bold" />
-                <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" Margin="0,4,0,20" />
+                <c:LTextBlock Text="Votre PC, sous contrôle." FontSize="32" FontWeight="Bold" />
+                <c:LTextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" Margin="0,4,0,20" />
 
                 <Border Margin="0,0,0,16" CornerRadius="16" Padding="26" BorderThickness="1" BorderBrush="#1F4A55">
                     <Border.Background>
@@ -41,9 +41,9 @@
                         <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="ANALYSER MON PC"
                                 Command="{Binding AnalyzeCommand}" VerticalAlignment="Center" Margin="24,0,0,0" />
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="ÉTAT GÉNÉRAL" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
-                            <TextBlock Text="{Binding StatusText}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0" />
-                            <TextBlock Text="{Binding DetectionError}" Foreground="#FFB454" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <c:LTextBlock Text="ÉTAT GÉNÉRAL" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                            <c:LTextBlock Text="{Binding StatusText}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <c:LTextBlock Text="{Binding DetectionError}" Foreground="#FFB454" TextWrapping="Wrap" Margin="0,4,0,0" />
                         </StackPanel>
                     </DockPanel>
                 </Border>
@@ -59,52 +59,52 @@
                 </Border>
 
                 <ItemsControl ItemsSource="{Binding Findings}" Margin="0,0,0,8" />
-                <TextBlock Text="{Binding ChecksText}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,16" />
+                <c:LTextBlock Text="{Binding ChecksText}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,16" />
 
                 <WrapPanel>
                     <Border Style="{StaticResource Card}" Width="340" Margin="0,0,16,16">
                         <StackPanel>
-                            <TextBlock Text="Processeur" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
-                            <TextBlock Text="{Binding CpuName}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,14" />
+                            <c:LTextBlock Text="Processeur" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                            <c:LTextBlock Text="{Binding CpuName}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,14" />
                             <ContentControl Content="{Binding CpuLoad}" />
                             <ContentControl Content="{Binding CpuTemp}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Card}" Width="340" Margin="0,0,16,16">
                         <StackPanel>
-                            <TextBlock Text="Carte graphique" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
-                            <TextBlock Text="{Binding GpuName}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,14" />
+                            <c:LTextBlock Text="Carte graphique" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                            <c:LTextBlock Text="{Binding GpuName}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,14" />
                             <ContentControl Content="{Binding GpuLoad}" />
                             <ContentControl Content="{Binding GpuTemp}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Card}" Width="340" Margin="0,0,16,16">
                         <StackPanel>
-                            <TextBlock Text="Mémoire (RAM)" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
-                            <TextBlock Text="{Binding RamText}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,14" />
+                            <c:LTextBlock Text="Mémoire (RAM)" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                            <c:LTextBlock Text="{Binding RamText}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,14" />
                             <ContentControl Content="{Binding Ram}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Card}" Width="340" Margin="0,0,16,16">
                         <StackPanel>
-                            <TextBlock Text="Stockage" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
-                            <TextBlock Text="Disques détectés" Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,14" />
+                            <c:LTextBlock Text="Stockage" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                            <c:LTextBlock Text="Disques détectés" Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,14" />
                             <ItemsControl ItemsSource="{Binding Disks}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Card}" Width="340" Margin="0,0,16,16">
                         <StackPanel>
-                            <TextBlock Text="FPS" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
-                            <TextBlock Text="{Binding FpsText}" Margin="0,8,0,0" TextWrapping="Wrap" />
-                            <TextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
+                            <c:LTextBlock Text="FPS" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                            <c:LTextBlock Text="{Binding FpsText}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                            <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
                                        Text="Les FPS apparaîtront ici pendant une session de jeu mesurée. Rien n'est affiché sans mesure réelle." />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Card}" Width="340" Margin="0,0,16,16">
                         <StackPanel>
-                            <TextBlock Text="Système" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
-                            <TextBlock Text="{Binding OsText}" TextWrapping="Wrap" Margin="0,8,0,0" />
-                            <TextBlock Text="{Binding BoardText}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,12" />
+                            <c:LTextBlock Text="Système" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                            <c:LTextBlock Text="{Binding OsText}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                            <c:LTextBlock Text="{Binding BoardText}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,12" />
                             <Button Style="{StaticResource GhostButton}" Content="Relancer la détection" Command="{Binding RefreshCommand}" HorizontalAlignment="Left" />
                         </StackPanel>
                     </Border>
@@ -117,20 +117,20 @@
     <DataTemplate DataType="{x:Type vm:HardwareMonitorViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,12,0">
-                <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" Margin="0,6,0,16" />
+                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                <c:LTextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" Margin="0,6,0,16" />
 
                 <WrapPanel Margin="0,0,0,16">
                     <StackPanel Margin="0,0,32,8">
-                        <TextBlock Text="Période du graphique" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,6" />
+                        <c:LTextBlock Text="Période du graphique" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,6" />
                         <ContentControl Content="{Binding Period}" />
                     </StackPanel>
                     <StackPanel Margin="0,0,0,8">
-                        <TextBlock Text="Actualisation" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,6" />
+                        <c:LTextBlock Text="Actualisation" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,6" />
                         <ContentControl Content="{Binding Refresh_}" />
                     </StackPanel>
                 </WrapPanel>
-                <TextBlock Text="{Binding SensorNote}" Foreground="#FFB454" TextWrapping="Wrap" Margin="0,0,0,12" />
+                <c:LTextBlock Text="{Binding SensorNote}" Foreground="#FFB454" TextWrapping="Wrap" Margin="0,0,0,12" />
 
                 <WrapPanel>
                     <ItemsControl ItemsSource="{Binding Cards}">
@@ -138,15 +138,15 @@
                     </ItemsControl>
                     <Border Style="{StaticResource Card}" Width="340" Margin="0,0,16,16">
                         <StackPanel>
-                            <TextBlock Text="Stockage" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
-                            <TextBlock Text="Disques et températures" Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,14" />
+                            <c:LTextBlock Text="Stockage" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                            <c:LTextBlock Text="Disques et températures" Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,14" />
                             <ItemsControl ItemsSource="{Binding Disks}" />
                             <ItemsControl ItemsSource="{Binding StorageTemps}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:StorageTempViewModel}">
                                         <DockPanel Margin="0,0,0,6">
-                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Text}" FontWeight="SemiBold" />
-                                            <TextBlock Text="{Binding Name}" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" />
+                                            <c:LTextBlock DockPanel.Dock="Right" Text="{Binding Text}" FontWeight="SemiBold" />
+                                            <c:LTextBlock Text="{Binding Name}" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" />
                                         </DockPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -162,59 +162,61 @@
     <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,12,0" MaxWidth="820" HorizontalAlignment="Left">
-                <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,6,0,16" MinHeight="20" />
+                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                <c:LTextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,6,0,16" MinHeight="20" />
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
-                    <TextBlock Text="Langue" FontWeight="SemiBold" />
-                    <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,8" Text="Le français est la seule langue disponible pour l'instant." />
+                    <c:LTextBlock Text="Langue" FontWeight="SemiBold" />
+                    <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,8" Text="Choisissez la langue de l'interface. Le changement s'applique après le redémarrage de PULSAR." />
                     <ContentControl Content="{Binding Language}" />
+                    <Button Content="Redémarrer maintenant" Command="{Binding RestartCommand}" HorizontalAlignment="Left" Margin="0,10,0,0"
+                            Style="{StaticResource PillButton}" Visibility="{Binding RestartVisibility}" />
                 </StackPanel></Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
-                    <TextBlock Text="Démarrage automatique" FontWeight="SemiBold" />
-                    <TextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"
+                    <c:LTextBlock Text="Démarrage automatique" FontWeight="SemiBold" />
+                    <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"
                                Text="Lance PULSAR à l'ouverture de session Windows (utilisateur courant, sans droits administrateur)." />
                     <ContentControl Content="{Binding StartWithWindows}" />
                 </StackPanel></Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
-                    <TextBlock Text="Fréquence d'actualisation" FontWeight="SemiBold" />
-                    <TextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"
+                    <c:LTextBlock Text="Fréquence d'actualisation" FontWeight="SemiBold" />
+                    <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"
                                Text="Plus l'intervalle est court, plus PULSAR consomme. L'actualisation est ralentie automatiquement quand la fenêtre est réduite." />
                     <ContentControl Content="{Binding Refresh}" />
                 </StackPanel></Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
-                    <TextBlock Text="Notifications" FontWeight="SemiBold" />
-                    <TextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"
+                    <c:LTextBlock Text="Notifications" FontWeight="SemiBold" />
+                    <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"
                                Text="Alerte dans PULSAR en cas de température très élevée du processeur ou de la carte graphique (au plus une toutes les 5 minutes)." />
                     <ContentControl Content="{Binding Notifications}" />
                 </StackPanel></Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
-                    <TextBlock Text="Overlay et raccourci clavier" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding OverlayNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8" />
-                    <TextBlock Text="Raccourci d'affichage de l'overlay" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,4" />
+                    <c:LTextBlock Text="Overlay et raccourci clavier" FontWeight="SemiBold" />
+                    <c:LTextBlock Text="{Binding OverlayNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8" />
+                    <c:LTextBlock Text="Raccourci d'affichage de l'overlay" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,4" />
                     <TextBox Text="{Binding HotkeyText, UpdateSourceTrigger=LostFocus}" Width="240" HorizontalAlignment="Left" />
                 </StackPanel></Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
-                    <TextBlock Text="Thème" FontWeight="SemiBold" />
-                    <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,8" Text="Le thème sombre est le seul disponible pour l'instant." />
+                    <c:LTextBlock Text="Thème" FontWeight="SemiBold" />
+                    <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,8" Text="Le thème sombre est le seul disponible pour l'instant." />
                     <ContentControl Content="{Binding Theme}" />
                 </StackPanel></Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
-                    <TextBlock Text="Historique" FontWeight="SemiBold" />
-                    <TextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"
+                    <c:LTextBlock Text="Historique" FontWeight="SemiBold" />
+                    <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"
                                Text="Durée de conservation de l'historique des tests et des optimisations." />
                     <ContentControl Content="{Binding Retention}" />
                 </StackPanel></Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,24"><StackPanel>
-                    <TextBlock Text="Emplacement des sauvegardes" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding BackupDirectory}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8" />
+                    <c:LTextBlock Text="Emplacement des sauvegardes" FontWeight="SemiBold" />
+                    <c:LTextBlock Text="{Binding BackupDirectory}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8" />
                     <StackPanel Orientation="Horizontal">
                         <Button Style="{StaticResource GhostButton}" Content="Choisir un dossier…" Command="{Binding BrowseCommand}" Margin="0,0,8,0" />
                         <Button Style="{StaticResource GhostButton}" Content="Dossier par défaut" Command="{Binding ResetBackupCommand}" />

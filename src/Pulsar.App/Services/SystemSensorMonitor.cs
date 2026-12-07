@@ -15,7 +15,8 @@ public sealed class SystemSensorMonitor : ISensorMonitor
     private Computer? _computer;
     private bool _opened;
     private ulong _lastIdle, _lastTotal;
-    private bool _hasPrevious;
+    private bool _hasPrevious, _loggedCpu, _sysTimesOk;
+    private int _cpuFails, _sysTimesErr;
 
     /// <summary>Explication à afficher quand la bibliothèque de capteurs n'est pas utilisable.</summary>
     public string? Note { get; private set; }
@@ -49,6 +50,7 @@ public sealed class SystemSensorMonitor : ISensorMonitor
         EnsureOpen();
         var now = DateTimeOffset.Now;
         var cpuLoad = ReadCpuLoad();
+        var lhmCpuLoad = SensorValue.Unavailable("%");
         var (ramUsed, ramAvailable) = ReadRam();
 
         var cpuTemp = SensorValue.Unavailable("°C");
@@ -72,6 +74,7 @@ public sealed class SystemSensorMonitor : ISensorMonitor
                     {
                         case HardwareType.Cpu:
                             ReadCpu(hw, ref cpuTemp, ref cpuFreq, ref cpuPower);
+                            lhmCpuLoad = SensorValue.Checked(Pick(hw, SensorType.Load, "CPU Total"), "%", 0, 100.5);
                             break;
                         case HardwareType.Storage:
                             var t = Pick(hw, SensorType.Temperature, "Temperature", "Composite");
@@ -100,6 +103,12 @@ public sealed class SystemSensorMonitor : ISensorMonitor
             }
         }
 
+        if (_computer is not null && cpuLoad.Value is null && lhmCpuLoad.Value is not null) cpuLoad = lhmCpuLoad;
+        if (!_loggedCpu && cpuLoad.Value is null && ++_cpuFails == 5)
+        {
+            _loggedCpu = true;
+            App.Log($"Charge CPU indisponible : GetSystemTimes={_sysTimesOk} (erreur {_sysTimesErr}), capteur LHM={lhmCpuLoad.Value}");
+        }
         return new SensorSnapshot(now,
             cpuLoad, cpuTemp, cpuFreq, cpuPower,
             gpuLoad, gpuTemp, gpuFreq, gpuPower,
@@ -110,8 +119,12 @@ public sealed class SystemSensorMonitor : ISensorMonitor
 
     private SensorValue ReadCpuLoad()
     {
-        if (!NativeMethods.GetSystemTimes(out var idle, out var kernel, out var user))
+        _sysTimesOk = NativeMethods.GetSystemTimes(out var idle, out var kernel, out var user);
+        if (!_sysTimesOk)
+        {
+            _sysTimesErr = Marshal.GetLastWin32Error();
             return SensorValue.Unavailable("%");
+        }
 
         var idleNow = idle.Value;
         var totalNow = kernel.Value + user.Value; // le temps noyau inclut le temps d'inactivité

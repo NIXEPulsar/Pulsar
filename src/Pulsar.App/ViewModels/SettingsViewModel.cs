@@ -20,8 +20,16 @@ public sealed class SettingsViewModel : PageViewModel
         _hotkeyText = s.OverlayHotkey;
         _backupDirectory = s.BackupDirectory ?? DefaultBackupDirectory;
 
-        // Le français est la seule langue livrée : on l'affiche tel quel au lieu de simuler un choix.
-        Language = new ChoiceGroup(new (string, object)[] { ("Français", "fr") }, "fr") { IsEnabled = false };
+        // Les noms de langue restent dans leur propre langue ; le changement s'applique au redémarrage.
+        _startLanguage = Pulsar.Core.Localization.Loc.IsEnglish ? "en" : "fr";
+        Language = new ChoiceGroup(new (string, object)[] { ("Français", "fr"), ("English", "en") }, _startLanguage);
+        Language.Changed += v =>
+        {
+            Save(() => ctx.Settings.Current.Language = (string)v);
+            RestartNeeded = (string)v != _startLanguage;
+            if (RestartNeeded) Message = "Redémarrez PULSAR pour appliquer la langue.";
+        };
+        RestartCommand = new RelayCommand(_ => RestartApp());
         Theme = new ChoiceGroup(new (string, object)[] { ("Sombre", "Dark") }, "Dark") { IsEnabled = false };
 
         // L'état du démarrage automatique est lu dans Windows (source de vérité), pas dans un fichier.
@@ -53,7 +61,28 @@ public sealed class SettingsViewModel : PageViewModel
     public static string DefaultBackupDirectory { get; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Pulsar", "Backups");
 
+    private readonly string _startLanguage;
+    private bool _restartNeeded;
     public ChoiceGroup Language { get; }
+    public ICommand RestartCommand { get; }
+    public bool RestartNeeded { get => _restartNeeded; private set { if (Set(ref _restartNeeded, value)) OnPropertyChanged(nameof(RestartVisibility)); } }
+    public System.Windows.Visibility RestartVisibility => RestartNeeded ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+
+    private void RestartApp()
+    {
+        try
+        {
+            var exe = Environment.ProcessPath;
+            if (exe is null) return;
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = true });
+            System.Windows.Application.Current.Shutdown();
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            App.Log("Redémarrage : " + ex.Message);
+            Message = "Impossible de redémarrer : fermez puis relancez PULSAR.";
+        }
+    }
     public ChoiceGroup Theme { get; }
     public ChoiceGroup StartWithWindows { get; }
     public ChoiceGroup Notifications { get; }

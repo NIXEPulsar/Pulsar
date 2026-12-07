@@ -101,18 +101,20 @@ public sealed class OverlayWindow : Window
         void Row(string label, string value, bool strong = false)
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal };
-            row.Children.Add(new TextBlock { Text = label + " ", Foreground = accentBrush, FontSize = 13, FontWeight = FontWeights.SemiBold, Width = 62 });
-            row.Children.Add(new TextBlock { Text = value, Foreground = Brushes.White, FontSize = strong ? 16 : 13, FontWeight = strong ? FontWeights.Bold : FontWeights.Normal });
+            row.Children.Add(new Pulsar.App.Controls.LTextBlock { Text = label + " ", Foreground = accentBrush, FontSize = 13, FontWeight = FontWeights.SemiBold, MinWidth = 88 });
+            row.Children.Add(new Pulsar.App.Controls.LTextBlock { Text = value, Foreground = Brushes.White, FontSize = strong ? 16 : 13, FontWeight = strong ? FontWeights.Bold : FontWeights.Normal });
             _panel.Children.Add(row);
         }
 
         if (gameName is not null)
-            _panel.Children.Add(new TextBlock { Text = gameName, Foreground = Brushes.Gray, FontSize = 11, Margin = new Thickness(0, 0, 0, 3) });
+            _panel.Children.Add(new Pulsar.App.Controls.LTextBlock { Text = gameName, Foreground = Brushes.Gray, FontSize = 11, Margin = new Thickness(0, 0, 0, 3) });
 
         var live = fps?.Live;
         if (_profile.ShowFps) Row("FPS", live is null ? "N/D" : live.AverageFps.ToString("0"), true);
         if (_profile.ShowFrametime) Row("Frametime", fps?.LastFrameMs is { } f ? $"{f:0.0} ms" : "N/D");
         if (_profile.ShowOnePercentLow) Row("1% low", live is null ? "N/D" : $"{live.OnePercentLowFps:0} FPS");
+        if (fps is null && (_profile.ShowFps || _profile.ShowFrametime || _profile.ShowOnePercentLow))
+            _panel.Children.Add(new Pulsar.App.Controls.LTextBlock { Text = "FPS : mesure non démarrée (Gaming Center)", Foreground = Brushes.Gray, FontSize = 10.5, Margin = new Thickness(0, 2, 0, 3) });
         if (s is not null)
         {
             if (_profile.ShowCpu) Row("CPU", $"{s.CpuLoad.Display("0")}  {s.CpuTemperature.Display("0")}".Replace("Non disponible", "N/D"));
@@ -121,6 +123,6 @@ public sealed class OverlayWindow : Window
             if (_profile.ShowVram) Row("VRAM", s.VramUsedBytes.IsAvailable ? ByteFormat.Format(s.VramUsedBytes.Value) : "N/D");
         }
         if (_panel.Children.Count == 0)
-            _panel.Children.Add(new TextBlock { Text = "Aucune métrique sélectionnée", Foreground = Brushes.Gray, FontSize = 12 });
+            _panel.Children.Add(new Pulsar.App.Controls.LTextBlock { Text = "Aucune métrique sélectionnée", Foreground = Brushes.Gray, FontSize = 12 });
     }
 }

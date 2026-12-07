@@ -1,6 +1,7 @@
 <Window x:Class="Pulsar.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:Pulsar.App.Controls"
         xmlns:vm="clr-namespace:Pulsar.App.ViewModels"
         Title="PULSAR — PC Performance Suite"
         Icon="pack://application:,,,/Resources/pulsar.png"
@@ -34,12 +35,12 @@
                         <Ellipse Width="10" Height="10" Fill="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,2,10,0">
                             <Ellipse.Effect><DropShadowEffect Color="#00E5FF" BlurRadius="14" ShadowDepth="0" Opacity="0.9" /></Ellipse.Effect>
                         </Ellipse>
-                        <TextBlock Text="PULSAR" FontSize="26" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
+                        <c:LTextBlock Text="PULSAR" FontSize="26" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
                     </StackPanel>
-                    <TextBlock Text="PC PERFORMANCE SUITE" FontSize="10" Style="{StaticResource Muted}" Margin="0,2,0,0" />
+                    <c:LTextBlock Text="PC PERFORMANCE SUITE" FontSize="10" Style="{StaticResource Muted}" Margin="0,2,0,0" />
                 </StackPanel>
 
-                <TextBlock DockPanel.Dock="Bottom" Text="Take control of your performance."
+                <c:LTextBlock DockPanel.Dock="Bottom" Text="Take control of your performance."
                            FontSize="11" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="24,0,24,20" />
 
                 <ItemsControl ItemsSource="{Binding Pages}">
@@ -50,10 +51,10 @@
                                          CommandParameter="{Binding}"
                                          IsChecked="{Binding IsSelected, Mode=OneWay}">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontSize="16"
+                                    <c:LTextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontSize="16"
                                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                                                VerticalAlignment="Center" Width="26" />
-                                    <TextBlock Text="{Binding Title}" FontSize="14" VerticalAlignment="Center"
+                                    <c:LTextBlock Text="{Binding Title}" FontSize="14" VerticalAlignment="Center"
                                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
                                 </StackPanel>
                             </RadioButton>
@@ -71,7 +72,7 @@
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Content="Fermer" Style="{StaticResource GhostButton}"
                             Command="{Binding DismissNotificationCommand}" />
-                    <TextBlock Text="{Binding Notification}" Foreground="#FFB454" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    <c:LTextBlock Text="{Binding Notification}" Foreground="#FFB454" VerticalAlignment="Center" TextWrapping="Wrap" />
                 </DockPanel>
             </Border>
             <ContentControl x:Name="PageHost" Grid.Row="1" Content="{Binding CurrentPage}" RenderTransformOrigin="0.5,0">

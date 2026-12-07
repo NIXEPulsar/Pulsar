@@ -38,20 +38,44 @@ public sealed class MetricViewModel : ViewModelBase
     {
         ValueText = _text(snapshot);
         Number = _number?.Invoke(snapshot) ?? double.NaN;
-        Values = monitoring.History(_historyKey).Values(span, 150);
+        // Tampon local (thread interface) : la courbe ne dépend pas d'un autre composant.
+        var now = snapshot.Timestamp;
+        _local.Add((now, _number?.Invoke(snapshot) ?? ParseFallback(snapshot)));
+        while (_local.Count > 4000) _local.RemoveAt(0);
+        var from = now - span;
+        var window = _local.Where(p => p.Time >= from).Select(p => p.Value).ToList();
+        if (window.Count > 150)
+        {
+            var step = window.Count / 150.0;
+            window = Enumerable.Range(0, 150).Select(i => window[(int)(i * step)]).ToList();
+        }
+        Values = window.ToArray();
+        if (!_logged && _local.Count == 20)
+        {
+            _logged = true;
+            App.Log($"Courbe {_historyKey}: {_local.Count} points locaux, {monitoring.History(_historyKey).Count} dans l'historique, valeurs réelles: {_local.Count(p => p.Value.HasValue)}");
+        }
     }
+
+    private readonly List<(DateTimeOffset Time, double? Value)> _local = new();
+    private bool _logged;
+
+    // Mesures sans valeur numérique propre (fréquence, puissance, VRAM) : on lit la série partagée.
+    private double? ParseFallback(SensorSnapshot s) => _fallback?.Invoke(s);
+    private Func<SensorSnapshot, double?>? _fallback;
+    public MetricViewModel WithSeries(Func<SensorSnapshot, double?> series) { _fallback = series; return this; }
 
     // ---- Fabriques ----
     public static MetricViewModel CpuLoad() => new("Utilisation", "cpu.load", s => s.CpuLoad.Display("0"), 0, 100, s => s.CpuLoad.Value);
     public static MetricViewModel CpuTemp() => new("Température", "cpu.temp", s => s.CpuTemperature.Display("0"), null, null, s => s.CpuTemperature.Value);
-    public static MetricViewModel CpuFreq() => new("Fréquence", "cpu.freq", s => s.CpuFrequency.Display("0"));
-    public static MetricViewModel CpuPower() => new("Consommation", "cpu.power", s => s.CpuPower.Display("0.0"));
+    public static MetricViewModel CpuFreq() => new("Fréquence", "cpu.freq", s => s.CpuFrequency.Display("0")).WithSeries(s => s.CpuFrequency.Value);
+    public static MetricViewModel CpuPower() => new("Consommation", "cpu.power", s => s.CpuPower.Display("0.0")).WithSeries(s => s.CpuPower.Value);
     public static MetricViewModel GpuLoad() => new("Utilisation", "gpu.load", s => s.GpuLoad.Display("0"), 0, 100, s => s.GpuLoad.Value);
     public static MetricViewModel GpuTemp() => new("Température", "gpu.temp", s => s.GpuTemperature.Display("0"), null, null, s => s.GpuTemperature.Value);
-    public static MetricViewModel GpuFreq() => new("Fréquence", "gpu.freq", s => s.GpuFrequency.Display("0"));
-    public static MetricViewModel GpuPower() => new("Consommation", "gpu.power", s => s.GpuPower.Display("0.0"));
+    public static MetricViewModel GpuFreq() => new("Fréquence", "gpu.freq", s => s.GpuFrequency.Display("0")).WithSeries(s => s.GpuFrequency.Value);
+    public static MetricViewModel GpuPower() => new("Consommation", "gpu.power", s => s.GpuPower.Display("0.0")).WithSeries(s => s.GpuPower.Value);
     public static MetricViewModel Vram() => new("VRAM utilisée", "vram.used",
-        s => Pulsar.Core.Analysis.ByteFormat.Format(s.VramUsedBytes.Value));
+        s => Pulsar.Core.Analysis.ByteFormat.Format(s.VramUsedBytes.Value)).WithSeries(s => s.VramUsedBytes.Value);
 
     public static MetricViewModel Ram() => new("Mémoire utilisée", "ram.percent", s =>
     {

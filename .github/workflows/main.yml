@@ -51,6 +51,13 @@ jobs:
           else { "ExitCode=$($p.ExitCode)" | Out-File diag\result.txt }
           $log = "$env:APPDATA\Pulsar\pulsar.log"
           if (Test-Path $log) { Copy-Item $log diag\pulsar.log }
+          # Deuxième passage en anglais : vérifie que la traduction ne casse aucune page.
+          New-Item -ItemType Directory -Force -Path diag_en | Out-Null
+          $p2 = Start-Process -FilePath "publish\Pulsar.exe" -ArgumentList "--screenshots","$PWD\diag_en","--lang","en" -PassThru
+          if (-not $p2.WaitForExit(150000)) { $p2.Kill(); "TIMEOUT EN" | Out-File diag\result.txt -Append }
+          else { "ExitCode EN=$($p2.ExitCode)" | Out-File diag\result.txt -Append }
+          Get-ChildItem diag_en\*.png | ForEach-Object { Copy-Item $_.FullName ("diag\en-" + $_.Name) }
+          if (Test-Path $log) { Copy-Item $log diag\pulsar.log -Force }
           Get-Content diag\result.txt
           "----- pulsar.log -----"
           if (Test-Path diag\pulsar.log) { Get-Content diag\pulsar.log } else { "(aucun journal d'erreur)" }

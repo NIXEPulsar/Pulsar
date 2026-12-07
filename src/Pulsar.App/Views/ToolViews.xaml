@@ -15,18 +15,18 @@
                           VerticalAlignment="Top" Margin="0,4,14,0" />
                 <StackPanel>
                     <DockPanel>
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding StatusText}" Foreground="{StaticResource AccentBrush}" FontSize="12" FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" />
+                        <c:LTextBlock DockPanel.Dock="Right" Text="{Binding StatusText}" Foreground="{StaticResource AccentBrush}" FontSize="12" FontWeight="SemiBold" />
+                        <c:LTextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" />
                     </DockPanel>
-                    <TextBlock Text="{Binding Reason}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                    <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                    <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" FontSize="12" Style="{StaticResource Muted}">
-                        <Run Text="Conséquences : " FontWeight="SemiBold" /><Run Text="{Binding Consequences, Mode=OneWay}" />
-                    </TextBlock>
-                    <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" FontSize="12" Style="{StaticResource Muted}">
-                        <Run Text="Justification : " FontWeight="SemiBold" /><Run Text="{Binding Justification, Mode=OneWay}" />
-                    </TextBlock>
-                    <TextBlock Text="{Binding ReversibleText}" FontSize="12" Foreground="{StaticResource AccentBrush}" Margin="0,4,0,0" />
+                    <c:LTextBlock Text="{Binding Reason}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <c:LTextBlock Text="{Binding Description}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                    <c:LTextBlock Margin="0,6,0,0" TextWrapping="Wrap" FontSize="12" Style="{StaticResource Muted}">
+                        <c:LRun Text="Conséquences : " FontWeight="SemiBold" /><c:LRun Text="{Binding Consequences, Mode=OneWay}" />
+                    </c:LTextBlock>
+                    <c:LTextBlock Margin="0,4,0,0" TextWrapping="Wrap" FontSize="12" Style="{StaticResource Muted}">
+                        <c:LRun Text="Justification : " FontWeight="SemiBold" /><c:LRun Text="{Binding Justification, Mode=OneWay}" />
+                    </c:LTextBlock>
+                    <c:LTextBlock Text="{Binding ReversibleText}" FontSize="12" Foreground="{StaticResource AccentBrush}" Margin="0,4,0,0" />
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -35,16 +35,16 @@
     <DataTemplate DataType="{x:Type vm:ReportEntryViewModel}">
         <Border Background="#11161C" CornerRadius="8" Padding="14" Margin="0,0,0,8">
             <StackPanel>
-                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding StatusText}" Margin="0,3,0,0">
+                <c:LTextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                <c:LTextBlock Text="{Binding StatusText}" Margin="0,3,0,0">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
                             <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
                             <Style.Triggers><DataTrigger Binding="{Binding IsProblem}" Value="True"><Setter Property="Foreground" Value="#FFB454" /></DataTrigger></Style.Triggers>
                         </Style>
                     </TextBlock.Style>
-                </TextBlock>
-                <TextBlock Text="{Binding Error}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0" />
+                </c:LTextBlock>
+                <c:LTextBlock Text="{Binding Error}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0" />
             </StackPanel>
         </Border>
     </DataTemplate>
@@ -52,15 +52,15 @@
     <DataTemplate DataType="{x:Type vm:PulsarBoostViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,12,0">
-                <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,6" />
-                <TextBlock Text="{Binding BackupInfo}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,16" />
-                <TextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,14" />
+                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                <c:LTextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,6" />
+                <c:LTextBlock Text="{Binding BackupInfo}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,16" />
+                <c:LTextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,14" />
 
                 <!-- 1. Départ -->
                 <Border Style="{StaticResource Card}" Visibility="{Binding IsIdle, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
-                        <TextBlock Text="PULSAR examine votre configuration Windows et vous propose des optimisations. Rien n'est modifié sans votre validation explicite."
+                        <c:LTextBlock Text="PULSAR examine votre configuration Windows et vous propose des optimisations. Rien n'est modifié sans votre validation explicite."
                                    TextWrapping="Wrap" Margin="0,0,0,14" />
                         <Button Style="{StaticResource PrimaryButton}" Content="ANALYSER LA CONFIGURATION" Command="{Binding AnalyzeCommand}" HorizontalAlignment="Left" />
                     </StackPanel>
@@ -79,11 +79,11 @@
                 <!-- 3. Validation explicite -->
                 <Border Style="{StaticResource Card}" Visibility="{Binding IsConfirming, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
-                        <TextBlock Text="Vérifiez avant d'appliquer" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
-                        <TextBlock Text="Voici exactement ce qui sera modifié. Chaque état d'origine est sauvegardé avant toute modification." Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,14" />
+                        <c:LTextBlock Text="Vérifiez avant d'appliquer" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                        <c:LTextBlock Text="Voici exactement ce qui sera modifié. Chaque état d'origine est sauvegardé avant toute modification." Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,14" />
                         <ItemsControl ItemsSource="{Binding Pending}" />
-                        <TextBlock Text="Créer aussi un point de restauration Windows ?" FontWeight="SemiBold" Margin="0,8,0,4" />
-                        <TextBlock Text="Demande les droits administrateur uniquement pour cette action. Le point n'est annoncé que si Windows le confirme." Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8" />
+                        <c:LTextBlock Text="Créer aussi un point de restauration Windows ?" FontWeight="SemiBold" Margin="0,8,0,4" />
+                        <c:LTextBlock Text="Demande les droits administrateur uniquement pour cette action. Le point n'est annoncé que si Windows le confirme." Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8" />
                         <ContentControl Content="{Binding RestorePointChoice}" Margin="0,0,0,16" />
                         <WrapPanel>
                             <Button Style="{StaticResource PrimaryButton}" Content="CONFIRMER ET APPLIQUER" Command="{Binding ConfirmCommand}" Margin="0,0,12,0" />
@@ -94,7 +94,7 @@
 
                 <!-- 4. Rapport -->
                 <StackPanel Visibility="{Binding IsDone, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="Rapport" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,10" />
+                    <c:LTextBlock Text="Rapport" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,10" />
                     <ItemsControl ItemsSource="{Binding Report}" />
                     <Button Style="{StaticResource GhostButton}" Content="Nouvelle analyse" Command="{Binding NewAnalysisCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
                 </StackPanel>
@@ -114,11 +114,11 @@
                             Command="{Binding RestoreSessionCommand}" CommandParameter="{Binding}" />
                 </StackPanel>
                 <StackPanel>
-                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                    <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,3,0,0">
-                        <Run Text="{Binding When, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding StatusText, Mode=OneWay}" />
-                    </TextBlock>
-                    <TextBlock Text="{Binding Error}" Foreground="#FFB454" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0" />
+                    <c:LTextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,3,0,0">
+                        <c:LRun Text="{Binding When, Mode=OneWay}" /><c:LRun Text=" · " /><c:LRun Text="{Binding StatusText, Mode=OneWay}" />
+                    </c:LTextBlock>
+                    <c:LTextBlock Text="{Binding Error}" Foreground="#FFB454" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0" />
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -127,16 +127,16 @@
     <DataTemplate DataType="{x:Type vm:RecoveryViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,12,0">
-                <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,16" />
-                <TextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,12" MinHeight="20" />
+                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                <c:LTextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,16" />
+                <c:LTextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,12" MinHeight="20" />
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,16">
                     <StackPanel>
-                        <TextBlock Text="Sauvegardes et points de restauration" FontWeight="SemiBold" />
-                        <TextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,10">
-                            <Run Text="Dossier des sauvegardes (.reg exploitables sans PULSAR) : " /><Run Text="{Binding BackupDirectory, Mode=OneWay}" />
-                        </TextBlock>
+                        <c:LTextBlock Text="Sauvegardes et points de restauration" FontWeight="SemiBold" />
+                        <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,10">
+                            <c:LRun Text="Dossier des sauvegardes (.reg exploitables sans PULSAR) : " /><c:LRun Text="{Binding BackupDirectory, Mode=OneWay}" />
+                        </c:LTextBlock>
                         <WrapPanel>
                             <Button Style="{StaticResource GhostButton}" Content="Ouvrir le dossier des sauvegardes" Command="{Binding OpenBackupFolderCommand}" Margin="0,0,10,0" />
                             <Button Style="{StaticResource GhostButton}" Content="Créer un point de restauration Windows" Command="{Binding RestorePointCommand}" />
@@ -146,9 +146,9 @@
 
                 <DockPanel Margin="0,0,0,10">
                     <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Actualiser" Command="{Binding RefreshCommand}" />
-                    <TextBlock Text="Historique des optimisations" FontSize="18" FontWeight="SemiBold" />
+                    <c:LTextBlock Text="Historique des optimisations" FontSize="18" FontWeight="SemiBold" />
                 </DockPanel>
-                <TextBlock Text="Aucune opération enregistrée pour l'instant." Style="{StaticResource Muted}"
+                <c:LTextBlock Text="Aucune opération enregistrée pour l'instant." Style="{StaticResource Muted}"
                            Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
                 <ItemsControl ItemsSource="{Binding Rows}" />
             </StackPanel>
@@ -160,13 +160,13 @@
         <Border Background="#11161C" CornerRadius="8" Padding="14" Margin="0,0,0,8">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0" HorizontalAlignment="Right">
-                    <TextBlock Text="{Binding Right}" Style="{StaticResource Muted}" FontSize="12" HorizontalAlignment="Right" />
+                    <c:LTextBlock Text="{Binding Right}" Style="{StaticResource Muted}" FontSize="12" HorizontalAlignment="Right" />
                     <Button Style="{StaticResource GhostButton}" Content="{Binding ActionLabel}" Command="{Binding Command}" Margin="0,4,0,0"
                             Visibility="{Binding HasAction, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
                 <StackPanel>
-                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0" />
+                    <c:LTextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <c:LTextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0" />
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -178,8 +178,8 @@
 
     <DataTemplate x:Key="ToolSectionBody">
         <StackPanel>
-            <TextBlock Text="{Binding Intro}" Style="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,12" />
-            <TextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,10" />
+            <c:LTextBlock Text="{Binding Intro}" Style="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,12" />
+            <c:LTextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,10" />
             <WrapPanel Margin="0,0,0,8">
                 <Button Style="{StaticResource GhostButton}" Content="Actualiser" Command="{Binding RefreshCommand}" Margin="0,0,10,8" />
                 <ItemsControl ItemsSource="{Binding Links}">
@@ -193,8 +193,8 @@
     <DataTemplate DataType="{x:Type vm:AdvancedToolsViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,12,0">
-                <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,16" />
+                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                <c:LTextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,16" />
                 <ContentControl Content="{Binding Picker}" Margin="0,0,0,16" />
                 <ContentControl Content="{Binding Current}" ContentTemplate="{StaticResource ToolSectionBody}" />
             </StackPanel>
@@ -205,10 +205,10 @@
     <DataTemplate DataType="{x:Type vm:GameItemViewModel}">
         <Border Background="#11161C" CornerRadius="8" Padding="12,8" Margin="0,0,0,6">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Right" Text="{Binding StatusText}" Foreground="{StaticResource AccentBrush}" FontSize="12" VerticalAlignment="Center" />
+                <c:LTextBlock DockPanel.Dock="Right" Text="{Binding StatusText}" Foreground="{StaticResource AccentBrush}" FontSize="12" VerticalAlignment="Center" />
                 <StackPanel>
-                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding SourceText}" Style="{StaticResource Muted}" FontSize="12" />
+                    <c:LTextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                    <c:LTextBlock Text="{Binding SourceText}" Style="{StaticResource Muted}" FontSize="12" />
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -217,16 +217,16 @@
     <DataTemplate DataType="{x:Type vm:GamingViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,12,0">
-                <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,6" />
-                <TextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                <c:LTextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,6" />
+                <c:LTextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Actualiser" Command="{Binding ScanCommand}" />
-                        <TextBlock Text="Jeux" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <c:LTextBlock Text="Jeux" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </DockPanel>
-                    <TextBlock Text="{Binding ScanNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8" />
+                    <c:LTextBlock Text="{Binding ScanNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8" />
                     <ListBox ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame, Mode=TwoWay}" Background="Transparent" BorderThickness="0"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled" MaxHeight="260">
                         <ListBox.ItemContainerStyle>
@@ -250,64 +250,64 @@
                 </StackPanel></Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12" Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}"><StackPanel>
-                    <TextBlock Text="{Binding SelectedGame.Name}" FontWeight="SemiBold" FontSize="16" />
-                    <TextBlock Text="{Binding SelectedGame.Advice}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,10" />
+                    <c:LTextBlock Text="{Binding SelectedGame.Name}" FontWeight="SemiBold" FontSize="16" />
+                    <c:LTextBlock Text="{Binding SelectedGame.Advice}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,10" />
                     <WrapPanel>
                         <Button Style="{StaticResource PrimaryButton}" Content="MESURER LES FPS" Command="{Binding MeasureCommand}" Margin="0,0,10,8" />
                         <Button Style="{StaticResource GhostButton}" Content="Arrêter la mesure" Command="{Binding StopCommand}" Margin="0,0,10,8" />
                         <Button Style="{StaticResource GhostButton}" Content="GPU hautes performances pour ce jeu…" Command="{Binding GpuPreferenceCommand}" Margin="0,0,10,8" />
                     </WrapPanel>
-                    <TextBlock Text="Le jeu doit être lancé pour être mesuré. Aucun fichier du jeu n'est modifié." Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,8" />
-                    <TextBlock Text="Profil d'overlay de ce jeu" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,4" />
+                    <c:LTextBlock Text="Le jeu doit être lancé pour être mesuré. Aucun fichier du jeu n'est modifié." Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,8" />
+                    <c:LTextBlock Text="Profil d'overlay de ce jeu" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,4" />
                     <ContentControl Content="{Binding GameOverlayChoice}" />
                 </StackPanel></Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
-                    <TextBlock Text="Mesures en direct" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding FpsStatus}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,10" />
+                    <c:LTextBlock Text="Mesures en direct" FontWeight="SemiBold" />
+                    <c:LTextBlock Text="{Binding FpsStatus}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,10" />
                     <UniformGrid Columns="2">
-                        <StackPanel Margin="0,0,0,10"><TextBlock Text="FPS (5 dernières secondes)" Style="{StaticResource Muted}" FontSize="12" /><TextBlock Text="{Binding FpsText}" FontSize="22" FontWeight="SemiBold" /></StackPanel>
-                        <StackPanel Margin="0,0,0,10"><TextBlock Text="Frametime" Style="{StaticResource Muted}" FontSize="12" /><TextBlock Text="{Binding FrametimeText}" FontSize="22" FontWeight="SemiBold" /></StackPanel>
-                        <StackPanel Margin="0,0,0,10"><TextBlock Text="1% low" Style="{StaticResource Muted}" FontSize="12" /><TextBlock Text="{Binding LowText}" FontSize="22" FontWeight="SemiBold" /></StackPanel>
-                        <StackPanel Margin="0,0,0,10"><TextBlock Text="Pire image" Style="{StaticResource Muted}" FontSize="12" /><TextBlock Text="{Binding MaxText}" FontSize="22" FontWeight="SemiBold" /></StackPanel>
-                        <StackPanel Margin="0,0,0,10"><TextBlock Text="CPU (charge · température)" Style="{StaticResource Muted}" FontSize="12" /><TextBlock Text="{Binding CpuText}" FontSize="16" /></StackPanel>
-                        <StackPanel Margin="0,0,0,10"><TextBlock Text="GPU (charge · température)" Style="{StaticResource Muted}" FontSize="12" /><TextBlock Text="{Binding GpuText}" FontSize="16" /></StackPanel>
-                        <StackPanel><TextBlock Text="RAM" Style="{StaticResource Muted}" FontSize="12" /><TextBlock Text="{Binding RamText}" FontSize="16" /></StackPanel>
-                        <StackPanel><TextBlock Text="VRAM utilisée" Style="{StaticResource Muted}" FontSize="12" /><TextBlock Text="{Binding VramText}" FontSize="16" /></StackPanel>
+                        <StackPanel Margin="0,0,0,10"><c:LTextBlock Text="FPS (5 dernières secondes)" Style="{StaticResource Muted}" FontSize="12" /><c:LTextBlock Text="{Binding FpsText}" FontSize="22" FontWeight="SemiBold" /></StackPanel>
+                        <StackPanel Margin="0,0,0,10"><c:LTextBlock Text="Frametime" Style="{StaticResource Muted}" FontSize="12" /><c:LTextBlock Text="{Binding FrametimeText}" FontSize="22" FontWeight="SemiBold" /></StackPanel>
+                        <StackPanel Margin="0,0,0,10"><c:LTextBlock Text="1% low" Style="{StaticResource Muted}" FontSize="12" /><c:LTextBlock Text="{Binding LowText}" FontSize="22" FontWeight="SemiBold" /></StackPanel>
+                        <StackPanel Margin="0,0,0,10"><c:LTextBlock Text="Pire image" Style="{StaticResource Muted}" FontSize="12" /><c:LTextBlock Text="{Binding MaxText}" FontSize="22" FontWeight="SemiBold" /></StackPanel>
+                        <StackPanel Margin="0,0,0,10"><c:LTextBlock Text="CPU (charge · température)" Style="{StaticResource Muted}" FontSize="12" /><c:LTextBlock Text="{Binding CpuText}" FontSize="16" /></StackPanel>
+                        <StackPanel Margin="0,0,0,10"><c:LTextBlock Text="GPU (charge · température)" Style="{StaticResource Muted}" FontSize="12" /><c:LTextBlock Text="{Binding GpuText}" FontSize="16" /></StackPanel>
+                        <StackPanel><c:LTextBlock Text="RAM" Style="{StaticResource Muted}" FontSize="12" /><c:LTextBlock Text="{Binding RamText}" FontSize="16" /></StackPanel>
+                        <StackPanel><c:LTextBlock Text="VRAM utilisée" Style="{StaticResource Muted}" FontSize="12" /><c:LTextBlock Text="{Binding VramText}" FontSize="16" /></StackPanel>
                     </UniformGrid>
-                    <TextBlock Text="{Binding SessionText}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0" />
-                    <TextBlock Text="{Binding AdminNote}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0" />
-                    <TextBlock Text="{Binding PresentMonNote}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0" />
+                    <c:LTextBlock Text="{Binding SessionText}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0" />
+                    <c:LTextBlock Text="{Binding AdminNote}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0" />
+                    <c:LTextBlock Text="{Binding PresentMonNote}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0" />
                 </StackPanel></Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
-                    <TextBlock Text="Overlay" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding HotkeyStatus}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,2" />
-                    <TextBlock Text="{Binding OverlayLimitNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10" />
+                    <c:LTextBlock Text="Overlay" FontWeight="SemiBold" />
+                    <c:LTextBlock Text="{Binding HotkeyStatus}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,2" />
+                    <c:LTextBlock Text="{Binding OverlayLimitNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10" />
                     <WrapPanel Margin="0,0,0,10">
                         <Button Style="{StaticResource PrimaryButton}" Content="{Binding OverlayButtonText}" Command="{Binding ToggleOverlayCommand}" Margin="0,0,10,8" />
                         <Button Style="{StaticResource GhostButton}" Content="{Binding MoveModeText}" Command="{Binding MoveModeCommand}" Margin="0,0,10,8" />
                         <Button Style="{StaticResource GhostButton}" Content="Réinitialiser la position" Command="{Binding ResetPositionCommand}" Margin="0,0,10,8" />
                     </WrapPanel>
-                    <TextBlock Text="Profil" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,4" />
+                    <c:LTextBlock Text="Profil" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,4" />
                     <ContentControl Content="{Binding ProfileChoice}" />
                     <WrapPanel Margin="0,8,0,10">
                         <Button Style="{StaticResource GhostButton}" Content="Nouveau profil (copie)" Command="{Binding NewProfileCommand}" Margin="0,0,10,0" />
                         <Button Style="{StaticResource GhostButton}" Content="Supprimer ce profil" Command="{Binding DeleteProfileCommand}" />
                     </WrapPanel>
-                    <TextBlock Text="Position" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,4" />
+                    <c:LTextBlock Text="Position" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,4" />
                     <ContentControl Content="{Binding PositionChoice}" />
-                    <TextBlock Text="Couleur" Style="{StaticResource Muted}" FontSize="12" Margin="0,10,0,4" />
+                    <c:LTextBlock Text="Couleur" Style="{StaticResource Muted}" FontSize="12" Margin="0,10,0,4" />
                     <ContentControl Content="{Binding ColorChoice}" />
                     <WrapPanel Margin="0,12,0,0">
-                        <TextBlock Text="{Binding OpacityText}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <c:LTextBlock Text="{Binding OpacityText}" VerticalAlignment="Center" Margin="0,0,8,0" />
                         <Button Style="{StaticResource GhostButton}" Content="−" Command="{Binding OpacityDownCommand}" Margin="0,0,4,0" />
                         <Button Style="{StaticResource GhostButton}" Content="+" Command="{Binding OpacityUpCommand}" Margin="0,0,24,0" />
-                        <TextBlock Text="{Binding ScaleText}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <c:LTextBlock Text="{Binding ScaleText}" VerticalAlignment="Center" Margin="0,0,8,0" />
                         <Button Style="{StaticResource GhostButton}" Content="−" Command="{Binding ScaleDownCommand}" Margin="0,0,4,0" />
                         <Button Style="{StaticResource GhostButton}" Content="+" Command="{Binding ScaleUpCommand}" />
                     </WrapPanel>
-                    <TextBlock Text="Métriques affichées" Style="{StaticResource Muted}" FontSize="12" Margin="0,12,0,4" />
+                    <c:LTextBlock Text="Métriques affichées" Style="{StaticResource Muted}" FontSize="12" Margin="0,12,0,4" />
                     <WrapPanel>
                         <CheckBox Content="FPS" IsChecked="{Binding ShowFps}" Foreground="{StaticResource TextBrush}" Margin="0,0,16,6" />
                         <CheckBox Content="Frametime" IsChecked="{Binding ShowFrametime}" Foreground="{StaticResource TextBrush}" Margin="0,0,16,6" />
@@ -329,11 +329,11 @@
         <Border Background="#11161C" CornerRadius="8" Padding="12,8" Margin="0,0,0,6">
             <StackPanel>
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Right" Text="{Binding ScoreText}" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <c:LTextBlock DockPanel.Dock="Right" Text="{Binding ScoreText}" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" />
+                    <c:LTextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
                 </DockPanel>
-                <TextBlock Text="{Binding DateText}" Style="{StaticResource Muted}" FontSize="11" />
-                <TextBlock Text="{Binding ConditionsText}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" />
+                <c:LTextBlock Text="{Binding DateText}" Style="{StaticResource Muted}" FontSize="11" />
+                <c:LTextBlock Text="{Binding ConditionsText}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" />
                 <WrapPanel Margin="0,6,0,0">
                     <Button Style="{StaticResource GhostButton}" Content="AVANT" Margin="0,0,8,0"
                             Command="{Binding DataContext.SetBeforeCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
@@ -341,9 +341,9 @@
                             Command="{Binding DataContext.SetAfterCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
                     <Button Style="{StaticResource GhostButton}" Content="Supprimer"
                             Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
-                    <TextBlock Text="  ◀ référence AVANT" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" FontSize="12"
+                    <c:LTextBlock Text="  ◀ référence AVANT" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" FontSize="12"
                                Visibility="{Binding IsBefore, Converter={StaticResource BoolToVis}}" />
-                    <TextBlock Text="  ◀ mesure APRÈS" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" FontSize="12"
+                    <c:LTextBlock Text="  ◀ mesure APRÈS" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" FontSize="12"
                                Visibility="{Binding IsAfter, Converter={StaticResource BoolToVis}}" />
                 </WrapPanel>
             </StackPanel>
@@ -353,14 +353,14 @@
     <DataTemplate DataType="{x:Type vm:PerformanceTestViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,12,0">
-                <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,6" />
-                <TextBlock Text="{Binding Status}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                <c:LTextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,6" />
+                <c:LTextBlock Text="{Binding Status}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
-                    <TextBlock Text="Lancer un test" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding AdviceNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,10" />
-                    <TextBlock Text="Étiquette du prochain test (facultatif)" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,4" />
+                    <c:LTextBlock Text="Lancer un test" FontWeight="SemiBold" />
+                    <c:LTextBlock Text="{Binding AdviceNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,10" />
+                    <c:LTextBlock Text="Étiquette du prochain test (facultatif)" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,4" />
                     <TextBox Text="{Binding Label, UpdateSourceTrigger=PropertyChanged}" MaxLength="60" Margin="0,0,0,6" />
                     <WrapPanel Margin="0,0,0,10">
                         <Button Style="{StaticResource GhostButton}" Content="« Avant optimisation »" Command="{Binding LabelBeforeCommand}" Margin="0,0,8,0" />
@@ -373,19 +373,19 @@
                         <Button Style="{StaticResource GhostButton}" Content="Stockage" Command="{Binding RunStorageCommand}" Margin="0,0,10,8" />
                         <Button Style="{StaticResource GhostButton}" Content="Annuler" Command="{Binding CancelCommand}" Margin="0,0,10,8" />
                     </WrapPanel>
-                    <TextBlock Text="{Binding GpuNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <c:LTextBlock Text="{Binding GpuNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
                 </StackPanel></Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
-                    <TextBlock Text="Résultats de ce lancement" FontWeight="SemiBold" Margin="0,0,0,6" />
+                    <c:LTextBlock Text="Résultats de ce lancement" FontWeight="SemiBold" Margin="0,0,0,6" />
                     <ItemsControl ItemsSource="{Binding Current}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <DockPanel Margin="0,0,0,4">
-                                    <TextBlock DockPanel.Dock="Right" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold">
-                                        <Run Text="{Binding Score, Mode=OneWay, StringFormat={}{0:0.##}}" /><Run Text=" " /><Run Text="{Binding Unit, Mode=OneWay}" />
-                                    </TextBlock>
-                                    <TextBlock Text="{Binding Name}" />
+                                    <c:LTextBlock DockPanel.Dock="Right" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold">
+                                        <c:LRun Text="{Binding Score, Mode=OneWay, StringFormat={}{0:0.##}}" /><c:LRun Text=" " /><c:LRun Text="{Binding Unit, Mode=OneWay}" />
+                                    </c:LTextBlock>
+                                    <c:LTextBlock Text="{Binding Name}" />
                                 </DockPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -393,21 +393,21 @@
                 </StackPanel></Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
-                    <TextBlock Text="Comparaison avant / après" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding Comparison}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                    <c:LTextBlock Text="Comparaison avant / après" FontWeight="SemiBold" />
+                    <c:LTextBlock Text="{Binding Comparison}" TextWrapping="Wrap" Margin="0,6,0,0" />
                 </StackPanel></Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
-                    <TextBlock Text="Courbe d'évolution" FontWeight="SemiBold" Margin="0,0,0,6" />
+                    <c:LTextBlock Text="Courbe d'évolution" FontWeight="SemiBold" Margin="0,0,0,6" />
                     <ContentControl Content="{Binding ChartChoice}" />
-                    <TextBlock Text="{Binding ChartTitle}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,4" />
+                    <c:LTextBlock Text="{Binding ChartTitle}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,4" />
                     <c:Sparkline Height="90" Values="{Binding ChartValues}" Stroke="{StaticResource AccentBrush}" />
                 </StackPanel></Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
                     <DockPanel Margin="0,0,0,8">
                         <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Vider l'historique" Command="{Binding ClearHistoryCommand}" />
-                        <TextBlock Text="Historique (SQLite, conservation réglable dans Settings)" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <c:LTextBlock Text="Historique (SQLite, conservation réglable dans Settings)" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </DockPanel>
                     <ItemsControl ItemsSource="{Binding History}" />
                 </StackPanel></Border>
