@@ -240,7 +240,8 @@ public static class Workloads
                         var pos = rng.NextInt64(slots) * Block;
                         var t0 = Stopwatch.GetTimestamp();
                         fs.Seek(pos, SeekOrigin.Begin);
-                        if (write) fs.Write(buffer); else fs.Read(buffer);
+                        var span = new Span<byte>(ptr, Block);
+                        if (write) fs.Write(span); else fs.Read(span);
                         lat.Add(Stopwatch.GetElapsedTime(t0).TotalMilliseconds * 1000);
                         ops++;
                     }
