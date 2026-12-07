@@ -98,11 +98,14 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="Bd" Background="{StaticResource AccentGradientBrush}" CornerRadius="10" Padding="{TemplateBinding Padding}">
-                        <Border.Effect><DropShadowEffect x:Name="Glow" Color="#00E5FF" BlurRadius="0" ShadowDepth="0" Opacity="0.55" /></Border.Effect>
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Glow" Property="BlurRadius" Value="22" /></Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Effect">
+                                <Setter.Value><DropShadowEffect Color="#00E5FF" BlurRadius="22" ShadowDepth="0" Opacity="0.55" /></Setter.Value>
+                            </Setter>
+                        </Trigger>
                         <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.85" /></Trigger>
                         <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bd" Property="Opacity" Value="0.4" /></Trigger>
                     </ControlTemplate.Triggers>
