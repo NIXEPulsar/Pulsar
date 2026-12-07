@@ -50,19 +50,67 @@ public sealed class SystemSensorMonitor : ISensorMonitor
         EnsureOpen();
         var now = DateTimeOffset.Now;
         var cpuLoad = ReadCpuLoad();
-        var lhmCpuLoad = SensorValue.Unavailable("%");
         var (ramUsed, ramAvailable) = ReadRam();
 
-        var cpuTemp = SensorValue.Unavailable("°C");
-        var cpuFreq = SensorValue.Unavailable("MHz");
-        var cpuPower = SensorValue.Unavailable("W");
-        var gpuLoad = SensorValue.Unavailable("%");
-        var gpuTemp = SensorValue.Unavailable("°C");
-        var gpuFreq = SensorValue.Unavailable("MHz");
-        var gpuPower = SensorValue.Unavailable("W");
-        var vramUsed = SensorValue.Unavailable("B");
-        var storage = new List<StorageReading>();
-        var fans = new List<FanReading>();
+        // Charge CPU et RAM : API Windows, instantanées. Les capteurs matériels (températures, GPU…) sont lus par une boucle
+        // séparée : si un pilote de capteur se bloque, la charge CPU et la RAM restent en temps réel.
+        StartHardwareLoop();
+        var h = _hw ?? new Hw();
+        var lhmCpuLoad = h.LhmCpuLoad;
+        var cpuTemp = h.CpuTemp; var cpuFreq = h.CpuFreq; var cpuPower = h.CpuPower;
+        var gpuLoad = h.GpuLoad; var gpuTemp = h.GpuTemp; var gpuFreq = h.GpuFreq; var gpuPower = h.GpuPower; var vramUsed = h.VramUsed;
+        var storage = h.Storage; var fans = h.Fans;
+
+        if (_computer is not null && cpuLoad.Value is null && lhmCpuLoad.Value is not null) cpuLoad = lhmCpuLoad;
+        if (!_loggedCpu && cpuLoad.Value is null && ++_cpuFails == 5)
+        {
+            _loggedCpu = true;
+            App.Log($"Charge CPU indisponible : GetSystemTimes={_sysTimesOk} (erreur {_sysTimesErr}), capteur LHM={lhmCpuLoad.Value}");
+        }
+        return new SensorSnapshot(now,
+            cpuLoad, cpuTemp, cpuFreq, cpuPower,
+            gpuLoad, gpuTemp, gpuFreq, gpuPower,
+            ramUsed, ramAvailable, vramUsed, storage, fans);
+    }
+
+    /// <summary>Dernier relevé matériel (LibreHardwareMonitor), mis à jour par la boucle dédiée.</summary>
+    private sealed class Hw
+    {
+        public SensorValue LhmCpuLoad = SensorValue.Unavailable("%"), CpuTemp = SensorValue.Unavailable("°C"), CpuFreq = SensorValue.Unavailable("MHz"),
+            CpuPower = SensorValue.Unavailable("W"), GpuLoad = SensorValue.Unavailable("%"), GpuTemp = SensorValue.Unavailable("°C"),
+            GpuFreq = SensorValue.Unavailable("MHz"), GpuPower = SensorValue.Unavailable("W"), VramUsed = SensorValue.Unavailable("B");
+        public List<StorageReading> Storage = new();
+        public List<FanReading> Fans = new();
+    }
+
+    private volatile Hw? _hw;
+    private Task? _hwLoop;
+    private volatile bool _stopped;
+
+    private void StartHardwareLoop()
+    {
+        if (_hwLoop is not null || _computer is null) return;
+        _hwLoop = Task.Run(async () =>
+        {
+            var slow = false;
+            while (!_stopped)
+            {
+                var t0 = Environment.TickCount64;
+                try { _hw = ReadHardware(); }
+                catch (Exception ex) { App.Log("Lecture capteurs matériels : " + ex.Message); }
+                var took = Environment.TickCount64 - t0;
+                if (took > 3000 && !slow) { slow = true; App.Log($"Lecture des capteurs matériels lente : {took} ms (la charge CPU et la RAM restent en temps réel)."); }
+                await Task.Delay(1000).ConfigureAwait(false);
+            }
+        });
+    }
+
+    private Hw ReadHardware()
+    {
+        var h = new Hw();
+        var lhmCpuLoad = h.LhmCpuLoad; var cpuTemp = h.CpuTemp; var cpuFreq = h.CpuFreq; var cpuPower = h.CpuPower;
+        var gpuLoad = h.GpuLoad; var gpuTemp = h.GpuTemp; var gpuFreq = h.GpuFreq; var gpuPower = h.GpuPower; var vramUsed = h.VramUsed;
+        var storage = h.Storage; var fans = h.Fans;
 
         if (_computer is not null)
         {
@@ -109,16 +157,9 @@ public sealed class SystemSensorMonitor : ISensorMonitor
             }
         }
 
-        if (_computer is not null && cpuLoad.Value is null && lhmCpuLoad.Value is not null) cpuLoad = lhmCpuLoad;
-        if (!_loggedCpu && cpuLoad.Value is null && ++_cpuFails == 5)
-        {
-            _loggedCpu = true;
-            App.Log($"Charge CPU indisponible : GetSystemTimes={_sysTimesOk} (erreur {_sysTimesErr}), capteur LHM={lhmCpuLoad.Value}");
-        }
-        return new SensorSnapshot(now,
-            cpuLoad, cpuTemp, cpuFreq, cpuPower,
-            gpuLoad, gpuTemp, gpuFreq, gpuPower,
-            ramUsed, ramAvailable, vramUsed, storage, fans);
+        h.LhmCpuLoad = lhmCpuLoad; h.CpuTemp = cpuTemp; h.CpuFreq = cpuFreq; h.CpuPower = cpuPower;
+        h.GpuLoad = gpuLoad; h.GpuTemp = gpuTemp; h.GpuFreq = gpuFreq; h.GpuPower = gpuPower; h.VramUsed = vramUsed;
+        return h;
     }
 
     // ---------- Charge CPU et RAM (API Windows) ----------
@@ -211,6 +252,7 @@ public sealed class SystemSensorMonitor : ISensorMonitor
 
     public void Dispose()
     {
+        _stopped = true;
         try { _computer?.Close(); }
         catch (Exception ex) { App.Log("Fermeture capteurs : " + ex.Message); }
     }
