@@ -20,11 +20,14 @@ public class LTextBlock : TextBlock
         if (b.AffectsParentMeasure) flags |= FrameworkPropertyMetadataOptions.AffectsParentMeasure;
         if (b.AffectsRender) flags |= FrameworkPropertyMetadataOptions.AffectsRender;
         if (b.BindsTwoWayByDefault) flags |= FrameworkPropertyMetadataOptions.BindsTwoWayByDefault;
+        // Le TextBlock a sa propre contrainte interne sur Text : on l'appelle d'abord, puis on traduit.
+        var inner = b.CoerceValueCallback;
         TextProperty.OverrideMetadata(typeof(LTextBlock),
-            new FrameworkPropertyMetadata(b.DefaultValue, flags, null, Coerce));
+            new FrameworkPropertyMetadata(b.DefaultValue, flags, null,
+                (d, v) => Translate(inner is null ? v : inner(d, v))));
     }
 
-    internal static object Coerce(DependencyObject d, object value) =>
+    internal static object Translate(object value) =>
         value is string s && Loc.IsEnglish ? Loc.T(s) : value;
 }
 
@@ -38,7 +41,9 @@ public class LRun : Run
         if (b.AffectsMeasure) flags |= FrameworkPropertyMetadataOptions.AffectsMeasure;
         if (b.AffectsRender) flags |= FrameworkPropertyMetadataOptions.AffectsRender;
         if (b.BindsTwoWayByDefault) flags |= FrameworkPropertyMetadataOptions.BindsTwoWayByDefault;
+        var inner = b.CoerceValueCallback;
         TextProperty.OverrideMetadata(typeof(LRun),
-            new FrameworkPropertyMetadata(b.DefaultValue, flags, null, LTextBlock.Coerce));
+            new FrameworkPropertyMetadata(b.DefaultValue, flags, null,
+                (d, v) => LTextBlock.Translate(inner is null ? v : inner(d, v))));
     }
 }
