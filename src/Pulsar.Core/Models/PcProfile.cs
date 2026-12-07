@@ -7,7 +7,7 @@ public sealed record CpuInfo(
     double? MaxFrequencyMhz);
 
 public sealed record GpuInfo(
-    string? Model, string? Manufacturer, long? VramTotalBytes, string? DriverVersion);
+    string? Model, string? Manufacturer, long? VramTotalBytes, string? DriverVersion, DateTime? DriverDate = null);
 
 public sealed record RamInfo(
     long? TotalBytes, double? FrequencyMhz, int? ModuleCount, string? ChannelConfiguration);
@@ -48,4 +48,8 @@ public sealed record SensorSnapshot(
     SensorValue CpuLoad, SensorValue CpuTemperature, SensorValue CpuFrequency, SensorValue CpuPower,
     SensorValue GpuLoad, SensorValue GpuTemperature, SensorValue GpuFrequency, SensorValue GpuPower,
     SensorValue RamUsedBytes, SensorValue RamAvailableBytes,
-    SensorValue VramUsedBytes);
+    SensorValue VramUsedBytes,
+    IReadOnlyList<StorageReading>? Storage = null);
+
+/// <summary>Température d'un disque lue par les capteurs (peut être indisponible).</summary>
+public sealed record StorageReading(string Name, SensorValue Temperature);

@@ -1,0 +1,118 @@
+using Pulsar.Core.Benchmarks;
+using Pulsar.Core.Gaming;
+using Pulsar.Core.Metrics;
+using Pulsar.Core.Settings;
+using Xunit;
+
+namespace Pulsar.Core.Tests;
+
+public sealed class CoreLogicTests
+{
+    private static readonly DateTimeOffset T0 = new(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void FrameStats_NoValidFrames_ReturnsNull()
+    {
+        Assert.True(FrameStats.Compute(new double[] { 0, -1, double.NaN }) is null);
+    }
+
+    [Fact]
+    public void FrameStats_ConstantFrametime_GivesExpectedFps()
+    {
+        var stats = FrameStats.Compute(Enumerable.Repeat(10.0, 200).ToArray())!;
+        Assert.Equal(100.0, Math.Round(stats.AverageFps, 6));
+        Assert.Equal(100.0, Math.Round(stats.OnePercentLowFps, 6));
+    }
+
+    [Fact]
+    public void FrameStats_OnePercentLow_UsesSlowestFrames()
+    {
+        var frames = Enumerable.Repeat(10.0, 99).Append(50.0).ToArray(); // 1 image sur 100 est lente
+        var stats = FrameStats.Compute(frames)!;
+        Assert.Equal(20.0, Math.Round(stats.OnePercentLowFps, 6)); // 1000/50
+        Assert.Equal(50.0, stats.MaxFrametimeMs);
+    }
+
+    [Fact]
+    public void History_DropsSamplesOlderThanMaxAge()
+    {
+        var h = new SampleHistory(TimeSpan.FromMinutes(1));
+        h.Add(T0, 1);
+        h.Add(T0.AddSeconds(30), 2);
+        h.Add(T0.AddSeconds(80), 3); // T0 a 80 s (> 1 min) : supprimé ; +30 s a 50 s : conservé
+        Assert.Equal(2, h.Count);
+    }
+
+    [Fact]
+    public void History_RespectsMaxSamples()
+    {
+        var h = new SampleHistory(TimeSpan.FromHours(1), 5);
+        for (var i = 0; i < 20; i++) h.Add(T0.AddSeconds(i), i);
+        Assert.Equal(5, h.Count);
+    }
+
+    [Fact]
+    public void History_Values_DownsamplesByAveragingAndKeepsGaps()
+    {
+        var h = new SampleHistory();
+        for (var i = 0; i < 10; i++) h.Add(T0.AddSeconds(i), i < 5 ? i : null);
+        var values = h.Values(TimeSpan.FromMinutes(1), 2, T0.AddSeconds(10));
+        Assert.Equal(2, values.Count);
+        Assert.Equal(2.0, values[0]!.Value);     // moyenne de 0..4
+        Assert.True(values[1] is null);           // aucune mesure : trou, pas de zéro inventé
+    }
+
+    [Fact]
+    public void History_Values_OnlyReturnsRequestedWindow()
+    {
+        var h = new SampleHistory();
+        h.Add(T0, 1);
+        h.Add(T0.AddMinutes(10), 2);
+        var values = h.Values(TimeSpan.FromMinutes(1), 100, T0.AddMinutes(10));
+        Assert.Equal(1, values.Count);
+    }
+
+    private static BenchmarkResult R(double score, string conditions, BenchmarkKind kind = BenchmarkKind.Cpu) =>
+        new(Guid.NewGuid(), T0, kind, "t", score, "pts", conditions, null);
+
+    [Fact]
+    public void Benchmark_SameConditions_ComputesDeltaWithoutWarning()
+    {
+        var c = BenchmarkComparer.Compare(R(100, "A"), R(110, "A"));
+        Assert.True(c.SameConditions);
+        Assert.Equal(10.0, Math.Round(c.DeltaPercent, 6));
+        Assert.True(c.Warning is null);
+    }
+
+    [Fact]
+    public void Benchmark_DifferentConditions_WarnsExplicitly()
+    {
+        var c = BenchmarkComparer.Compare(R(100, "Performances élevées"), R(90, "Économie d'énergie"));
+        Assert.False(c.SameConditions);
+        Assert.True(c.Warning is not null);
+    }
+
+    [Fact]
+    public void Benchmark_DifferentKinds_Throws()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            BenchmarkComparer.Compare(R(100, "A"), R(100, "A", BenchmarkKind.Ram)));
+    }
+
+    [Fact]
+    public void Hotkey_Parse_ValidAndNormalized()
+    {
+        Assert.True(Hotkey.TryParse("ctrl + shift + f10", out var h));
+        Assert.Equal("Ctrl+Shift+F10", h!.ToString());
+    }
+
+    [Fact]
+    public void Hotkey_Parse_RejectsMissingModifierOrBadKey()
+    {
+        Assert.False(Hotkey.TryParse("F10", out _));
+        Assert.False(Hotkey.TryParse("Ctrl+", out _));
+        Assert.False(Hotkey.TryParse("Ctrl+F99", out _));
+        Assert.False(Hotkey.TryParse("Ctrl+A+B", out _));
+        Assert.False(Hotkey.TryParse("", out _));
+    }
+}

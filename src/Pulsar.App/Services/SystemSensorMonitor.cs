@@ -1,0 +1,183 @@
+using System.Runtime.InteropServices;
+using LibreHardwareMonitor.Hardware;
+using Pulsar.Core.Models;
+
+namespace Pulsar.App.Services;
+
+/// <summary>
+/// Capteurs en temps réel : charge CPU et RAM par l'API Windows (toujours disponibles, sans droits particuliers),
+/// températures / fréquences / puissance / GPU par LibreHardwareMonitor quand le pilote de capteurs répond.
+/// Ce que les capteurs ne fournissent pas reste « Non disponible ».
+/// </summary>
+public sealed class SystemSensorMonitor : ISensorMonitor
+{
+    private readonly Computer? _computer;
+    private ulong _lastIdle, _lastTotal;
+    private bool _hasPrevious;
+
+    /// <summary>Explication à afficher quand la bibliothèque de capteurs n'est pas utilisable.</summary>
+    public string? Note { get; }
+
+    public SystemSensorMonitor()
+    {
+        try
+        {
+            _computer = new Computer { IsCpuEnabled = true, IsGpuEnabled = true, IsStorageEnabled = true };
+            _computer.Open();
+        }
+        catch (Exception ex)
+        {
+            // Le chargement d'un pilote tiers peut échouer de multiples façons : on journalise et on continue
+            // avec les seules données Windows plutôt que de bloquer l'application.
+            App.Log("Bibliothèque de capteurs indisponible : " + ex);
+            Note = "Capteurs matériels indisponibles (" + ex.GetType().Name + ").";
+            _computer = null;
+        }
+    }
+
+    public SensorSnapshot Read()
+    {
+        var now = DateTimeOffset.Now;
+        var cpuLoad = ReadCpuLoad();
+        var (ramUsed, ramAvailable) = ReadRam();
+
+        var cpuTemp = SensorValue.Unavailable("°C");
+        var cpuFreq = SensorValue.Unavailable("MHz");
+        var cpuPower = SensorValue.Unavailable("W");
+        var gpuLoad = SensorValue.Unavailable("%");
+        var gpuTemp = SensorValue.Unavailable("°C");
+        var gpuFreq = SensorValue.Unavailable("MHz");
+        var gpuPower = SensorValue.Unavailable("W");
+        var vramUsed = SensorValue.Unavailable("B");
+        var storage = new List<StorageReading>();
+
+        if (_computer is not null)
+        {
+            foreach (var hw in _computer.Hardware)
+            {
+                try
+                {
+                    UpdateAll(hw);
+                    switch (hw.HardwareType)
+                    {
+                        case HardwareType.Cpu:
+                            ReadCpu(hw, ref cpuTemp, ref cpuFreq, ref cpuPower);
+                            break;
+                        case HardwareType.Storage:
+                            var t = Pick(hw, SensorType.Temperature, "Temperature", "Composite");
+                            storage.Add(new StorageReading(hw.Name, Make(t, "°C")));
+                            break;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    App.Log($"Lecture capteurs {hw.Name} : {ex.Message}");
+                }
+            }
+
+            var gpu = _computer.Hardware
+                .Where(h => h.HardwareType is HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel)
+                .OrderBy(h => h.HardwareType == HardwareType.GpuIntel ? 1 : 0) // carte dédiée avant GPU intégré
+                .FirstOrDefault();
+            if (gpu is not null)
+            {
+                gpuLoad = Make(Pick(gpu, SensorType.Load, "GPU Core"), "%");
+                gpuTemp = Make(Pick(gpu, SensorType.Temperature, "GPU Core"), "°C");
+                gpuFreq = Make(Pick(gpu, SensorType.Clock, "GPU Core"), "MHz");
+                gpuPower = Make(Pick(gpu, SensorType.Power, "GPU Package", "GPU Power", "Package"), "W");
+                var vram = Pick(gpu, SensorType.SmallData, "GPU Memory Used");
+                if (vram.HasValue) vramUsed = new SensorValue(vram.Value * 1024.0 * 1024.0, "B");
+            }
+        }
+
+        return new SensorSnapshot(now,
+            cpuLoad, cpuTemp, cpuFreq, cpuPower,
+            gpuLoad, gpuTemp, gpuFreq, gpuPower,
+            ramUsed, ramAvailable, vramUsed, storage);
+    }
+
+    // ---------- Charge CPU et RAM (API Windows) ----------
+
+    private SensorValue ReadCpuLoad()
+    {
+        if (!NativeMethods.GetSystemTimes(out var idle, out var kernel, out var user))
+            return SensorValue.Unavailable("%");
+
+        var idleNow = idle.Value;
+        var totalNow = kernel.Value + user.Value; // le temps noyau inclut le temps d'inactivité
+        var result = SensorValue.Unavailable("%");
+        if (_hasPrevious && totalNow > _lastTotal)
+        {
+            var total = totalNow - _lastTotal;
+            var busy = total - (idleNow - _lastIdle);
+            result = new SensorValue(Math.Clamp(busy * 100.0 / total, 0, 100), "%");
+        }
+        _lastIdle = idleNow;
+        _lastTotal = totalNow;
+        _hasPrevious = true;
+        return result;
+    }
+
+    private static (SensorValue Used, SensorValue Available) ReadRam()
+    {
+        var mem = new NativeMethods.MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<NativeMethods.MEMORYSTATUSEX>() };
+        if (!NativeMethods.GlobalMemoryStatusEx(ref mem))
+            return (SensorValue.Unavailable("B"), SensorValue.Unavailable("B"));
+        return (new SensorValue(mem.ullTotalPhys - mem.ullAvailPhys, "B"), new SensorValue(mem.ullAvailPhys, "B"));
+    }
+
+    // ---------- LibreHardwareMonitor ----------
+
+    private static void ReadCpu(IHardware cpu, ref SensorValue temp, ref SensorValue freq, ref SensorValue power)
+    {
+        var sensors = AllSensors(cpu).Where(s => s.Value.HasValue).ToList();
+
+        var temps = sensors.Where(s => s.SensorType == SensorType.Temperature).ToList();
+        var chosen = temps.FirstOrDefault(s => Has(s, "Package") || Has(s, "Tctl") || Has(s, "Tdie"))
+                     ?? temps.FirstOrDefault(s => Has(s, "Average"));
+        if (chosen?.Value is { } tv) temp = new SensorValue(tv, "°C");
+        else if (temps.Count > 0) temp = new SensorValue(temps.Max(s => s.Value!.Value), "°C");
+
+        var clocks = sensors.Where(s => s.SensorType == SensorType.Clock && s.Name.StartsWith("Core #", StringComparison.OrdinalIgnoreCase)).ToList();
+        if (clocks.Count > 0) freq = new SensorValue(clocks.Average(s => s.Value!.Value), "MHz");
+
+        var pw = sensors.FirstOrDefault(s => s.SensorType == SensorType.Power && (Has(s, "Package") || Has(s, "CPU")));
+        if (pw?.Value is { } pv) power = new SensorValue(pv, "W");
+    }
+
+    private static bool Has(ISensor s, string part) => s.Name.Contains(part, StringComparison.OrdinalIgnoreCase);
+
+    private static void UpdateAll(IHardware hw)
+    {
+        hw.Update();
+        foreach (var sub in hw.SubHardware) UpdateAll(sub);
+    }
+
+    private static IEnumerable<ISensor> AllSensors(IHardware hw)
+    {
+        foreach (var s in hw.Sensors) yield return s;
+        foreach (var sub in hw.SubHardware)
+            foreach (var s in AllSensors(sub)) yield return s;
+    }
+
+    /// <summary>Premier capteur du type demandé dont le nom contient l'un des motifs, sinon le premier du type.</summary>
+    private static float? Pick(IHardware hw, SensorType type, params string[] preferredNames)
+    {
+        var candidates = AllSensors(hw).Where(s => s.SensorType == type && s.Value.HasValue).ToList();
+        foreach (var name in preferredNames)
+        {
+            var match = candidates.FirstOrDefault(s => Has(s, name));
+            if (match is not null) return match.Value;
+        }
+        return candidates.FirstOrDefault()?.Value;
+    }
+
+    private static SensorValue Make(float? value, string unit) =>
+        value.HasValue ? new SensorValue(value.Value, unit) : SensorValue.Unavailable(unit);
+
+    public void Dispose()
+    {
+        try { _computer?.Close(); }
+        catch (Exception ex) { App.Log("Fermeture capteurs : " + ex.Message); }
+    }
+}

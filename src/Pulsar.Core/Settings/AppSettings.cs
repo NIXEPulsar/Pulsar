@@ -28,6 +28,8 @@ public sealed class AppSettings
     public int RefreshIntervalMs { get; set; } = 1000;
     public int HistoryRetentionDays { get; set; } = 30;
     public string? BackupDirectory { get; set; }
+    /// <summary>Vrai une fois l'analyse automatique du premier lancement effectuée.</summary>
+    public bool FirstRunCompleted { get; set; }
 
     public bool OverlayEnabled { get; set; }
     /// <summary>Raccourci d'affichage de l'overlay (modificateurs + touche).</summary>
