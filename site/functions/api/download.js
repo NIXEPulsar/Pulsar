@@ -1,12 +1,17 @@
 // Téléchargement : redirige vers le véritable fichier publié depuis l'administration.
 // ?edition=premium : installateur Premium (il reste verrouillé tant qu'une licence n'est pas activée). Sinon : la Démo.
 import { first } from '../_lib/db.js';
-import { githubRelease } from '../_lib/github.js';
+import { githubRelease, latestDownloadUrl } from '../_lib/github.js';
 
 export async function onRequestGet({ env, request }) {
   const edition = new URL(request?.url || 'https://x/').searchParams.get('edition') === 'premium' ? 'premium' : 'demo';
   const r = await first(env, 'SELECT download_url FROM releases WHERE is_current = 1 AND edition = ? ORDER BY id DESC LIMIT 1', edition).catch(() => null);
-  if (!r) { const g = await githubRelease(env, edition); if (g) return Response.redirect(g.download_url, 302); }
+  if (!r) {
+    const g = await githubRelease(env, edition);
+    if (g) return Response.redirect(g.download_url, 302);
+    const u = latestDownloadUrl(env, edition);
+    if (u) return Response.redirect(u, 302);
+  }
   if (!r) return new Response('Aucune version n\'est publiée pour le moment. Revenez bientôt.', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
   return Response.redirect(r.download_url, 302);
 }

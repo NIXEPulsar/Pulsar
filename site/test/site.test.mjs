@@ -135,7 +135,24 @@ test('sans version saisie, le site lit la dernière version du dépôt public (a
     const p = (await (await release(q('/api/release', '?edition=premium'))).json()).release;
     assert.equal(p.size_bytes, 456); assert.equal(p.sha256, 'c'.repeat(64));
     assert.equal((await download(q('/api/download', ''))).headers.get('location'), 'https://github.com/o/Pulsar-releases/releases/download/v1.0.91/PulsarDemoSetup.exe');
-    globalThis.fetch = async () => new Response('{}', { status: 404 });
-    assert.equal((await download(q('/api/download', ''))).status, 404);
   } finally { globalThis.fetch = realFetch; }
+});
+
+test('API GitHub indisponible : le téléchargement reste possible via le lien « latest »', async () => {
+  const env = await makeEnv({ RELEASES_REPO: 'o/Pulsar-releases' });
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response('{}', { status: 403 });
+  try {
+    const q = (path, query) => ({ env, request: new Request('https://pulsar.test' + path + query) });
+    assert.equal((await download(q('/api/download', ''))).headers.get('location'), 'https://github.com/o/Pulsar-releases/releases/latest/download/PulsarDemoSetup.exe');
+    assert.equal((await download(q('/api/download', '?edition=premium'))).headers.get('location'), 'https://github.com/o/Pulsar-releases/releases/latest/download/PulsarSetup.exe');
+    const r = (await (await release(q('/api/release', ''))).json()).release;
+    assert.equal(r.version, null);
+  } finally { globalThis.fetch = realFetch; }
+});
+
+test('sans dépôt configuré et sans version, le téléchargement reste en 404 (aucun lien inventé)', async () => {
+  const env = await makeEnv({ RELEASES_REPO: '' });
+  assert.equal((await download({ env, request: new Request('https://pulsar.test/api/download') })).status, 404);
+  assert.equal((await (await release({ env, request: new Request('https://pulsar.test/api/release') })).json()).release, null);
 });

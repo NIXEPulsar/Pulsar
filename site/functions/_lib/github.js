@@ -27,3 +27,10 @@ export async function githubRelease(env, edition) {
     };
   } catch { return null; }
 }
+
+// Lien de secours : GitHub redirige « latest/download/<fichier> » vers la dernière version publiée (sans appel d'API).
+export function latestDownloadUrl(env, edition) {
+  const repo = String(env.RELEASES_REPO || '');
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return null;
+  return `https://github.com/${repo}/releases/latest/download/${FILES[edition === 'premium' ? 'premium' : 'demo']}`;
+}
