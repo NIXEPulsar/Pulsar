@@ -1,21 +1,25 @@
 {
   "_aide": "Renseignez ces champs avant la mise en ligne, puis lancez : npm run build. Tout champ vide s'affiche « À compléter » sur le site et est signalé par le script.",
-  "siteUrl": "https://pulsar.example",
+  "siteUrl": "https://pulsar-5ce.pages.dev",
   "price": "12,99 €",
   "seller": {
-    "name": "",
+    "name": "Doro Antonino",
     "legalForm": "",
     "address": "",
-    "email": "",
+    "email": "pulsar.suport@gmail.com",
     "siret": "",
     "vat": "",
-    "publisher": ""
+    "publisher": "Doro Antonino"
   },
   "host": {
     "name": "Cloudflare, Inc.",
     "address": "101 Townsend St, San Francisco, CA 94107, États-Unis",
     "url": "https://www.cloudflare.com"
   },
-  "mediator": { "name": "", "address": "", "url": "" },
-  "supportDelay": ""
+  "mediator": {
+    "name": "",
+    "address": "",
+    "url": ""
+  },
+  "supportDelay": "sous 48 h ouvrées"
 }
