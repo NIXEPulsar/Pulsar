@@ -37,6 +37,8 @@ export function checkoutParams(env, { email }) {
     'consent_collection[terms_of_service]': 'required',
     'custom_text[terms_of_service_acceptance][message]':
       "J'accepte les CGV. Je demande la livraison immédiate de ma licence numérique et je reconnais perdre mon droit de rétractation dès sa fourniture.",
+    // Le vendeur reste PULSAR (CGV, mentions légales) : on désactive « Managed Payments » de Stripe, qui interdit le texte de consentement.
+    'managed_payments[enabled]': 'false',
     'invoice_creation[enabled]': 'true',
     'metadata[product]': 'pulsar-premium',
     'payment_intent_data[description]': 'PULSAR Premium - licence personnelle',
