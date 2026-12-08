@@ -781,5 +781,6 @@ public static class EnglishCatalog
         ("Inactif", "Off"),
         ("FPS en jeu : ON", "In-game FPS: ON"),
         ("FPS en jeu : OFF", "In-game FPS: OFF"),
+        ("En attente de la première mesure…", "Waiting for the first measurement…"),
     };
 }

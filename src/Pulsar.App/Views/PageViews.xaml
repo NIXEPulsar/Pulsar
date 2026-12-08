@@ -219,8 +219,14 @@
     <DataTemplate DataType="{x:Type vm:HardwareMonitorViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,12,0">
-                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
-                <c:LTextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" Margin="0,6,0,16" />
+                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
+                <c:LTextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" Margin="0,6,0,12" />
+                <Border Style="{StaticResource GlowCard}" Margin="0,0,0,14" Padding="16,12">
+                    <StackPanel>
+                        <TextBlock Text="{Binding LiveText}" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Coverage}" Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="0,6,0,0" />
+                    </StackPanel>
+                </Border>
 
                 <WrapPanel Margin="0,0,0,16">
                     <StackPanel Margin="0,0,32,8">

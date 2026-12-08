@@ -76,6 +76,11 @@ public sealed class HardwareMonitorViewModel : PageViewModel
     public ChoiceGroup Period { get; }
     /// <summary>Sélecteur de fréquence d'actualisation (réglage partagé avec la page Settings).</summary>
     public ChoiceGroup Refresh_ { get; }
+    private string _liveText = "En attente de la première mesure…", _coverage = "";
+    /// <summary>Fraîcheur réelle de la dernière mesure (heure de l'échantillon) : prouve que le suivi est vivant.</summary>
+    public string LiveText { get => _liveText; private set => Set(ref _liveText, value); }
+    /// <summary>Quels capteurs répondent réellement sur ce PC.</summary>
+    public string Coverage { get => _coverage; private set => Set(ref _coverage, value); }
     public string SensorNote { get => _sensorNote; private set => Set(ref _sensorNote, value); }
 
     protected override void OnActiveChanged()
@@ -99,6 +104,11 @@ public sealed class HardwareMonitorViewModel : PageViewModel
     private void Refresh(SensorSnapshot s)
     {
         SensorNote = _ctx.SensorNote ?? "";
+        LiveText = $"● En direct · dernière mesure {s.Timestamp.LocalDateTime:HH:mm:ss} · actualisation {_ctx.Settings.Current.RefreshIntervalMs / 1000.0:0.##} s";
+        string Ok(string n, bool b) => (b ? "✔ " : "✘ ") + n;
+        Coverage = string.Join("   ", Ok("CPU charge", s.CpuLoad.Value.HasValue), Ok("CPU temp.", s.CpuTemperature.Value.HasValue),
+            Ok("CPU fréq.", s.CpuFrequency.Value.HasValue), Ok("GPU charge", s.GpuLoad.Value.HasValue), Ok("GPU temp.", s.GpuTemperature.Value.HasValue),
+            Ok("GPU fréq.", s.GpuFrequency.Value.HasValue), Ok("RAM", s.RamUsedBytes.Value.HasValue), Ok("VRAM", s.VramUsedBytes.Value.HasValue));
         foreach (var card in Cards)
             foreach (var m in card.Metrics) m.Update(_ctx.Monitoring, s, _span);
 
