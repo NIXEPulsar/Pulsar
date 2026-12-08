@@ -232,3 +232,24 @@ jobs:
           gh release delete latest --yes --cleanup-tag 2>$null
           $global:LASTEXITCODE = 0
           gh release create latest Pulsar.exe setup\PulsarSetup.exe --prerelease --title "PULSAR - dernière version" --notes "Version compilée automatiquement depuis la branche main (build n°$env:GITHUB_RUN_NUMBER). Pulsar.exe : programme autonome, sans installation. PulsarSetup.exe : installateur."
+      - name: Publier l'installateur dans le dépôt public de téléchargement (si configuré)
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          REPO: ${{ vars.PULSAR_RELEASES_REPO }}
+        run: |
+          if (-not $env:GH_TOKEN -or -not $env:REPO) { "Dépôt public de téléchargement non configuré (secret RELEASES_TOKEN et variable PULSAR_RELEASES_REPO) : étape ignorée."; exit 0 }
+          $v = "1.0.$env:GITHUB_RUN_NUMBER"
+          $f = "setup\PulsarSetup.exe"
+          $sha = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower()
+          $size = (Get-Item $f).Length
+          gh release create "v$v" $f --repo $env:REPO --title "PULSAR $v" --notes "PULSAR $v. SHA-256 de PulsarSetup.exe : $sha"
+          if ($LASTEXITCODE -ne 0) { throw "Publication dans $($env:REPO) échouée." }
+          $url = "https://github.com/$($env:REPO)/releases/download/v$v/PulsarSetup.exe"
+          "À saisir dans /admin > Versions :"
+          "  Version : $v"
+          "  Lien    : $url"
+          "  Taille  : $size"
+          "  SHA-256 : $sha"
+          "PUBLISHED version=$v url=$url size=$size sha256=$sha" | Out-File -Append $env:GITHUB_STEP_SUMMARY
