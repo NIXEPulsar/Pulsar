@@ -65,7 +65,7 @@
     <DataTemplate DataType="{x:Type vm:PulsarBoostViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,12,0">
-                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
                 <c:LTextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,16" />
 
                 <!-- Analyse en cours -->
@@ -93,7 +93,7 @@
                             <c:LTextBlock DockPanel.Dock="Right" Text="{Binding ProgressPhase}" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" />
                             <c:LTextBlock Text="{Binding ProgressTitle}" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" />
                         </DockPanel>
-                        <ProgressBar Minimum="0" Maximum="1" Value="{Binding ProgressValue, Mode=OneWay}" Height="10" />
+                        <ProgressBar Minimum="0" Maximum="1" Value="{Binding ProgressValue, Mode=OneWay}" Style="{StaticResource GlowProgress}" />
                     </StackPanel>
                 </Border>
 
@@ -169,7 +169,7 @@
     <DataTemplate DataType="{x:Type vm:RecoveryViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,12,0">
-                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
                 <c:LTextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,16" />
                 <c:LTextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,12" MinHeight="20" />
 
@@ -235,7 +235,7 @@
     <DataTemplate DataType="{x:Type vm:AdvancedToolsViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,12,0">
-                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
                 <c:LTextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,16" />
                 <ContentControl Content="{Binding Picker}" Margin="0,0,0,16" />
                 <ContentControl Content="{Binding Current}" ContentTemplate="{StaticResource ToolSectionBody}" />
@@ -271,7 +271,7 @@
     <DataTemplate DataType="{x:Type vm:GamingViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,12,0">
-                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
                 <c:LTextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,6" />
                 <c:LTextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
 
@@ -540,7 +540,7 @@
     <DataTemplate DataType="{x:Type vm:PerformanceTestViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,12,0">
-                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
                 <c:LTextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,6" />
                 <c:LTextBlock Text="{Binding Status}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
 
@@ -567,7 +567,7 @@
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"><StackPanel>
                     <c:LTextBlock Text="{Binding StepText}" FontWeight="SemiBold" />
                     <c:LTextBlock Text="{Binding StepInfo}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8" />
-                    <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress, Mode=OneWay}" Height="6" Foreground="{StaticResource AccentBrush}" Background="#13243A" BorderThickness="0" />
+                    <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress, Mode=OneWay}" Height="6" Style="{StaticResource GlowProgress}" />
                 </StackPanel></Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12" Visibility="{Binding HasReport, Converter={StaticResource BoolToVis}}"><StackPanel>
@@ -651,7 +651,7 @@
     <DataTemplate DataType="{x:Type vm:HistoryViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,12,0">
-                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
                 <c:LTextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,6" />
                 <c:LTextBlock Text="{Binding Status}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
 

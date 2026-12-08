@@ -10,7 +10,7 @@
     <!-- Page non réalisée : le dit honnêtement, ne simule rien. -->
     <DataTemplate DataType="{x:Type vm:PageViewModel}">
         <DockPanel>
-            <c:LTextBlock DockPanel.Dock="Top" Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+            <c:LTextBlock DockPanel.Dock="Top" Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
             <c:LTextBlock DockPanel.Dock="Top" Text="{Binding Description}" Style="{StaticResource Muted}"
                        FontSize="14" TextWrapping="Wrap" Margin="0,6,0,24" />
             <Border Style="{StaticResource Card}" VerticalAlignment="Top">
@@ -84,7 +84,7 @@
                             <c:LTextBlock Text="SSD" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
                             <TextBlock Text="{Binding SsdText}" FontSize="26" FontWeight="Bold" Margin="0,6,0,0" />
                             <TextBlock Text="{Binding SsdSub}" Style="{StaticResource Muted}" FontSize="11" />
-                            <ProgressBar Value="{Binding SsdRatio, Mode=OneWay}" Maximum="100" Height="6" Margin="0,16,0,0" Foreground="{StaticResource AccentBrush}" Background="#1A2636" BorderThickness="0" />
+                            <ProgressBar Value="{Binding SsdRatio, Mode=OneWay}" Maximum="100" Height="6" Margin="0,16,0,0" Style="{StaticResource GlowProgress}" />
                         </StackPanel>
                     </Border>
                 </UniformGrid>
@@ -287,7 +287,7 @@
     <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,12,0" MaxWidth="820" HorizontalAlignment="Left">
-                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
                 <c:LTextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,6,0,16" MinHeight="20" />
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>

@@ -172,6 +172,21 @@
         </Setter>
     </Style>
 
+    <!-- Barre de progression : piste arrondie, remplissage dégradé cyan (la valeur reste la vraie progression). -->
+    <Style x:Key="GlowProgress" TargetType="ProgressBar">
+        <Setter Property="Height" Value="8" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ProgressBar">
+                    <Grid>
+                        <Border Background="#13243A" CornerRadius="4" BorderBrush="#1B3550" BorderThickness="1" />
+                        <Border x:Name="PART_Track"><Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="4" Background="{StaticResource AccentGradientBrush}" /></Border>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="Card" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource GlowCardBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource GlowBorderBrush}" />
