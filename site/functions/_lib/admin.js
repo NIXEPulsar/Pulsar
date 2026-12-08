@@ -19,7 +19,8 @@ export const clearCookie = () => `${COOKIE}=; HttpOnly; Secure; SameSite=Strict;
 
 export function checkToken(env, token) {
   secretFor(env);
-  return typeof token === 'string' && safeEqual(token, env.ADMIN_TOKEN);
+  // Espaces ou retour à la ligne ajoutés par erreur au copier-coller (côté Cloudflare ou dans le champ) : ignorés.
+  return typeof token === 'string' && safeEqual(token.trim(), env.ADMIN_TOKEN.trim());
 }
 
 export async function isAdmin(request, env) {

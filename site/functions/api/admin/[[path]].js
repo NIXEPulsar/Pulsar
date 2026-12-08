@@ -17,7 +17,10 @@ async function route(ctx) {
   if (key === 'login' && method === 'POST') {
     await rateLimit(env, 'adm:' + clientIp(request), 8, 900);
     const b = await readJson(request);
-    if (!checkToken(env, b.token)) throw new HttpError(401, 'bad_credentials', 'Jeton incorrect.');
+    if (!checkToken(env, b.token)) {
+      const got = typeof b.token === 'string' ? b.token.trim().length : 0;
+      throw new HttpError(401, 'bad_credentials', `Jeton incorrect (reçu : ${got} caractères ; le serveur en attend ${env.ADMIN_TOKEN.trim().length}).`);
+    }
     return json({ ok: true }, 200, { 'set-cookie': await makeSessionCookie(env) });
   }
   if (key === 'logout' && method === 'POST') return json({ ok: true }, 200, { 'set-cookie': clearCookie() });
