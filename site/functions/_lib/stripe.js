@@ -14,7 +14,11 @@ export async function stripeRequest(env, path, params) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     console.error('Stripe a refusé la requête :', res.status, JSON.stringify(data && data.error || data));
-    throw new HttpError(502, 'payment_unavailable', 'Le service de paiement est indisponible. Réessayez plus tard.');
+    // Erreur de configuration côté Stripe (clé, prix, adresse des CGV...) : on joint le message de Stripe pour la corriger vite.
+    // Ces messages ne contiennent aucun secret (les clés y sont masquées).
+    const e = data && data.error;
+    const detail = e && ['invalid_request_error', 'authentication_error'].includes(e.type) && e.message ? ' (Détail Stripe : ' + String(e.message).slice(0, 220) + ')' : '';
+    throw new HttpError(502, 'payment_unavailable', 'Le service de paiement est indisponible. Réessayez plus tard.' + detail);
   }
   return data;
 }
