@@ -96,6 +96,10 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        // Filet de sécurité : si quoi que ce soit empêche le processus de se terminer, il est arrêté après 4 s
+        // (un thread d'arrière-plan : il ne retarde jamais une fermeture normale).
+        var watchdog = new Thread(() => { Thread.Sleep(4000); Environment.Exit(Environment.ExitCode); }) { IsBackground = true };
+        watchdog.Start();
         Context?.Dispose(); // arrêt propre de la boucle de mesure et du pilote de capteurs
         base.OnExit(e);
     }

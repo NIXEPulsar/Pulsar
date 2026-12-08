@@ -100,7 +100,7 @@ public sealed class SystemSensorMonitor : ISensorMonitor
                 catch (Exception ex) { App.Log("Lecture capteurs matériels : " + ex.Message); }
                 var took = Environment.TickCount64 - t0;
                 if (took > 3000 && !slow) { slow = true; App.Log($"Lecture des capteurs matériels lente : {took} ms (la charge CPU et la RAM restent en temps réel)."); }
-                await Task.Delay(1000).ConfigureAwait(false);
+                for (var i = 0; i < 10 && !_stopped; i++) await Task.Delay(100).ConfigureAwait(false);
             }
         });
     }
@@ -253,6 +253,16 @@ public sealed class SystemSensorMonitor : ISensorMonitor
     public void Dispose()
     {
         _stopped = true;
+        // Ne jamais fermer la bibliothèque pendant qu'une lecture matérielle est en cours : cela peut bloquer la fermeture de PULSAR.
+        try
+        {
+            if (_hwLoop is not null && !_hwLoop.Wait(TimeSpan.FromSeconds(3)))
+            {
+                App.Log("Fermeture capteurs : lecture matérielle encore en cours, fermeture de la bibliothèque abandonnée (le processus se termine).");
+                return;
+            }
+        }
+        catch (AggregateException) { }
         try { _computer?.Close(); }
         catch (Exception ex) { App.Log("Fermeture capteurs : " + ex.Message); }
     }

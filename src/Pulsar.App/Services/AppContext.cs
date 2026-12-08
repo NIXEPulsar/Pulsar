@@ -115,9 +115,11 @@ public sealed class PulsarContext : IDisposable
 
     public void Dispose()
     {
-        Watcher.Dispose();
-        Fps.Dispose();
-        Overlay.Dispose();
-        Monitoring.Dispose();
+        // Chaque arrêt est isolé : l'échec de l'un ne doit jamais empêcher l'arrêt de la mesure FPS (assistant et PresentMon).
+        void Safe(string name, Action a) { try { a(); } catch (Exception ex) { App.Log($"Fermeture ({name}) : {ex.Message}"); } }
+        Safe("mesure FPS", Fps.Dispose);
+        Safe("surveillance des jeux", Watcher.Dispose);
+        Safe("overlay", Overlay.Dispose);
+        Safe("capteurs", Monitoring.Dispose);
     }
 }
