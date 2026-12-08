@@ -21,6 +21,16 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
+        <!-- Arrière-plan : halos bleus très discrets (dégradés radiaux, aucun effet logiciel coûteux, rien d'animé). -->
+        <Grid Grid.ColumnSpan="2" IsHitTestVisible="False" ClipToBounds="True">
+            <Ellipse Width="900" Height="700" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-260,-240,0">
+                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#2200B8E6" Offset="0" /><GradientStop Color="#0A0090C8" Offset="0.55" /><GradientStop Color="#0000A0D0" Offset="1" /></RadialGradientBrush></Ellipse.Fill>
+            </Ellipse>
+            <Ellipse Width="800" Height="640" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="120,0,0,-300">
+                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#1A2F6BFF" Offset="0" /><GradientStop Color="#082F6BFF" Offset="0.6" /><GradientStop Color="#002F6BFF" Offset="1" /></RadialGradientBrush></Ellipse.Fill>
+            </Ellipse>
+        </Grid>
+
         <!-- Barre latérale -->
         <Border Grid.Column="0" BorderBrush="#161C23" BorderThickness="0,0,1,0">
             <Border.Background>

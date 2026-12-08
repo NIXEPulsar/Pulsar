@@ -125,8 +125,8 @@
         <GradientStop Color="#071A26" Offset="1" />
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="GlowCardBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#0F1A2B" Offset="0" />
-        <GradientStop Color="#0B1422" Offset="1" />
+        <GradientStop Color="#D90F1A2B" Offset="0" />
+        <GradientStop Color="#D90B1422" Offset="1" />
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="GlowBorderBrush" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#1E4B66" Offset="0" />
