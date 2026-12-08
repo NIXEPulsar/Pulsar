@@ -69,7 +69,7 @@ ${script ? `<script src="/js/${script}" defer></script>` : ''}
 let count = 0;
 const pages = [];
 for (const file of readdirSync(new URL('./pages/', import.meta.url)).filter((f) => f.endsWith('.html'))) {
-  const raw = readFileSync(new URL('./pages/' + file, import.meta.url), 'utf8');
+  const raw = readFileSync(new URL('./pages/' + file, import.meta.url), 'utf8').replace(/\r\n/g, '\n'); // Windows (CRLF) ou Linux (LF)
   const m = /^<!--meta (\{[\s\S]*?\}) -->\n/.exec(raw);
   if (!m) throw new Error(file + ' : bloc meta manquant');
   const meta = JSON.parse(m[1]);
