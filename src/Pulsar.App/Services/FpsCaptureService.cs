@@ -241,6 +241,7 @@ public sealed class FpsCaptureService : IDisposable
         }
         if (!args[2].StartsWith(@"Local\PulsarFpsStop-", StringComparison.Ordinal)) return 3;
         if (!PresentMonTool.TryPrepare(out var pm, out var err)) { App.Log("Assistant FPS : " + err); Note(err); return 3; }
+        EtwSessions.StopStale(Note); // sessions laissées ouvertes par un arrêt forcé précédent (cause de l'erreur 1450)
 
         try
         {
@@ -257,7 +258,7 @@ public sealed class FpsCaptureService : IDisposable
             // le suivi GPU/entrées. Vérifié en CI : en mode complet, PresentMon retient les images tant qu'aucun écran ne les affiche ;
             // dans ce mode elles arrivent à la cadence réelle (colonne MsBetweenPresents).
             foreach (var a in new[] { "--output_stdout", "--no_track_display", "--no_track_gpu", "--no_track_input", "--stop_existing_session",
-                                      "--session_name", "PulsarFps" + Environment.ProcessId, "--no_console_stats" })
+                                      "--session_name", EtwSessions.SessionName, "--no_console_stats" })
                 psi.ArgumentList.Add(a);
             var diag = csv + ".log";
             using var log = new StreamWriter(diag, false) { AutoFlush = true };
@@ -335,6 +336,7 @@ public sealed class FpsCaptureService : IDisposable
                                                   string.Join("\n", selector.Top(6).Select(t => $"{t.App}={t.Frames}"))); }
                 catch (IOException) { }
             }
+            EtwSessions.StopStale(Note);
             return 0;
         }
         catch (Exception ex) when (ex is IOException or WaitHandleCannotBeOpenedException or Win32Exception or InvalidOperationException)
@@ -405,7 +407,13 @@ public sealed class FpsCaptureService : IDisposable
             using var fs = new FileStream(_csv + ".log", FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             using var sr = new StreamReader(fs);
             var lines = sr.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            var err = lines.LastOrDefault(l => l.StartsWith("ERR ", StringComparison.Ordinal) || l.Contains("Lancement impossible") || l.Contains("s'est arrêté") || l.StartsWith("Assistant", StringComparison.Ordinal));
+            // L'erreur réelle de PresentMon (« ERR … ») prime sur la ligne générique « s'est arrêté ».
+            var err = lines.LastOrDefault(l => l.StartsWith("ERR ", StringComparison.Ordinal))
+                      ?? lines.LastOrDefault(l => l.Contains("Lancement impossible") || l.Contains("s'est arrêté") || l.StartsWith("Assistant", StringComparison.Ordinal));
+            if (err is not null && err.Contains("error code 1450"))
+                return "Windows a refusé de démarrer la session de suivi des images (erreur 1450 : trop de sessions de suivi ouvertes). PULSAR a nettoyé les siennes : relancez la mesure. Si l'erreur revient, redémarrez Windows.";
+            if (err is not null && err.Contains("access denied", StringComparison.OrdinalIgnoreCase))
+                return "Accès refusé au suivi des images : acceptez la demande d'autorisation Windows, ou ajoutez votre compte au groupe « Performance Log Users ».";
             return err;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
