@@ -46,6 +46,10 @@ public partial class App : Application
             new FrameworkPropertyMetadata(System.Windows.Markup.XmlLanguage.GetLanguage(culture.IetfLanguageTag)));
         Context = new PulsarContext(Settings, Dispatcher);
         Context.Monitoring.Start();
+        // Modes de vérification automatique (captures, auto-tests) : ils quittent seuls ; « --demo » les fait tourner en version Démo.
+        var diagnostic = Array.Exists(Args, a => a is "--screenshots" or "--fps-selftest" or "--gpu-selftest");
+        if (diagnostic && !Array.Exists(Args, a => a == "--demo")) { Context.License.EnableDiagnosticPremium(); Context.UpdateWatcher(); }
+        if (!diagnostic) Context.StartLicenseChecks();
 
         // Aucune exception ne doit fermer l'application sans trace.
         DispatcherUnhandledException += (_, args) =>

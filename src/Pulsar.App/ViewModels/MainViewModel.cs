@@ -17,7 +17,11 @@ public sealed class MainViewModel : ViewModelBase
         Pages = PageCatalog.CreateAll(ctx);
         _currentPage = Pages[0];
         _currentPage.IsSelected = true;
-        _currentPage.IsActive = true;
+        _displayPage = _currentPage;
+        UpdateDisplay();
+        // Licence activée, retirée ou expirée : les pages Premium se verrouillent ou se déverrouillent aussitôt.
+        var ui = System.Windows.Application.Current?.Dispatcher;
+        ctx.License.Changed += () => { if (ui is not null) ui.BeginInvoke(new Action(UpdateDisplay)); };
 
         NavigateCommand = new RelayCommand(p => { if (p is PageViewModel page) CurrentPage = page; });
         ctx.NavigateTo = title => { if (Pages.FirstOrDefault(x => x.Title == title) is { } page) CurrentPage = page; };
@@ -46,8 +50,21 @@ public sealed class MainViewModel : ViewModelBase
             previous.IsSelected = false;
             previous.IsActive = false;
             value.IsSelected = true;
-            value.IsActive = true;
+            UpdateDisplay();
         }
+    }
+
+    private PageViewModel _displayPage;
+    /// <summary>Page affichée : la page courante, ou sa fiche « fonction Premium » tant qu'aucune licence valide n'est active.</summary>
+    public PageViewModel DisplayPage { get => _displayPage; private set => Set(ref _displayPage, value); }
+
+    private void UpdateDisplay()
+    {
+        var page = _currentPage;
+        var locked = page.RequiresPremium && !_ctx.License.IsPremium;
+        // Une page verrouillée ne travaille pas en arrière-plan (aucune lecture, aucun chargement).
+        page.IsActive = !locked;
+        DisplayPage = locked ? new LockedPageViewModel(page, _ctx) : page;
     }
 
     public string? Notification
@@ -60,11 +77,11 @@ public sealed class MainViewModel : ViewModelBase
     /// <summary>Interrupteur de la barre latérale : prépare Windows (avec confirmation) à la détection d'un jeu.</summary>
     public bool GamingModeAuto
     {
-        get => _ctx.Settings.Current.AutoGamingMode;
-        set { if (value != _ctx.Settings.Current.AutoGamingMode) _ctx.SetAutoGamingMode(value); }
+        get => _ctx.EffectiveAutoGamingMode;
+        set { if (value != _ctx.EffectiveAutoGamingMode) _ctx.SetAutoGamingMode(value); }
     }
     public string GamingModeText => GamingModeAuto ? "Actif" : "Inactif";
-    public string AutoFpsText => _ctx.Settings.Current.AutoFps ? "FPS en jeu : ON" : "FPS en jeu : OFF";
+    public string AutoFpsText => _ctx.EffectiveAutoFps ? "FPS en jeu : ON" : "FPS en jeu : OFF";
 
     public ICommand NavigateCommand { get; }
     public ICommand DismissNotificationCommand { get; }

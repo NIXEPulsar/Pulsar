@@ -1,0 +1,19 @@
+<!--meta {"title":"Mes licences","description":"Gérez votre licence PULSAR Premium : appareils activés, réactivation et récupération de la clé par e-mail.","path":"/licence","script":"licence.js"} -->
+<section class="page"><div class="narrow">
+  <span class="eyebrow">Licences</span><h1>Mes <span class="grad">licences</span></h1>
+  <p class="muted">Consultez les appareils activés avec votre clé, libérez-en un pour changer de PC, ou retrouvez une clé perdue.</p>
+
+  <div class="glass card" id="confirm-box" hidden><h2 class="mt0">Récupération de votre licence</h2><p class="muted">Générer une nouvelle clé désactive l'ancienne et libère tous les appareils. Vous devrez réactiver PULSAR avec la nouvelle clé.</p><button class="btn" id="confirm-btn">Générer ma nouvelle clé</button><div id="confirm-msg" class="msg" role="alert"></div><div id="new-key-box" hidden><p class="muted">Votre nouvelle clé (copiez-la maintenant) :</p><div class="key" id="new-key"></div></div></div>
+
+  <h2>Gérer mes appareils</h2>
+  <form class="glass card" id="manage-form"><div class="field"><label for="key">Clé de licence</label><input id="key" required autocomplete="off" spellcheck="false" placeholder="PULS-XXXXX-XXXXX-XXXXX-XXXXX"></div><button class="btn small">Afficher ma licence</button><div id="manage-msg" class="msg" role="alert"></div></form>
+  <div id="result" hidden>
+    <div class="glass card mt24"><dl class="kv"><dt>Statut</dt><dd id="lic-status"></dd><dt>E-mail d'achat</dt><dd id="lic-mail"></dd><dt>Clé</dt><dd id="lic-hint" class="mono"></dd><dt>Achetée le</dt><dd id="lic-date"></dd><dt>Appareils</dt><dd id="lic-count"></dd></dl></div>
+    <h3>Appareils activés</h3><div id="devices"></div>
+    <p class="muted small-print">Libérer un appareil le fait repasser en version Démo à sa prochaine vérification, et libère une place pour en activer un autre.</p>
+  </div>
+
+  <h2>J'ai perdu ma clé</h2>
+  <form class="glass card" id="recover-form"><p class="muted">Saisissez l'e-mail utilisé pour l'achat. Si une licence existe, vous recevrez un lien valable 30 minutes pour générer une nouvelle clé.</p><div class="field"><label for="email">E-mail d'achat</label><input id="email" type="email" required autocomplete="email"></div><button class="btn small">Recevoir le lien</button><div id="recover-msg" class="msg" role="alert"></div></form>
+  <div class="note info">Un problème ? Voir la page <a href="/support">Support</a>.</div>
+</div></section>

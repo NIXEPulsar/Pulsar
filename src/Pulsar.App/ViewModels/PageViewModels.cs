@@ -26,6 +26,9 @@ public class PageViewModel : ViewModelBase
     public ImplementationState State { get; }
     public bool IsNotImplemented => State == ImplementationState.NotImplemented;
 
+    /// <summary>Fonction réservée à PULSAR Premium : la page est remplacée par sa fiche tant qu'aucune licence valide n'est active.</summary>
+    public bool RequiresPremium { get; set; }
+
     /// <summary>Page actuellement affichée (reflétée dans la barre latérale).</summary>
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
 
@@ -46,12 +49,13 @@ public static class PageCatalog
     {
         new DashboardViewModel(ctx, "Dashboard", "", "État général du PC, utilisation, températures, stockage et analyse."),
         new HardwareMonitorViewModel(ctx, "Hardware Monitor", "", "Une carte par composant : températures, fréquences, utilisation, consommation, historique."),
-        new PulsarBoostViewModel(ctx, "Pulsar Boost", "", "Optimisez votre PC en un clic : vous choisissez ce qui est appliqué, tout est sauvegardé, vérifié et annulable."),
-        new GamingViewModel(ctx, "Gaming Center", "\uE7FC", "Jeux détectés, FPS, frametime, 1% low et profils par jeu."),
-        new PerformanceTestViewModel(ctx, "Performance Test", "", "Benchmarks CPU, GPU, RAM, stockage, avec comparaison avant/après."),
-        new AdvancedToolsViewModel(ctx, "Advanced Tools", "", "Processus, démarrage Windows, pilotes, alimentation, réseau, disques."),
-        new HistoryViewModel(ctx, "Historique", "\uE81C", "Sessions de jeu, benchmarks, optimisations appliquées : graphiques par période, rapports, export et suppression."),
+        new PulsarBoostViewModel(ctx, "Pulsar Boost", "", "Optimisez votre PC en un clic : vous choisissez ce qui est appliqué, tout est sauvegardé, vérifié et annulable.") { RequiresPremium = true },
+        new GamingViewModel(ctx, "Gaming Center", "\uE7FC", "Jeux détectés, FPS, frametime, 1% low et profils par jeu.") { RequiresPremium = true },
+        new PerformanceTestViewModel(ctx, "Performance Test", "", "Benchmarks CPU, GPU, RAM, stockage, avec comparaison avant/après.") { RequiresPremium = true },
+        new AdvancedToolsViewModel(ctx, "Advanced Tools", "", "Processus, démarrage Windows, pilotes, alimentation, réseau, disques.") { RequiresPremium = true },
+        new HistoryViewModel(ctx, "Historique", "\uE81C", "Sessions de jeu, benchmarks, optimisations appliquées : graphiques par période, rapports, export et suppression.") { RequiresPremium = true },
         new RecoveryViewModel(ctx, "Security & Recovery", "", "Historique, sauvegardes, restauration individuelle ou par ensemble, journal."),
+        new StoreViewModel(ctx, PulsarContext.StoreTitle, "\uE719", "Version Démo ou Premium : achat, activation et statut de votre licence."),
         new SettingsViewModel(ctx, "Settings", "", "Langue, démarrage, overlay, raccourcis, actualisation, notifications, thème, historique."),
     };
 }

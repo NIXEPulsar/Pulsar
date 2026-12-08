@@ -1,0 +1,36 @@
+// Comportements communs : menu mobile, apparition au défilement, bandeau d'information, achat.
+(() => {
+  const burger = document.querySelector('.burger'), links = document.querySelector('.links');
+  if (burger) burger.addEventListener('click', () => { const o = links.classList.toggle('open'); burger.setAttribute('aria-expanded', o); });
+
+  const els = document.querySelectorAll('.rv');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
+    els.forEach((el) => io.observe(el));
+  } else els.forEach((el) => el.classList.add('in'));
+
+  // Bandeau d'information géré depuis l'administration (aucun contenu par défaut).
+  const notice = document.getElementById('notice');
+  if (notice) fetch('/api/release').then((r) => r.ok ? r.json() : null).then((d) => {
+    const t = d && d.settings && d.settings.site_notice;
+    if (t) { notice.textContent = t; notice.classList.add('show'); }
+  }).catch(() => {});
+
+  // Boutons d'achat : la session de paiement est créée par le serveur, jamais dans le navigateur.
+  document.querySelectorAll('[data-buy]').forEach((btn) => btn.addEventListener('click', async (ev) => {
+    ev.preventDefault();
+    const out = document.getElementById('buy-msg');
+    const email = (document.getElementById('buy-email') || {}).value || '';
+    const label = btn.textContent; btn.disabled = true; btn.textContent = 'Redirection vers le paiement…';
+    try {
+      const res = await fetch('/api/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email }) });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.url) { location.href = data.url; return; }
+      throw new Error(data.message || 'Le paiement est momentanément indisponible.');
+    } catch (e) {
+      if (out) { out.textContent = e.message; out.className = 'msg err show'; }
+      else alert(e.message);
+      btn.disabled = false; btn.textContent = label;
+    }
+  }));
+})();

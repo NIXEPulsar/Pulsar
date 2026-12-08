@@ -1,0 +1,59 @@
+# Mise en ligne du site PULSAR (Cloudflare Pages + D1 + Stripe)
+
+Rien de ce qui suit n'est simulé : tant que ces étapes ne sont pas faites, le site affiche « boutique non configurée » et l'application reste en version Démo.
+**Ne vendez pas avant d'être déclaré comme vendeur** (statut, SIRET, TVA le cas échéant) et d'avoir fait relire les textes légaux.
+
+## 1. Comptes à créer
+- Cloudflare (gratuit suffit pour démarrer), Stripe (compte activé pour encaisser), Resend (e-mails, optionnel mais recommandé), un nom de domaine.
+
+## 2. Base de données D1
+```
+cd site && npm install
+npx wrangler login
+npx wrangler d1 create pulsar          # copier le database_id dans wrangler.toml
+npx wrangler d1 migrations apply pulsar --remote
+```
+
+## 3. Projet Pages
+```
+npm run build                          # régénère public/ depuis pages/ et site.config.json
+npx wrangler pages project create pulsar --production-branch main
+npm run deploy
+```
+Dans Cloudflare : Pages > pulsar > Settings > Functions > D1 bindings : variable `DB` = base `pulsar`.
+Variables (wrangler.toml ou tableau de bord) : `SITE_URL` (https://votre-domaine), `MAIL_FROM`, `STRIPE_AUTOMATIC_TAX` (1 si Stripe Tax est actif).
+
+## 4. Clés et secrets
+```
+npm run keys
+```
+Affiche `LICENSE_SIGNING_KEY`, `LICENSE_PEPPER`, `LICENSE_ENC_KEY`, `ADMIN_TOKEN` et la **clé publique**. Enregistrez chaque secret :
+```
+npx wrangler pages secret put LICENSE_SIGNING_KEY --project-name pulsar
+(idem LICENSE_PEPPER, LICENSE_ENC_KEY, ADMIN_TOKEN, STRIPE_SECRET_KEY, STRIPE_PRICE_ID, STRIPE_WEBHOOK_SECRET, RESEND_API_KEY)
+```
+Conservez ces valeurs dans un gestionnaire de mots de passe. Perdre `LICENSE_PEPPER` ou `LICENSE_SIGNING_KEY` rend les licences existantes invérifiables.
+
+## 5. Stripe
+1. Produit « PULSAR Premium », prix unique 12,99 € (paiement unique) : copier l'identifiant du prix dans `STRIPE_PRICE_ID`. Le prix affiché sur le site (`price` dans `site.config.json`) doit être identique.
+2. Webhook : URL `https://votre-domaine/api/webhook/stripe`, événements `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`, `charge.dispute.created`. Copier le secret de signature dans `STRIPE_WEBHOOK_SECRET`.
+3. Tester d'abord en mode test avec une carte de test, puis passer en mode live.
+
+## 6. Domaine et e-mails
+Ajouter le domaine personnalisé dans Pages, puis vérifier le domaine d'envoi dans Resend (SPF/DKIM) pour `MAIL_FROM`.
+
+## 7. Textes légaux
+Remplir `site.config.json` (vendeur, hébergeur, médiateur, délai de support), relancer `npm run build` et vérifier qu'aucun « [À compléter] » ne subsiste. Les textes (mentions, confidentialité, CGV) sont des modèles : faites-les relire par un professionnel du droit.
+
+## 8. Hébergement du fichier de téléchargement
+Le dépôt GitHub est privé : le lien de la release n'est pas public. Hébergez Pulsar.exe / PulsarSetup.exe à une adresse publique (Cloudflare R2 avec domaine public, ou dépôt public de releases), puis publiez la version dans `/admin` > Versions (version, URL, taille, empreinte SHA-256). `/api/download` redirige vers cette adresse ; sans version publiée, il renvoie 404 (aucun faux lien).
+
+## 9. Application
+Dans GitHub > Settings > Secrets and variables > Actions > Variables : `PULSAR_SITE_URL` (adresse du site) et `PULSAR_LICENSE_PUBKEY` (clé publique de l'étape 4). Le prochain build produit une application reliée à la boutique. Sans ces variables : Démo seule.
+
+## 10. Administration
+`https://votre-domaine/admin`, connexion avec `ADMIN_TOKEN`. Conseil : protéger aussi `/admin*` par Cloudflare Access.
+
+## Remarques
+- Windows SmartScreen peut avertir tant que l'exécutable n'est pas signé (certificat de signature de code recommandé avant la vente).
+- Tests du site : `npm test` (aucun service externe requis).

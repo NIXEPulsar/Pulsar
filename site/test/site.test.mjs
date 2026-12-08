@@ -1,0 +1,105 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { makeEnv, post } from './helpers.mjs';
+import { onRequestPost as checkout } from '../functions/api/checkout.js';
+import { onRequest as admin } from '../functions/api/admin/[[path]].js';
+import { onRequestGet as release } from '../functions/api/release.js';
+import { onRequestGet as download } from '../functions/api/download.js';
+
+const adminCall = async (env, method, path, body, cookie, origin = 'https://pulsar.test') => {
+  const headers = { 'content-type': 'application/json', 'cf-connecting-ip': '5.5.5.5' };
+  if (cookie) headers.cookie = cookie;
+  if (method !== 'GET' && origin) headers.origin = origin;
+  const res = await admin({ request: new Request('https://pulsar.test/api/admin/' + path, { method, headers, body: body ? JSON.stringify(body) : undefined }), env, params: { path: path.split('?')[0].split('/') } });
+  return { status: res.status, body: await res.json(), headers: res.headers };
+};
+const login = async (env) => {
+  const r = await adminCall(env, 'POST', 'login', { token: env.ADMIN_TOKEN });
+  return r.headers.get('set-cookie').split(';')[0];
+};
+
+test('checkout : session Stripe créée côté serveur, clé secrète jamais renvoyée, CGV exigées', async () => {
+  const env = await makeEnv();
+  let sent;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => { sent = { url, init }; return new Response(JSON.stringify({ url: 'https://checkout.stripe.com/c/pay/cs_test_1' }), { status: 200 }); };
+  try {
+    const res = await checkout({ request: post('/api/checkout', { email: 'a@b.fr' }), env });
+    const text = await res.text();
+    assert.equal(res.status, 200);
+    assert.equal(JSON.parse(text).url, 'https://checkout.stripe.com/c/pay/cs_test_1');
+    assert.ok(!text.includes('sk_test'));
+    assert.equal(sent.url, 'https://api.stripe.com/v1/checkout/sessions');
+    assert.equal(sent.init.headers.authorization, 'Bearer sk_test_x');
+    const p = new URLSearchParams(sent.init.body);
+    assert.equal(p.get('mode'), 'payment');
+    assert.equal(p.get('line_items[0][price]'), 'price_123');
+    assert.equal(p.get('consent_collection[terms_of_service]'), 'required');
+    assert.equal(p.get('customer_email'), 'a@b.fr');
+    assert.match(p.get('success_url'), /^https:\/\/pulsar\.test\/merci\?session_id=\{CHECKOUT_SESSION_ID\}$/);
+    assert.equal(p.get('automatic_tax[enabled]'), null);
+    const bad = await checkout({ request: post('/api/checkout', { email: 'pas-un-mail' }), env });
+    assert.equal(bad.status, 400);
+  } finally { globalThis.fetch = realFetch; }
+  const env2 = await makeEnv({ STRIPE_SECRET_KEY: undefined });
+  assert.equal((await checkout({ request: post('/api/checkout', {}), env: env2 })).status, 503);
+});
+
+test('administration : refus sans session, jeton incorrect, cookie sécurisé, origine contrôlée', async () => {
+  const env = await makeEnv();
+  assert.equal((await adminCall(env, 'GET', 'stats')).status, 401);
+  assert.equal((await adminCall(env, 'POST', 'login', { token: 'faux' })).status, 401);
+  const ok = await adminCall(env, 'POST', 'login', { token: env.ADMIN_TOKEN });
+  const setCookie = ok.headers.get('set-cookie');
+  assert.match(setCookie, /HttpOnly/); assert.match(setCookie, /Secure/); assert.match(setCookie, /SameSite=Strict/);
+  const cookie = setCookie.split(';')[0];
+  assert.equal((await adminCall(env, 'GET', 'stats', null, cookie)).status, 200);
+  assert.equal((await adminCall(env, 'GET', 'stats', null, cookie.slice(0, -3) + 'aaa')).status, 401);
+  assert.equal((await adminCall(env, 'PUT', 'settings', { site_notice: 'x' }, cookie, 'https://evil.example')).status, 403);
+  assert.equal((await adminCall(env, 'PUT', 'settings', { site_notice: 'x' }, cookie, null)).status, 403);
+  assert.equal((await adminCall(await makeEnv({ ADMIN_TOKEN: 'court' }), 'POST', 'login', { token: 'court' })).status, 503);
+  for (let i = 0; i < 9; i++) await adminCall(env, 'POST', 'login', { token: 'faux' });
+  assert.equal((await adminCall(env, 'POST', 'login', { token: 'faux' })).status, 429);
+});
+
+test('publication : sans version rien n\'est proposé ; avec version le téléchargement redirige vers le vrai fichier', async () => {
+  const env = await makeEnv();
+  assert.equal((await (await release({ env })).json()).release, null);
+  assert.equal((await download({ env })).status, 404);
+  const cookie = await login(env);
+  assert.equal((await adminCall(env, 'POST', 'releases', { version: 'abc', download_url: 'https://x.y/z.exe' }, cookie)).status, 400);
+  assert.equal((await adminCall(env, 'POST', 'releases', { version: '1.0.0', download_url: 'http://x.y/z.exe' }, cookie)).status, 400);
+  assert.equal((await adminCall(env, 'POST', 'releases', { version: '1.0.0', download_url: 'https://github.com/o/r/releases/download/v1/Pulsar.exe', size_bytes: 123456789, sha256: 'a'.repeat(64), notes: 'Première version' }, cookie)).status, 200);
+  await adminCall(env, 'POST', 'releases', { version: '1.1.0', download_url: 'https://github.com/o/r/releases/download/v11/Pulsar.exe' }, cookie);
+  const r = (await (await release({ env })).json()).release;
+  assert.equal(r.version, '1.1.0'); assert.equal(r.size_bytes, null);
+  const d = await download({ env });
+  assert.equal(d.status, 302);
+  assert.equal(d.headers.get('location'), 'https://github.com/o/r/releases/download/v11/Pulsar.exe');
+  const list = (await adminCall(env, 'GET', 'releases', null, cookie)).body.releases;
+  await adminCall(env, 'POST', `releases/${list[1].id}/current`, {}, cookie);
+  assert.equal((await (await release({ env })).json()).release.version, '1.0.0');
+});
+
+test('administration : licence manuelle, révocation, restauration, appareils, réglages', async () => {
+  const env = await makeEnv();
+  const cookie = await login(env);
+  const made = await adminCall(env, 'POST', 'licenses', { email: 'ami@exemple.fr' }, cookie);
+  assert.match(made.body.licenseKey, /^PULS-/);
+  const list = (await adminCall(env, 'GET', 'licenses?q=ami@', null, cookie)).body.licenses;
+  assert.equal(list.length, 1);
+  const id = list[0].id;
+  assert.equal((await adminCall(env, 'POST', `licenses/${id}/revoke`, { reason: 'test' }, cookie)).status, 200);
+  assert.equal(env.DB.raw.prepare('SELECT status FROM licenses').get().status, 'revoked');
+  await adminCall(env, 'POST', `licenses/${id}/restore`, {}, cookie);
+  assert.equal((await adminCall(env, 'POST', `licenses/${id}/max`, { max: 99 }, cookie)).status, 400);
+  assert.equal((await adminCall(env, 'POST', `licenses/${id}/max`, { max: 5 }, cookie)).status, 200);
+  assert.equal((await adminCall(env, 'GET', `licenses/${id}`, null, cookie)).body.license.max_activations, 5);
+  assert.equal((await adminCall(env, 'GET', 'licenses/../x', null, cookie)).status, 400);
+  assert.equal((await adminCall(env, 'PUT', 'settings', { site_notice: 'Maintenance dimanche', support_email: 'invalide' }, cookie)).status, 400);
+  await adminCall(env, 'PUT', 'settings', { site_notice: 'Maintenance dimanche', support_email: 'aide@exemple.fr' }, cookie);
+  assert.equal((await (await release({ env })).json()).settings.site_notice, 'Maintenance dimanche');
+  const stats = (await adminCall(env, 'GET', 'stats', null, cookie)).body;
+  assert.equal(stats.licenses.active, 1);
+  assert.ok((await adminCall(env, 'GET', 'audit', null, cookie)).body.log.length >= 4);
+});

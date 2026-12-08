@@ -13,6 +13,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tests du site (licences, paiement, administration)
+        working-directory: site
+        run: npm test
   build:
     runs-on: windows-latest
     steps:
@@ -28,6 +38,16 @@ jobs:
           $h = (Get-FileHash src/Pulsar.App/Resources/PresentMon.exe -Algorithm SHA256).Hash
           if ($h -ne "809C339627136CB618B1C702A330045614D90BED42A9A4C74F0D817D8142845A") { throw "Empreinte PresentMon inattendue : $h" }
           "PresentMon vérifié : $h"
+      - name: Configuration de la boutique (variables du dépôt, sinon version Démo seule)
+        shell: pwsh
+        env:
+          SITE_URL: ${{ vars.PULSAR_SITE_URL }}
+          LICENSE_PUBKEY: ${{ vars.PULSAR_LICENSE_PUBKEY }}
+        run: |
+          if ($env:SITE_URL -and $env:LICENSE_PUBKEY) {
+            @{ siteUrl = $env:SITE_URL.TrimEnd('/'); publicKey = $env:LICENSE_PUBKEY } | ConvertTo-Json | Set-Content -Encoding utf8 src/Pulsar.App/Resources/store.json
+            "Boutique configurée : $($env:SITE_URL)"
+          } else { "Boutique non configurée : la version produite sera la Démo (variables PULSAR_SITE_URL et PULSAR_LICENSE_PUBKEY absentes)." }
       - name: Tests
         run: dotnet test tests/Pulsar.Core.Tests -c Release
       - name: Publish (un seul .exe autonome)
@@ -57,6 +77,12 @@ jobs:
           if (-not $p2.WaitForExit(150000)) { $p2.Kill(); "TIMEOUT EN" | Out-File diag\result.txt -Append }
           else { "ExitCode EN=$($p2.ExitCode)" | Out-File diag\result.txt -Append }
           Get-ChildItem diag_en\*.png | ForEach-Object { Copy-Item $_.FullName ("diag\en-" + $_.Name) }
+          # Troisième passage en mode Démo : les pages Premium doivent afficher l'écran verrouillé sans erreur.
+          New-Item -ItemType Directory -Force -Path diag_demo | Out-Null
+          $p3 = Start-Process -FilePath "publish\Pulsar.exe" -ArgumentList "--screenshots","$PWD\diag_demo","--demo" -PassThru
+          if (-not $p3.WaitForExit(150000)) { $p3.Kill(); "TIMEOUT DEMO" | Out-File diag\result.txt -Append }
+          else { "ExitCode DEMO=$($p3.ExitCode)" | Out-File diag\result.txt -Append }
+          Get-ChildItem diag_demo\*.png | ForEach-Object { Copy-Item $_.FullName ("diag\demo-" + $_.Name) }
           if (Test-Path $log) { Copy-Item $log diag\pulsar.log -Force }
           Get-Content diag\result.txt
           "----- pulsar.log -----"

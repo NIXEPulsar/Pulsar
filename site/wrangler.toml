@@ -1,0 +1,16 @@
+# Configuration Cloudflare Pages (site + fonctions + base D1).
+name = "pulsar"
+pages_build_output_dir = "public"
+compatibility_date = "2024-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pulsar"
+# Remplacez par l'identifiant affiché par : npx wrangler d1 create pulsar
+database_id = "REMPLACER-PAR-LID-DE-LA-BASE-D1"
+
+[vars]
+# Variables publiques (les secrets se règlent avec « wrangler pages secret put », voir DEPLOIEMENT.md).
+SITE_URL = "https://pulsar.example"
+MAIL_FROM = "PULSAR <no-reply@pulsar.example>"
+STRIPE_AUTOMATIC_TAX = "0"

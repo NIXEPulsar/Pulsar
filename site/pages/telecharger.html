@@ -1,0 +1,30 @@
+<!--meta {"title":"Télécharger PULSAR","description":"Téléchargez la démo gratuite de PULSAR pour Windows 10 et 11 : version, taille, empreinte SHA-256, configuration requise et installation.","path":"/telecharger","script":"download.js"} -->
+<section class="page"><div class="narrow">
+  <span class="eyebrow">Téléchargement</span><h1>Télécharger <span class="grad">PULSAR</span></h1>
+  <p class="muted">La démo est gratuite et sans inscription. Elle inclut le monitoring complet ; Premium débloque le reste avec une clé de licence, dans le même programme.</p>
+
+  <div class="glass card rv">
+    <div id="release" class="note info">Chargement de la version disponible…</div>
+    <dl class="kv">
+      <dt>Version</dt><dd id="rel-version">…</dd>
+      <dt>Publiée le</dt><dd id="rel-date">…</dd>
+      <dt>Taille du fichier</dt><dd id="rel-size">…</dd>
+      <dt>Empreinte SHA-256</dt><dd class="mono" id="rel-sha">…</dd>
+    </dl>
+    <p class="muted" id="rel-notes"></p>
+    <div class="cta-left mt24"><a class="btn" href="/api/download" data-download data-label="Télécharger la démo (v{v})">Télécharger la démo</a> <a class="btn ghost" href="/acheter-premium">Acheter Premium</a></div>
+    <p class="muted small-print">Le même programme sert pour la démo et Premium : après achat, vous saisissez votre clé dans PULSAR (page « Boutique et licence »). Il n'y a rien d'autre à télécharger.</p>
+  </div>
+
+  <h2>Configuration requise</h2>
+  <ul class="prose"><li>Windows 10 ou Windows 11, 64 bits.</li><li>Un processeur et une carte graphique compatibles Windows ; PULSAR lit leurs capteurs lorsqu'ils sont exposés.</li><li>Une connexion Internet n'est nécessaire que pour activer et revérifier la licence Premium. Le monitoring fonctionne hors ligne.</li><li>Droits administrateur : demandés uniquement pour une action précise (mesure FPS, point de restauration), jamais en permanence.</li></ul>
+
+  <h2>Installation</h2>
+  <ol class="steps">
+    <li class="glass">Téléchargez le fichier ci-dessus, puis vérifiez son empreinte SHA-256 si vous le souhaitez (commande PowerShell : <span class="mono">Get-FileHash .\Pulsar.exe</span>).</li>
+    <li class="glass">Lancez-le. PULSAR est un programme autonome : aucune installation de composant supplémentaire n'est nécessaire.</li>
+    <li class="glass">Windows SmartScreen peut afficher un avertissement tant que le logiciel est peu connu : c'est normal pour un programme récent. Vérifiez l'empreinte, puis choisissez « Informations complémentaires » → « Exécuter quand même ».</li>
+    <li class="glass">Premium : ouvrez « Boutique et licence » dans PULSAR, collez votre clé et cliquez sur « Activer ».</li>
+  </ol>
+  <div class="note">PULSAR ne télécharge ni n'installe jamais de pilotes, ne désactive pas Windows Defender, le pare-feu ni Windows Update, et ne supprime aucun fichier personnel.</div>
+</div></section>

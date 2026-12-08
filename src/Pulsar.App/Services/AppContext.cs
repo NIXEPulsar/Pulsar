@@ -1,4 +1,5 @@
 using System.Windows;
+using Pulsar.Core.Licensing;
 using Pulsar.Core.Models;
 using Pulsar.Core.Optimization;
 using Pulsar.Core.Settings;
@@ -28,11 +29,39 @@ public sealed class PulsarContext : IDisposable
     /// <summary>Levé quand le Mode Gaming automatique ou les FPS automatiques changent (barre latérale ou réglages).</summary>
     public event Action? AutoModesChanged;
     public void NotifyAutoModesChanged() => AutoModesChanged?.Invoke();
+    /// <summary>Titre de la page de licence (cible des boutons « Activer » et « Acheter »).</summary>
+    public const string StoreTitle = "Boutique et licence";
+    public LicenseManager License { get; }
+    /// <summary>Les automatismes de jeu sont des fonctions Premium : sans licence valide, ils ne sont jamais actifs, quel que soit le réglage enregistré.</summary>
+    public bool EffectiveAutoGamingMode => Settings.Current.AutoGamingMode && License.IsPremium;
+    public bool EffectiveAutoFps => Settings.Current.AutoFps && License.IsPremium;
+    public void UpdateWatcher() => Watcher.Enabled = EffectiveAutoGamingMode || EffectiveAutoFps;
+    private System.Threading.Timer? _licenseTimer;
+
+    /// <summary>Revérifie la licence au démarrage puis toutes les heures si elle date de plus de 24 h. Silencieux : n'interrompt jamais l'utilisateur.</summary>
+    public void StartLicenseChecks()
+    {
+        async Task Check()
+        {
+            try { if (License.NeedsRefresh) await License.RefreshAsync().ConfigureAwait(false); }
+            catch (Exception ex) { App.Log("Vérification de licence : " + ex.Message); }
+        }
+        _ = Task.Run(Check);
+        _licenseTimer = new System.Threading.Timer(_ => { _ = Check(); }, null, TimeSpan.FromHours(1), TimeSpan.FromHours(1));
+    }
+
     public void SetAutoGamingMode(bool on)
     {
+        if (on && !License.IsPremium)
+        {
+            App.Log("Mode Gaming automatique refusé : fonction Premium.");
+            NavigateTo?.Invoke(StoreTitle);
+            AutoModesChanged?.Invoke();
+            return;
+        }
         Settings.Current.AutoGamingMode = on;
         try { Settings.Save(); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { App.Log("Réglages : " + ex.Message); }
-        Watcher.Enabled = Settings.Current.AutoGamingMode || Settings.Current.AutoFps;
+        UpdateWatcher();
         AutoModesChanged?.Invoke();
     }
     public GameLauncher Launcher { get; }
@@ -53,6 +82,9 @@ public sealed class PulsarContext : IDisposable
     public PulsarContext(SettingsService settings, System.Windows.Threading.Dispatcher dispatcher)
     {
         Settings = settings;
+        var dataDirForLicense = Path.GetDirectoryName(Path.GetFullPath(SettingsService.DefaultPath()))!;
+        License = LicenseFactory.Create(dataDirForLicense);
+        License.Load();
         Detector = new WmiHardwareDetector();
         _sensors = new SystemSensorMonitor();
         Monitoring = new MonitoringService(_sensors, dispatcher,
@@ -62,7 +94,7 @@ public sealed class PulsarContext : IDisposable
         Journal = new JsonFileJournalStore(Path.Combine(dataDir, "journal.jsonl"));
         Engine = new OptimizationEngine(
             OptimizationCatalog.Create(new CurrentUserRegistryStore(), () => BackupDirectory), Journal, App.Log);
-        Fps = new FpsCaptureService(dispatcher);
+        Fps = new FpsCaptureService(dispatcher) { Allowed = () => License.IsPremium };
         Overlay = new OverlayService(this);
         Overlay.Initialize();
         GamingMode = new GamingModeService(this);
@@ -80,6 +112,7 @@ public sealed class PulsarContext : IDisposable
         };
         Watcher.GameStarted += async (game, proc) =>
         {
+            if (!License.IsPremium) return;
             if (settings.Current.AutoFps && !Fps.IsRunning)
             {
                 Overlay.GameName = game.Name;
@@ -94,7 +127,9 @@ public sealed class PulsarContext : IDisposable
             var msg = await GamingMode.PrepareAsync(game.Name);
             App.Log("Mode Gaming automatique : " + msg);
         };
-        Watcher.Enabled = settings.Current.AutoGamingMode || settings.Current.AutoFps;
+        UpdateWatcher();
+        // Licence activée, retirée ou expirée : les automatismes et les pages suivent immédiatement.
+        License.Changed += () => dispatcher.BeginInvoke(new Action(() => { UpdateWatcher(); NotifyAutoModesChanged(); }));
     }
 
     /// <summary>Lance (ou rejoint) la détection. Appelable depuis le thread de l'interface.</summary>
@@ -117,6 +152,7 @@ public sealed class PulsarContext : IDisposable
     {
         // Chaque arrêt est isolé : l'échec de l'un ne doit jamais empêcher l'arrêt de la mesure FPS (assistant et PresentMon).
         void Safe(string name, Action a) { try { a(); } catch (Exception ex) { App.Log($"Fermeture ({name}) : {ex.Message}"); } }
+        Safe("licence", () => _licenseTimer?.Dispose());
         Safe("mesure FPS", Fps.Dispose);
         Safe("surveillance des jeux", Watcher.Dispose);
         Safe("overlay", Overlay.Dispose);

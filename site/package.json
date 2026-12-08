@@ -1,0 +1,16 @@
+{
+  "name": "pulsar-site",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node --experimental-sqlite --test test/licences.test.mjs test/site.test.mjs",
+    "keys": "node scripts/gen-keys.mjs",
+    "dev": "wrangler pages dev public --d1 DB=pulsar --compatibility-date=2024-11-01",
+    "deploy": "wrangler pages deploy public --project-name pulsar",
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^3.90.0"
+  }
+}

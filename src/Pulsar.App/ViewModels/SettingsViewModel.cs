@@ -42,12 +42,24 @@ public sealed class SettingsViewModel : PageViewModel
         Notifications = OnOff(s.NotificationsEnabled);
         Notifications.Changed += v => Save(() => ctx.Settings.Current.NotificationsEnabled = (bool)v);
 
-        AutoGamingMode = OnOff(s.AutoGamingMode);
-        AutoGamingMode.Changed += v => Save(() => { ctx.Settings.Current.AutoGamingMode = (bool)v; ctx.Watcher.Enabled = ctx.Settings.Current.AutoGamingMode || ctx.Settings.Current.AutoFps; ctx.NotifyAutoModesChanged(); });
+        AutoGamingMode = OnOff(ctx.EffectiveAutoGamingMode);
+        AutoGamingMode.Changed += v =>
+        {
+            if ((bool)v && !ctx.License.IsPremium) { AutoGamingMode.SetSilently(false); Message = PremiumOnly; return; }
+            Save(() => { ctx.Settings.Current.AutoGamingMode = (bool)v; ctx.UpdateWatcher(); ctx.NotifyAutoModesChanged(); });
+        };
 
-        AutoFps = OnOff(s.AutoFps);
-        ctx.AutoModesChanged += () => { AutoGamingMode.SetSilently(ctx.Settings.Current.AutoGamingMode); AutoFps.SetSilently(ctx.Settings.Current.AutoFps); };
-        AutoFps.Changed += v => Save(() => { ctx.Settings.Current.AutoFps = (bool)v; ctx.Watcher.Enabled = ctx.Settings.Current.AutoGamingMode || ctx.Settings.Current.AutoFps; ctx.NotifyAutoModesChanged(); });
+        AutoFps = OnOff(ctx.EffectiveAutoFps);
+        ctx.AutoModesChanged += () =>
+        {
+            AutoGamingMode.SetSilently(ctx.EffectiveAutoGamingMode); AutoFps.SetSilently(ctx.EffectiveAutoFps);
+            OnPropertyChanged(nameof(OverlayNote));
+        };
+        AutoFps.Changed += v =>
+        {
+            if ((bool)v && !ctx.License.IsPremium) { AutoFps.SetSilently(false); Message = PremiumOnly; return; }
+            Save(() => { ctx.Settings.Current.AutoFps = (bool)v; ctx.UpdateWatcher(); ctx.NotifyAutoModesChanged(); });
+        };
 
         Refresh = new ChoiceGroup(new (string, object)[]
             { ("0,25 s", 250), ("0,5 s", 500), ("1 s", 1000), ("2 s", 2000), ("5 s", 5000) }, s.RefreshIntervalMs);
@@ -100,7 +112,10 @@ public sealed class SettingsViewModel : PageViewModel
 
     /// <summary>L'overlay arrive avec le module Gaming ; tant qu'il n'existe pas, son réglage n'est pas proposé.</summary>
     public bool OverlayAvailable => true;
-    public string OverlayNote => "Le raccourci bascule l'overlay (configurable dans le Gaming Center). Il est pris en compte immédiatement.";
+    private const string PremiumOnly = "Fonction réservée à PULSAR Premium : activez votre licence dans « Boutique et licence ».";
+    public string OverlayNote => _ctx.License.IsPremium
+        ? "Le raccourci bascule l'overlay (configurable dans le Gaming Center). Il est pris en compte immédiatement."
+        : "L'overlay est une fonction PULSAR Premium : activez votre licence dans « Boutique et licence » pour l'utiliser.";
 
     protected override void OnActiveChanged()
     {

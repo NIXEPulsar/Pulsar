@@ -71,8 +71,16 @@ public sealed class FpsCaptureService : IDisposable
 
     public static bool IsValidProcessName(string name) => SafeProcessName.IsMatch(name);
 
+    /// <summary>Autorisation de mesurer (fonction Premium). Par défaut toujours vraie : seul le contexte de l'application la restreint.</summary>
+    public Func<bool> Allowed { get; set; } = () => true;
+
     public async Task<bool> StartAsync(string processExeName)
     {
+        if (!Allowed())
+        {
+            Fail("La mesure FPS est une fonction PULSAR Premium.", "Activez votre licence dans « Boutique et licence ».", "Mesure FPS refusée : fonction Premium.");
+            return false;
+        }
         if (IsRunning) Stop();
         _declined = false;
         _seen = Array.Empty<(string, int)>();

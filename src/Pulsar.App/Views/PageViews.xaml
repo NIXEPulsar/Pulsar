@@ -23,6 +23,94 @@
         </DockPanel>
     </DataTemplate>
 
+
+    <!-- FONCTION PREMIUM VERROUILLÉE -->
+    <DataTemplate DataType="{x:Type vm:LockedPageViewModel}">
+        <DockPanel>
+            <c:LTextBlock DockPanel.Dock="Top" Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
+            <c:LTextBlock DockPanel.Dock="Top" Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,24" />
+            <Border Style="{StaticResource GlowCard}" VerticalAlignment="Top" MaxWidth="760" HorizontalAlignment="Left">
+                <StackPanel>
+                    <c:LTextBlock Text="Fonction PULSAR Premium" FontSize="18" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
+                    <c:LTextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,10,0,0"
+                               Text="Cette page fait partie de PULSAR Premium. La version Démo inclut le Dashboard, le Hardware Monitor complet, Security &amp; Recovery et les réglages." />
+                    <c:LTextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,16"
+                               Text="Premium est un paiement unique, sans abonnement, avec une licence personnelle." />
+                    <Button Content="Activer ou acheter Premium" Command="{Binding OpenStoreCommand}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Padding="22,10" />
+                </StackPanel>
+            </Border>
+        </DockPanel>
+    </DataTemplate>
+
+    <!-- BOUTIQUE ET LICENCE -->
+    <DataTemplate DataType="{x:Type vm:StoreViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,12,0" MaxWidth="860" HorizontalAlignment="Left">
+                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
+                <c:LTextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,20" />
+
+                <Border Style="{StaticResource GlowCard}" Margin="0,0,0,16">
+                    <StackPanel>
+                        <c:LTextBlock Text="{Binding EditionText}" FontSize="24" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
+                        <c:LTextBlock Text="{Binding DetailText}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                        <StackPanel Margin="0,12,0,0" Visibility="{Binding InfoVisibility}">
+                            <c:LTextBlock Text="{Binding EmailText}" />
+                            <c:LTextBlock Text="{Binding KeyText}" />
+                            <c:LTextBlock Text="{Binding DevicesText}" />
+                            <c:LTextBlock Text="{Binding CheckText}" Style="{StaticResource Muted}" />
+                        </StackPanel>
+                        <c:LTextBlock Margin="0,12,0,0" TextWrapping="Wrap" Foreground="#FFB454" Visibility="{Binding NotConfiguredVisibility}"
+                                   Text="Cette version n'est pas reliée à la boutique (adresse du site et clé de vérification absentes) : l'achat et l'activation sont indisponibles." />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16" Visibility="{Binding DemoVisibility}">
+                    <StackPanel>
+                        <c:LTextBlock Text="Passer à PULSAR Premium" FontWeight="SemiBold" FontSize="16" />
+                        <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,12"
+                                   Text="Overlay et mesure FPS, Pulsar Boost, Gaming Center, benchmarks, historique et outils avancés. Paiement unique, sans abonnement, licence personnelle. Le paiement se fait sur le site officiel, avec Stripe." />
+                        <StackPanel Orientation="Horizontal" Visibility="{Binding ConfiguredVisibility}">
+                            <Button Content="Acheter PULSAR Premium" Command="{Binding BuyCommand}" Style="{StaticResource PrimaryButton}" Padding="22,10" Margin="0,0,10,0" />
+                            <Button Content="Voir le site officiel" Command="{Binding SiteCommand}" Style="{StaticResource GhostButton}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16" Visibility="{Binding DemoVisibility}">
+                    <StackPanel>
+                        <c:LTextBlock Text="Activer ma licence" FontWeight="SemiBold" FontSize="16" />
+                        <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,10"
+                                   Text="Collez la clé reçue après l'achat (format PULS-XXXXX-XXXXX-XXXXX-XXXXX). PULSAR la vérifie auprès du serveur." />
+                        <TextBox Text="{Binding KeyInput, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" FontFamily="Consolas" FontSize="16" />
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button Content="Activer" Command="{Binding ActivateCommand}" Style="{StaticResource PrimaryButton}" Padding="22,8" Margin="0,0,10,0" />
+                            <Button Content="Coller" Command="{Binding PasteCommand}" Style="{StaticResource PillButton}" Margin="0,0,10,0" />
+                            <Button Content="Clé perdue ? Récupérer" Command="{Binding ManageCommand}" Style="{StaticResource GhostButton}" Visibility="{Binding ConfiguredVisibility}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16" Visibility="{Binding InfoVisibility}">
+                    <StackPanel>
+                        <c:LTextBlock Text="Ma licence" FontWeight="SemiBold" FontSize="16" />
+                        <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,10"
+                                   Text="PULSAR revérifie la licence en ligne au moins une fois par jour. Hors ligne, elle reste valable 7 jours après la dernière vérification." />
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Vérifier maintenant" Command="{Binding RefreshCommand}" Style="{StaticResource PrimaryButton}" Padding="18,8" Margin="0,0,10,0" />
+                            <Button Content="Gérer mes appareils" Command="{Binding ManageCommand}" Style="{StaticResource GhostButton}" Margin="0,0,10,0" Visibility="{Binding ConfiguredVisibility}" />
+                            <Button Content="Libérer cet appareil" Command="{Binding DeactivateCommand}" Style="{StaticResource GhostButton}" Visibility="{Binding PremiumVisibility}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <c:LTextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" MinHeight="20" Margin="0,0,0,8" />
+                <c:LTextBlock Text="Vérification en cours…" Style="{StaticResource Muted}" Visibility="{Binding BusyVisibility}" />
+                <Button Content="Page de téléchargement" Command="{Binding DownloadCommand}" Style="{StaticResource PillButton}" HorizontalAlignment="Left"
+                        Margin="0,8,0,0" Visibility="{Binding ConfiguredVisibility}" />
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
     <!-- DASHBOARD -->
     <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">

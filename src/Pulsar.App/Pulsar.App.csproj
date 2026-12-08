@@ -46,6 +46,11 @@
     <EmbeddedResource Include="Resources\PresentMon.exe" LogicalName="Pulsar.PresentMon.exe" />
   </ItemGroup>
 
+  <!-- Adresse du site et clé publique de vérification des licences (la CI les remplit depuis les variables du dépôt). -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\store.json" LogicalName="Pulsar.store.json" />
+  </ItemGroup>
+
   <ItemGroup>
     <Resource Include="Resources\pulsar.png" />
   </ItemGroup>

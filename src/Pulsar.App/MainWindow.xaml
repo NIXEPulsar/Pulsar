@@ -99,7 +99,7 @@
                     <c:LTextBlock Text="{Binding Notification}" Foreground="#FFB454" VerticalAlignment="Center" TextWrapping="Wrap" />
                 </DockPanel>
             </Border>
-            <ContentControl x:Name="PageHost" Grid.Row="1" Content="{Binding CurrentPage}" RenderTransformOrigin="0.5,0">
+            <ContentControl x:Name="PageHost" Grid.Row="1" Content="{Binding DisplayPage}" RenderTransformOrigin="0.5,0">
                 <ContentControl.RenderTransform><TransformGroup><ScaleTransform x:Name="PageScale" ScaleX="1" ScaleY="1" /><TranslateTransform x:Name="PageShift" Y="0" /></TransformGroup></ContentControl.RenderTransform>
             </ContentControl>
         </Grid>

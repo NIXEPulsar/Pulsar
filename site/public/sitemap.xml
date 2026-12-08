@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://pulsar.example/a-propos</loc></url>
+  <url><loc>https://pulsar.example/acheter-premium</loc></url>
+  <url><loc>https://pulsar.example/cgv</loc></url>
+  <url><loc>https://pulsar.example/confidentialite</loc></url>
+  <url><loc>https://pulsar.example/faq</loc></url>
+  <url><loc>https://pulsar.example/fonctionnalites</loc></url>
+  <url><loc>https://pulsar.example</loc></url>
+  <url><loc>https://pulsar.example/licence</loc></url>
+  <url><loc>https://pulsar.example/mentions-legales</loc></url>
+  <url><loc>https://pulsar.example/support</loc></url>
+  <url><loc>https://pulsar.example/telecharger</loc></url>
+</urlset>
