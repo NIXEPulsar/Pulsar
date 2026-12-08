@@ -782,5 +782,7 @@ public static class EnglishCatalog
         ("FPS en jeu : ON", "In-game FPS: ON"),
         ("FPS en jeu : OFF", "In-game FPS: OFF"),
         ("En attente de la première mesure…", "Waiting for the first measurement…"),
+        ("{0} optimisation(s) recommandée(s) dont {1} déjà cochée(s) ; les autres demandent votre choix dans la liste. Cliquez sur OPTIMISER pour appliquer la sélection.", "{0} recommended optimization(s), {1} already checked; the others need your choice in the list. Click OPTIMISER to apply the selection."),
+        ("Rechercher un jeu…", "Search a game…"),
     };
 }

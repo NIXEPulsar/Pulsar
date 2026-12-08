@@ -283,14 +283,24 @@
                     <c:LTextBlock Text="{Binding ScanNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8" />
                     <DockPanel Margin="0,0,0,8">
                         <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Ajouter un jeu…" Command="{Binding AddManualCommand}" Margin="8,0,0,0" />
-                        <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" ToolTip="Rechercher un jeu" Padding="8,5" Background="#0D1626" Foreground="White" BorderBrush="#26303A" CaretBrush="White" />
+                        <Grid>
+                            <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" ToolTip="Rechercher un jeu" Padding="8,7" Background="#0D1626" Foreground="White" BorderBrush="#26303A" CaretBrush="White" />
+                            <c:LTextBlock Text="Rechercher un jeu…" IsHitTestVisible="False" Margin="10,0,0,0" VerticalAlignment="Center">
+                                <c:LTextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers><DataTrigger Binding="{Binding SearchText}" Value=""><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
+                                    </Style>
+                                </c:LTextBlock.Style>
+                            </c:LTextBlock>
+                        </Grid>
                     </DockPanel>
                     <WrapPanel Margin="0,0,0,8">
                         <ContentControl Content="{Binding FilterChoice}" Margin="0,0,16,0" />
                         <ContentControl Content="{Binding SortChoice}" />
                     </WrapPanel>
                     <ListBox ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame, Mode=TwoWay}" Background="Transparent" BorderThickness="0"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" MaxHeight="260">
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" MaxHeight="420">
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
                                 <Setter Property="Padding" Value="0" />

@@ -286,11 +286,13 @@
     <!-- SETTINGS -->
     <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="0,0,12,0" MaxWidth="820" HorizontalAlignment="Left">
+            <StackPanel Margin="0,0,12,0">
                 <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
                 <c:LTextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,6,0,16" MinHeight="20" />
 
-                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                <WrapPanel>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,16,16" Width="520" VerticalAlignment="Top"><StackPanel>
                     <c:LTextBlock Text="Langue" FontWeight="SemiBold" />
                     <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,8" Text="Choisissez la langue de l'interface. Le changement s'applique après le redémarrage de PULSAR." />
                     <ContentControl Content="{Binding Language}" />
@@ -298,61 +300,61 @@
                             Style="{StaticResource PillButton}" Visibility="{Binding RestartVisibility}" />
                 </StackPanel></Border>
 
-                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                <Border Style="{StaticResource Card}" Margin="0,0,16,16" Width="520" VerticalAlignment="Top"><StackPanel>
                     <c:LTextBlock Text="Démarrage automatique" FontWeight="SemiBold" />
                     <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"
                                Text="Lance PULSAR à l'ouverture de session Windows (utilisateur courant, sans droits administrateur)." />
                     <ContentControl Content="{Binding StartWithWindows}" />
                 </StackPanel></Border>
 
-                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                <Border Style="{StaticResource Card}" Margin="0,0,16,16" Width="520" VerticalAlignment="Top"><StackPanel>
                     <c:LTextBlock Text="Fréquence d'actualisation" FontWeight="SemiBold" />
                     <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"
                                Text="Plus l'intervalle est court, plus PULSAR consomme. L'actualisation est ralentie automatiquement quand la fenêtre est réduite." />
                     <ContentControl Content="{Binding Refresh}" />
                 </StackPanel></Border>
 
-                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                <Border Style="{StaticResource Card}" Margin="0,0,16,16" Width="520" VerticalAlignment="Top"><StackPanel>
                     <c:LTextBlock Text="Notifications" FontWeight="SemiBold" />
                     <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"
                                Text="Alerte dans PULSAR en cas de température très élevée du processeur ou de la carte graphique (au plus une toutes les 5 minutes)." />
                     <ContentControl Content="{Binding Notifications}" />
                 </StackPanel></Border>
-            <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+            <Border Style="{StaticResource Card}" Margin="0,0,16,16" Width="520" VerticalAlignment="Top"><StackPanel>
                     <c:LTextBlock Text="Mode Gaming automatique" FontWeight="SemiBold" />
                     <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"
                                Text="Quand un jeu connu démarre (Valorant, Fortnite, GTA V/FiveM, Minecraft), PULSAR propose de préparer Windows. Rien n'est modifié sans votre validation." />
                     <ContentControl Content="{Binding AutoGamingMode}" />
                 </StackPanel></Border>
 
-                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                <Border Style="{StaticResource Card}" Margin="0,0,16,16" Width="520" VerticalAlignment="Top"><StackPanel>
                     <c:LTextBlock Text="Mesure FPS automatique" FontWeight="SemiBold" />
                     <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"
                                Text="Quand un jeu connu démarre, PULSAR lance la mesure FPS tout seul (Windows demande une autorisation) et l'arrête à la fermeture du jeu. Pour un autre programme, utilisez « Mesurer un autre programme »." />
                     <ContentControl Content="{Binding AutoFps}" />
                 </StackPanel></Border>
 
-                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                <Border Style="{StaticResource Card}" Margin="0,0,16,16" Width="520" VerticalAlignment="Top"><StackPanel>
                     <c:LTextBlock Text="Overlay et raccourci clavier" FontWeight="SemiBold" />
                     <c:LTextBlock Text="{Binding OverlayNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8" />
                     <c:LTextBlock Text="Raccourci d'affichage de l'overlay" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,4" />
                     <TextBox Text="{Binding HotkeyText, UpdateSourceTrigger=LostFocus}" Width="240" HorizontalAlignment="Left" />
                 </StackPanel></Border>
 
-                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                <Border Style="{StaticResource Card}" Margin="0,0,16,16" Width="520" VerticalAlignment="Top"><StackPanel>
                     <c:LTextBlock Text="Thème" FontWeight="SemiBold" />
                     <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,8" Text="Le thème sombre est le seul disponible pour l'instant." />
                     <ContentControl Content="{Binding Theme}" />
                 </StackPanel></Border>
 
-                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                <Border Style="{StaticResource Card}" Margin="0,0,16,16" Width="520" VerticalAlignment="Top"><StackPanel>
                     <c:LTextBlock Text="Historique" FontWeight="SemiBold" />
                     <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"
                                Text="Durée de conservation de l'historique des tests et des optimisations." />
                     <ContentControl Content="{Binding Retention}" />
                 </StackPanel></Border>
 
-                <Border Style="{StaticResource Card}" Margin="0,0,0,24"><StackPanel>
+                <Border Style="{StaticResource Card}" Margin="0,0,16,16" Width="520" VerticalAlignment="Top"><StackPanel>
                     <c:LTextBlock Text="Emplacement des sauvegardes" FontWeight="SemiBold" />
                     <c:LTextBlock Text="{Binding BackupDirectory}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8" />
                     <StackPanel Orientation="Horizontal">
@@ -360,6 +362,7 @@
                         <Button Style="{StaticResource GhostButton}" Content="Dossier par défaut" Command="{Binding ResetBackupCommand}" />
                     </StackPanel>
                 </StackPanel></Border>
+                </WrapPanel>
             </StackPanel>
         </ScrollViewer>
     </DataTemplate>

@@ -186,7 +186,9 @@ public sealed class PulsarBoostViewModel : PageViewModel
             var recommended = Items.Count(i => i.IsRecommended);
             Message = recommended == 0
                 ? "Votre PC est déjà bien réglé : rien d'urgent. Vous pouvez tout de même cocher des réglages optionnels."
-                : Pulsar.Core.Localization.Loc.F("{0} optimisation(s) recommandée(s), déjà cochées. Cliquez sur OPTIMISER pour les appliquer.", recommended);
+                : Items.Count(i => i.IsSelected) == recommended
+                    ? Pulsar.Core.Localization.Loc.F("{0} optimisation(s) recommandée(s), déjà cochées. Cliquez sur OPTIMISER pour les appliquer.", recommended)
+                    : Pulsar.Core.Localization.Loc.F("{0} optimisation(s) recommandée(s) dont {1} déjà cochée(s) ; les autres demandent votre choix dans la liste. Cliquez sur OPTIMISER pour appliquer la sélection.", recommended, Items.Count(i => i.IsSelected));
             Stage = BoostStage.Ready;
         }
         catch (Exception ex)
