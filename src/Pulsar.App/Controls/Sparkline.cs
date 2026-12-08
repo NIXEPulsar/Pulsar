@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 
 namespace Pulsar.App.Controls;
 
@@ -12,7 +13,23 @@ public sealed class Sparkline : FrameworkElement
 {
     public static readonly DependencyProperty ValuesProperty = DependencyProperty.Register(
         nameof(Values), typeof(IReadOnlyList<double?>), typeof(Sparkline),
-        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, OnValuesChanged));
+
+    // Apparition de la courbe : un balayage unique de gauche à droite à la première série réelle (aucune animation continue).
+    private static readonly DependencyProperty RevealProperty = DependencyProperty.Register(
+        nameof(Reveal), typeof(double), typeof(Sparkline), new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsRender));
+    private double Reveal { get => (double)GetValue(RevealProperty); set => SetValue(RevealProperty, value); }
+    private bool _revealed;
+
+    private static void OnValuesChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var g = (Sparkline)d;
+        if (g._revealed || e.NewValue is not IReadOnlyList<double?> v || v.Count(x => x.HasValue) < 2) return;
+        g._revealed = true;
+        if (!SystemParameters.ClientAreaAnimation) return;
+        g.BeginAnimation(RevealProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(550))
+        { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }, FillBehavior = FillBehavior.Stop });
+    }
 
     public static readonly DependencyProperty StrokeProperty = DependencyProperty.Register(
         nameof(Stroke), typeof(Brush), typeof(Sparkline),
@@ -82,8 +99,39 @@ public sealed class Sparkline : FrameworkElement
             var i1 = values.ToList().FindIndex(x => x.HasValue);
             dc.DrawEllipse(Stroke, null, new Point(X(i1), Y(real[0])), 2.5, 2.5);
         }
+        var color = (Stroke as SolidColorBrush)?.Color ?? Colors.Cyan;
+        // Aire sous la courbe : dégradé translucide (même donnée, aucun point ajouté).
+        var area = new StreamGeometry();
+        using (var ac = area.Open())
+        {
+            int first = -1, last = -1;
+            void Close() { if (first >= 0 && last > first) { ac.LineTo(new Point(X(last), h - pad), false, false); } first = last = -1; }
+            for (var i = 0; i < values.Count; i++)
+            {
+                if (values[i] is not { } v || !double.IsFinite(v)) { Close(); continue; }
+                if (first < 0) { ac.BeginFigure(new Point(X(i), h - pad), true, true); ac.LineTo(new Point(X(i), Y(v)), false, false); first = i; }
+                else ac.LineTo(new Point(X(i), Y(v)), false, false);
+                last = i;
+            }
+            Close();
+        }
+        area.Freeze();
+        var fill = new LinearGradientBrush(Color.FromArgb(70, color.R, color.G, color.B), Color.FromArgb(0, color.R, color.G, color.B), 90);
+        fill.Freeze();
+        var revealing = Reveal < 1;
+        if (revealing) dc.PushClip(new RectangleGeometry(new Rect(0, 0, w * Reveal, h)));
+        dc.DrawGeometry(fill, null, area);
         var pen = new Pen(Stroke, 1.6) { LineJoin = PenLineJoin.Round };
         pen.Freeze();
         dc.DrawGeometry(null, pen, geometry);
+        // Point lumineux sur la dernière mesure réelle.
+        var li = values.ToList().FindLastIndex(x => x.HasValue && double.IsFinite(x.Value));
+        if (li >= 0 && real.Count > 1)
+        {
+            var c = new Point(X(li), Y(values[li]!.Value));
+            dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(60, color.R, color.G, color.B)), null, c, 6, 6);
+            dc.DrawEllipse(Stroke, null, c, 2.6, 2.6);
+        }
+        if (revealing) dc.Pop();
     }
 }
