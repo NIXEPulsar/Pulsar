@@ -41,6 +41,13 @@
     <div id="global-msg" class="msg" role="alert"></div>
 
     <div data-pane="sales"><div class="stats"><div class="glass stat"><b id="s-total">…</b><span>Ventes totales (<span id="s-orders">0</span>)</span></div><div class="glass stat"><b id="s-30">…</b><span>30 derniers jours</span></div><div class="glass stat"><b id="s-lic">…</b><span>Licences</span></div><div class="glass stat"><b id="s-act">0</b><span>Appareils activés · <span id="s-ref">0</span> remboursées/litiges</span></div></div>
+      <h3>Fréquentation du site</h3>
+      <div class="stats"><div class="glass stat"><b id="v-today">…</b><span>Aujourd'hui (visiteurs / pages vues)</span></div><div class="glass stat"><b id="v-7">…</b><span>7 derniers jours</span></div><div class="glass stat"><b id="v-30">…</b><span>30 derniers jours</span></div></div>
+      <div class="cols2 mt24"><div class="glass card scroll"><h3 class="mt0">Pages les plus vues (7 jours)</h3><table class="admin-table"><thead><tr><th>Page</th><th>Vues</th></tr></thead><tbody id="v-top"></tbody></table></div>
+      <div class="glass card scroll"><h3 class="mt0">14 derniers jours</h3><table class="admin-table"><thead><tr><th>Jour</th><th>Visiteurs</th><th>Vues</th></tr></thead><tbody id="v-days"></tbody></table></div></div>
+      <h3>Comptes clients</h3>
+      <div class="stats"><div class="glass stat"><b id="a-total">…</b><span>Comptes créés · <span id="a-new7">0</span> cette semaine · <span id="a-new30">0</span> ce mois</span></div><div class="glass stat"><b id="a-google">…</b><span>avec Google</span></div><div class="glass stat"><b id="a-discord">…</b><span>avec Discord</span></div><div class="glass stat"><b id="a-pass">…</b><span>avec mot de passe · <span id="a-lic">0</span> ont une licence</span></div></div>
+      <h3>Dernières ventes</h3>
       <div class="glass card scroll mt24"><table class="admin-table"><thead><tr><th>Date</th><th>E-mail</th><th>Montant</th><th>Pays</th><th>Statut</th><th>Session Stripe</th></tr></thead><tbody id="orders"></tbody></table></div></div>
 
     <div data-pane="licenses" hidden>

@@ -16,6 +16,12 @@
     if (t) { notice.textContent = t; notice.classList.add('show'); }
   }).catch(() => {});
 
+  // Mesure d'audience sans cookie ni identifiant : une page vue anonyme. Non envoyée si le navigateur demande de ne pas être suivi.
+  try {
+    if (navigator.doNotTrack !== '1' && !/^(localhost|127\.)/.test(location.hostname))
+      fetch('/api/hit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: location.pathname }), keepalive: true }).catch(() => {});
+  } catch { /* ignoré */ }
+
   // Lien « Connexion » du menu : devient « Mon compte » quand on est connecté.
   const navAcc = document.getElementById('nav-account');
   if (navAcc) fetch('/api/account/me').then((r) => r.ok ? r.json() : null).then((d) => {

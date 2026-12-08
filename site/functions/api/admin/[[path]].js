@@ -4,6 +4,7 @@ import { first, all, run, rateLimit, audit } from '../../_lib/db.js';
 import { checkToken, makeSessionCookie, clearCookie, requireAdmin, isAdmin } from '../../_lib/admin.js';
 import { createLicense, rotateKey } from '../../_lib/license.js';
 import { sendMail, licenseMail } from '../../_lib/mail.js';
+import { visitStats, accountStats } from '../../_lib/analytics.js';
 
 const EDITABLE_SETTINGS = ['site_notice', 'support_email', 'min_windows'];
 const id = (s) => { if (!/^[A-Za-z0-9-]{8,64}$/.test(s || '')) throw new HttpError(400, 'bad_id', 'Identifiant invalide.'); return s; };
@@ -36,6 +37,8 @@ async function route(ctx) {
       refunded: (await first(env, "SELECT COUNT(*) AS n FROM orders WHERE status <> 'paid'")).n,
       licenses: await first(env, "SELECT SUM(status='active') AS active, SUM(status='revoked') AS revoked FROM licenses"),
       activations: (await first(env, 'SELECT COUNT(*) AS n FROM activations')).n,
+      visits: await visitStats(env),
+      accounts: await accountStats(env),
       recent: await all(env, 'SELECT id, email, amount, currency, country, status, created_at FROM orders ORDER BY created_at DESC LIMIT 50'),
     });
   }

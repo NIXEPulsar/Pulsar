@@ -39,6 +39,16 @@
     $('s-30').textContent = eur(d.last30.cents) + ' (' + d.last30.n + ')';
     $('s-lic').textContent = (d.licenses.active || 0) + ' actives / ' + (d.licenses.revoked || 0) + ' révoquées';
     $('s-act').textContent = d.activations; $('s-ref').textContent = d.refunded;
+    const v = d.visits;
+    $('v-today').textContent = v.today.visitors + ' / ' + v.today.views; $('v-7').textContent = v.last7.visitors + ' / ' + v.last7.views; $('v-30').textContent = v.last30.visitors + ' / ' + v.last30.views;
+    const top = $('v-top'); top.replaceChildren();
+    v.topPages.forEach((p) => { const tr = document.createElement('tr'); cell(tr, p.path, 'mono'); cell(tr, String(p.views)); top.append(tr); });
+    if (!v.topPages.length) { const tr = document.createElement('tr'); cell(tr, 'Pas encore de données'); cell(tr, ''); top.append(tr); }
+    const days = $('v-days'); days.replaceChildren();
+    v.daily.slice().reverse().forEach((r) => { const tr = document.createElement('tr'); cell(tr, r.day); cell(tr, String(r.visitors)); cell(tr, String(r.views)); days.append(tr); });
+    const a = d.accounts;
+    $('a-total').textContent = a.total; $('a-new7').textContent = a.new7; $('a-new30').textContent = a.new30;
+    $('a-google').textContent = a.google; $('a-discord').textContent = a.discord; $('a-pass').textContent = a.password; $('a-lic').textContent = a.withLicense;
     const tb = $('orders'); tb.replaceChildren();
     d.recent.forEach((o) => { const tr = document.createElement('tr'); cell(tr, dt(o.created_at)); cell(tr, o.email); cell(tr, eur(o.amount)); cell(tr, o.country || '—'); cell(tr, '').append(pill(o.status)); cell(tr, o.id, 'mono'); tb.append(tr); });
   }
