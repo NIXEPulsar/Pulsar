@@ -363,15 +363,16 @@
 
     <!-- Carte de composant (Hardware Monitor / Dashboard) : une mesure = libellé, valeur, courbe. -->
     <DataTemplate DataType="{x:Type vm:MetricViewModel}">
-        <Grid Margin="0,0,0,12">
-            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="38" /></Grid.RowDefinitions>
-            <DockPanel>
-                <c:LTextBlock DockPanel.Dock="Right" Text="{Binding ValueText}" FontWeight="SemiBold" />
-                <c:LTextBlock Text="{Binding Label}" Style="{StaticResource Muted}" />
-            </DockPanel>
-            <c:Sparkline Grid.Row="1" Margin="0,6,0,0" Values="{Binding Values}"
-                         MinValue="{Binding MinBound}" MaxValue="{Binding MaxBound}" Stroke="{StaticResource AccentBrush}" />
-        </Grid>
+        <Border Background="#0A1220" BorderBrush="#17304A" BorderThickness="1" CornerRadius="10" Padding="12,8,12,10" Margin="0,0,0,10">
+            <StackPanel>
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding ValueText}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource TextBrush}" />
+                    <c:LTextBlock Text="{Binding Label}" Style="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" />
+                </DockPanel>
+                <c:Sparkline Height="56" Margin="0,8,0,0" Values="{Binding Values}"
+                             MinValue="{Binding MinBound}" MaxValue="{Binding MaxBound}" Stroke="{StaticResource AccentBrush}" />
+            </StackPanel>
+        </Border>
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type vm:DiskRowViewModel}">
@@ -391,9 +392,12 @@
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type vm:ComponentCardViewModel}">
-        <Border Style="{StaticResource Card}" Width="340" Margin="0,0,16,16">
+        <Border Style="{StaticResource GlowCard}" Width="360" Margin="0,0,16,16">
             <StackPanel>
-                <c:LTextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="8" Height="8" Fill="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,2,8,0" />
+                    <c:LTextBlock Text="{Binding Title}" FontSize="17" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
+                </StackPanel>
                 <c:LTextBlock Text="{Binding Subtitle}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,14" />
                 <ItemsControl ItemsSource="{Binding Metrics}" />
             </StackPanel>
