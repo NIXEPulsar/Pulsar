@@ -17,7 +17,14 @@ $toml = Get-Content wrangler.toml -Raw
 if ($toml -match "REMPLACER-PAR-LID-DE-LA-BASE-D1") {
   $out = (npx wrangler d1 create pulsar 2>&1 | Out-String)
   Write-Host $out
-  if ($out -notmatch '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})') { throw "Identifiant de base introuvable dans la reponse ci-dessus. Recopiez-le a la main dans wrangler.toml." }
+  $uuid = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})'
+  if ($out -notmatch $uuid) {
+    # La base existe deja (premier essai interrompu) : on relit son identifiant.
+    Write-Host "Lecture de l'identifiant de la base existante..."
+    $out = (npx wrangler d1 info pulsar 2>&1 | Out-String)
+    Write-Host $out
+    if ($out -notmatch $uuid) { throw "Identifiant de base introuvable. Tapez : npx wrangler d1 info pulsar, puis recopiez-le dans wrangler.toml." }
+  }
   $toml.Replace("REMPLACER-PAR-LID-DE-LA-BASE-D1", $Matches[1]) | Set-Content wrangler.toml -Encoding utf8
   Write-Host "Identifiant enregistre dans wrangler.toml : $($Matches[1])"
 } else { Write-Host "Base deja configuree." }
