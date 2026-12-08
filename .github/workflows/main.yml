@@ -218,7 +218,7 @@ jobs:
           $env:PULSAR_VERSION = "1.0.$env:GITHUB_RUN_NUMBER"
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\Pulsar.iss
           Get-Item setup\PulsarSetup.exe | ForEach-Object { "Installateur : $($_.Name) $([math]::Round($_.Length/1MB,1)) Mo" }
-      - name: Version Démo (verrouillée : adresse du site seulement, aucune activation possible)
+      - name: Version Démo verrouillée (adresse du site seulement, aucune activation possible)
         shell: pwsh
         env:
           SITE_URL: ${{ vars.PULSAR_SITE_URL }}
