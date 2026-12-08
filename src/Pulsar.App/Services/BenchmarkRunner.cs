@@ -68,15 +68,15 @@ public sealed class BenchmarkRunner
             {
                 await Step(scene.Name, $"{scene.Width}×{scene.Height}, {scene.Iterations} itérations par pixel (compute shader Direct3D 11)", async () =>
                 {
-                    if (error is not null) { report.Notes.Add(scene.Name + " : " + error); return "N/D : " + error; }
+                    if (error is not null) { report.Notes.Add(scene.Name + " : " + error); return "N/A : " + error; }
                     var idx = GpuScene.All.ToList().FindIndex(s => s.Name == scene.Name);
                     // Scène hors catalogue (tests) : exécutée ici ; sinon dans un processus isolé (voir GpuWorker).
-                    if (idx < 0) { report.Notes.Add(scene.Name + " : scène inconnue"); return "N/D : scène inconnue"; }
+                    if (idx < 0) { report.Notes.Add(scene.Name + " : scène inconnue"); return "N/A : scène inconnue"; }
                     var o = await GpuWorker.RunSceneAsync(idx, allowSoftwareGpu, ct);
                     if (o.AdapterName is not null) { report.GpuName = o.AdapterName; report.GpuVramBytes = o.VramBytes; }
                     var res = o.Result;
                     var sceneError = o.Error;
-                    if (res is null) { error = sceneError; report.Notes.Add(scene.Name + " : " + sceneError); return "N/D : " + sceneError; }
+                    if (res is null) { error = sceneError; report.Notes.Add(scene.Name + " : " + sceneError); return "N/A : " + sceneError; }
                     report.GpuScenes.Add(res);
                     return $"{res.MedianFps:0.#} FPS (médiane) · 1 % low {res.Low1PercentFps:0.#} · {res.AvgFrameMs:0.##} ms/image";
                 });
@@ -113,7 +113,7 @@ public sealed class BenchmarkRunner
 
             await Step("Stockage – séquentiel", $"{StorageMb} Mo, cache système contourné", async () =>
             {
-                if (!enough) return "N/D : moins de 1 Go libre";
+                if (!enough) return "N/A : moins de 1 Go libre";
                 var sp = await Task.Run(() => Workloads.StorageSequential(dir, StorageMb, ct), ct);
                 report.SeqWriteMBps = Math.Round(sp.WriteMBps, 1); report.SeqReadMBps = Math.Round(sp.ReadMBps, 1);
                 report.StorageCacheBypassed &= sp.BypassedSystemCache;
@@ -121,7 +121,7 @@ public sealed class BenchmarkRunner
             });
             await Step("Stockage – 4 Ko aléatoire", $"Fichier temporaire de {RandomFileMb} Mo, profondeur 1", async () =>
             {
-                if (!enough) return "N/D : moins de 1 Go libre";
+                if (!enough) return "N/A : moins de 1 Go libre";
                 var rnd = await Task.Run(() => Workloads.StorageRandom4K(dir, RandomFileMb, TimeSpan.FromSeconds(3), ct), ct);
                 report.RandReadIops = Math.Round(rnd.ReadIops); report.RandWriteIops = Math.Round(rnd.WriteIops);
                 report.StorageLatencyUs = Math.Round((rnd.ReadLatencyUs + rnd.WriteLatencyUs) / 2, 1);

@@ -8,7 +8,7 @@ namespace Pulsar.Core.Models;
 /// </summary>
 public readonly record struct SensorValue(double? Value, string Unit)
 {
-    public const string UnavailableText = "Non disponible";
+    public const string UnavailableText = "N/A";
 
     public static SensorValue Unavailable(string unit = "") => new(null, unit);
 

@@ -89,7 +89,7 @@ public sealed class OverlayWindow : Window
 
     public void ResetPosition() { _profile.Left = null; _profile.Top = null; Place(); }
 
-    /// <summary>Met à jour les lignes affichées. Les données absentes s'affichent « N/D », jamais une valeur inventée.</summary>
+    /// <summary>Met à jour les lignes affichées. Les données absentes s'affichent « N/A », jamais une valeur inventée.</summary>
     public void Render(SensorSnapshot? s, FpsReading? fps, string? gameName, TimeSpan? session = null)
     {
         _frame.Child = OverlayRenderer.Build(_profile, s, fps, gameName, session);

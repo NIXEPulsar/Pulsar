@@ -18,16 +18,16 @@ public sealed class GameLauncher
 
     public bool IsBusy => _busy;
 
-    /// <summary>Texte de l'état du PC avant lancement (valeurs réellement lues, sinon « N/D »).</summary>
+    /// <summary>Texte de l'état du PC avant lancement (valeurs réellement lues, sinon « N/A »).</summary>
     public static string PcStatus()
     {
         var mem = new NativeMethods.MEMORYSTATUSEX { dwLength = (uint)System.Runtime.InteropServices.Marshal.SizeOf<NativeMethods.MEMORYSTATUSEX>() };
         var ram = NativeMethods.GlobalMemoryStatusEx(ref mem)
             ? $"RAM libre : {mem.ullAvailPhys / 1073741824.0:0.0} Go sur {mem.ullTotalPhys / 1073741824.0:0.0} Go"
-            : "RAM libre : N/D";
+            : "RAM libre : N/A";
         string plan;
-        try { plan = "Plan d'alimentation : " + (PowerPlans.List().FirstOrDefault(p => p.IsActive)?.Name ?? "N/D"); }
-        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or IOException) { plan = "Plan d'alimentation : N/D"; }
+        try { plan = "Plan d'alimentation : " + (PowerPlans.List().FirstOrDefault(p => p.IsActive)?.Name ?? "N/A"); }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or IOException) { plan = "Plan d'alimentation : N/A"; }
         return ram + " · " + plan;
     }
 

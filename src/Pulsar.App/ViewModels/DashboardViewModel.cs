@@ -85,7 +85,7 @@ public sealed class DashboardViewModel : PageViewModel
     public ICommand OpenBenchmarkCommand { get; }
     public ICommand OpenHistoryCommand { get; }
 
-    // ---- Cartes de l'accueil (toutes les valeurs viennent des capteurs ou des mesures ; « N/D » sinon) ----
+    // ---- Cartes de l'accueil (toutes les valeurs viennent des capteurs ou des mesures ; « N/A » sinon) ----
     private string _ramSub = SensorValue.UnavailableText, _ssdText = SensorValue.UnavailableText, _ssdSub = SensorValue.UnavailableText;
     private double _ssdRatio = double.NaN, _scoreNumber = double.NaN;
     public string RamSub { get => _ramSub; private set => Set(ref _ramSub, value); }
@@ -96,7 +96,7 @@ public sealed class DashboardViewModel : PageViewModel
     public string ScoreRingText => HasScore ? ScoreText : "—";
 
     // FPS en temps réel : uniquement pendant une mesure (Gaming Center / lancement d'un jeu).
-    private string _fpsNow = "N/D", _fpsAvg = "N/D", _fpsLow = "N/D", _fpsPoint1 = "N/D", _fpsNote = "Aucune mesure active : lancez un jeu depuis le Gaming Center.";
+    private string _fpsNow = "N/A", _fpsAvg = "N/A", _fpsLow = "N/A", _fpsPoint1 = "N/A", _fpsNote = "Aucune mesure active : lancez un jeu depuis le Gaming Center.";
     private IReadOnlyList<double?>? _fpsSeries;
     private readonly List<double?> _fpsBuffer = new();
     public string FpsNow { get => _fpsNow; private set => Set(ref _fpsNow, value); }
@@ -110,9 +110,9 @@ public sealed class DashboardViewModel : PageViewModel
     {
         if (!IsActive || r.Live is not { } l) return;
         FpsNow = $"{l.AverageFps:0}";
-        FpsAvg = r.Session is { } s ? $"{s.AverageFps:0}" : "N/D";
+        FpsAvg = r.Session is { } s ? $"{s.AverageFps:0}" : "N/A";
         FpsLow = $"{l.OnePercentLowFps:0}";
-        FpsPoint1 = r.Session?.PointOneLowFps is { } p ? $"{p:0}" : "N/D";
+        FpsPoint1 = r.Session?.PointOneLowFps is { } p ? $"{p:0}" : "N/A";
         FpsNote = _ctx.Overlay.GameName is { } g ? "Mesure en cours : " + g : "Mesure en cours.";
         _fpsBuffer.Add(l.AverageFps);
         if (_fpsBuffer.Count > 90) _fpsBuffer.RemoveAt(0);
@@ -122,7 +122,7 @@ public sealed class DashboardViewModel : PageViewModel
     private void ResetFps()
     {
         _fpsBuffer.Clear(); FpsSeries = null;
-        FpsNow = FpsAvg = FpsLow = FpsPoint1 = "N/D";
+        FpsNow = FpsAvg = FpsLow = FpsPoint1 = "N/A";
         FpsNote = "Aucune mesure active : lancez un jeu depuis le Gaming Center.";
     }
 

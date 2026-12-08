@@ -47,7 +47,7 @@
                     </DockPanel>
                 </Border>
 
-                <!-- 4 cartes : CPU / GPU / RAM / SSD (valeurs capteurs, « N/D » sinon) -->
+                <!-- 4 cartes : CPU / GPU / RAM / SSD (valeurs capteurs, « N/A » sinon) -->
                 <UniformGrid Rows="1" Margin="0,0,-12,0">
                     <Border Style="{StaticResource GlowCard}" Margin="0,0,12,14">
                         <StackPanel>

@@ -9,11 +9,11 @@ namespace Pulsar.App.Services;
 
 /// <summary>
 /// Construit le contenu de l'overlay. Partagé par l'overlay réel et l'aperçu des réglages : ce qui s'affiche dans l'aperçu
-/// est exactement ce qui s'affichera en jeu. Données absentes = « N/D », jamais une valeur inventée.
+/// est exactement ce qui s'affichera en jeu. Données absentes = « N/A », jamais une valeur inventée.
 /// </summary>
 public static class OverlayRenderer
 {
-    private static string Na(string s) => s.Replace(SensorValue.UnavailableText, "N/D");
+    private static string Na(string s) => s.Replace(SensorValue.UnavailableText, "N/A");
 
     public static UIElement Build(OverlayProfile p, SensorSnapshot? s, FpsReading? fps, string? gameName, TimeSpan? session)
     {
@@ -23,26 +23,26 @@ public static class OverlayRenderer
         var sess = fps?.Session;
         var minimal = p.Layout == OverlayProfile.LayoutMinimal;
 
-        if (p.ShowFps) items.Add(("FPS", live is null ? "N/D" : live.AverageFps.ToString("0"), true));
+        if (p.ShowFps) items.Add(("FPS", live is null ? "N/A" : live.AverageFps.ToString("0"), true));
         if (!minimal)
         {
-            if (p.ShowAvgFps) items.Add(("FPS moy.", sess is null ? "N/D" : sess.AverageFps.ToString("0"), false));
-            if (p.ShowMinFps) items.Add(("FPS min", sess is null ? "N/D" : sess.MinFps.ToString("0"), false));
-            if (p.ShowFrametime) items.Add(("Frametime", fps?.LastFrameMs is { } f ? $"{f:0.0} ms" : "N/D", false));
+            if (p.ShowAvgFps) items.Add(("FPS moy.", sess is null ? "N/A" : sess.AverageFps.ToString("0"), false));
+            if (p.ShowMinFps) items.Add(("FPS min", sess is null ? "N/A" : sess.MinFps.ToString("0"), false));
+            if (p.ShowFrametime) items.Add(("Frametime", fps?.LastFrameMs is { } f ? $"{f:0.0} ms" : "N/A", false));
         }
-        if (p.ShowOnePercentLow) items.Add(("1% low", live is null ? "N/D" : $"{live.OnePercentLowFps:0} FPS", false));
+        if (p.ShowOnePercentLow) items.Add(("1% low", live is null ? "N/A" : $"{live.OnePercentLowFps:0} FPS", false));
         if (!minimal && p.ShowPointOneLow)
-            // 0,1 % low : seulement si assez d'images pour qu'il soit fiable (≥ 1000), sinon N/D.
-            items.Add(("0,1% low", sess?.PointOneLowFps is { } z ? $"{z:0} FPS" : "N/D (images insuffisantes)", false));
+            // 0,1 % low : seulement si assez d'images pour qu'il soit fiable (≥ 1000), sinon N/A.
+            items.Add(("0,1% low", sess?.PointOneLowFps is { } z ? $"{z:0} FPS" : "N/A (images insuffisantes)", false));
         if (!minimal)
         {
-            if (p.ShowCpu) items.Add(("CPU", Na($"{s?.CpuLoad.Display("0")}  {s?.CpuTemperature.Display("0")}".Trim()) is { Length: > 0 } c ? c : "N/D", false));
-            if (p.ShowCpuFreq) items.Add(("CPU MHz", s?.CpuFrequency is { IsAvailable: true } cf ? $"{cf.Value:0}" : "N/D", false));
-            if (p.ShowGpu) items.Add(("GPU", Na($"{s?.GpuLoad.Display("0")}  {s?.GpuTemperature.Display("0")}".Trim()) is { Length: > 0 } g ? g : "N/D", false));
-            if (p.ShowGpuFreq) items.Add(("GPU MHz", s?.GpuFrequency is { IsAvailable: true } gf ? $"{gf.Value:0}" : "N/D", false));
-            if (p.ShowVram) items.Add(("VRAM", s?.VramUsedBytes is { IsAvailable: true } v ? ByteFormat.Format(v.Value) : "N/D", false));
-            if (p.ShowRam) items.Add(("RAM", s is not null && MonitoringService.RamPercent(s) is { } r ? $"{r:0} %" : "N/D", false));
-            if (p.ShowSession) items.Add(("Session", session is { } t ? $"{(int)t.TotalHours:00}:{t.Minutes:00}:{t.Seconds:00}" : "N/D", false));
+            if (p.ShowCpu) items.Add(("CPU", Na($"{s?.CpuLoad.Display("0")}  {s?.CpuTemperature.Display("0")}".Trim()) is { Length: > 0 } c ? c : "N/A", false));
+            if (p.ShowCpuFreq) items.Add(("CPU MHz", s?.CpuFrequency is { IsAvailable: true } cf ? $"{cf.Value:0}" : "N/A", false));
+            if (p.ShowGpu) items.Add(("GPU", Na($"{s?.GpuLoad.Display("0")}  {s?.GpuTemperature.Display("0")}".Trim()) is { Length: > 0 } g ? g : "N/A", false));
+            if (p.ShowGpuFreq) items.Add(("GPU MHz", s?.GpuFrequency is { IsAvailable: true } gf ? $"{gf.Value:0}" : "N/A", false));
+            if (p.ShowVram) items.Add(("VRAM", s?.VramUsedBytes is { IsAvailable: true } v ? ByteFormat.Format(v.Value) : "N/A", false));
+            if (p.ShowRam) items.Add(("RAM", s is not null && MonitoringService.RamPercent(s) is { } r ? $"{r:0} %" : "N/A", false));
+            if (p.ShowSession) items.Add(("Session", session is { } t ? $"{(int)t.TotalHours:00}:{t.Minutes:00}:{t.Seconds:00}" : "N/A", false));
         }
 
         FrameworkElement Cell((string Label, string Value, bool Strong) i, bool horizontal)

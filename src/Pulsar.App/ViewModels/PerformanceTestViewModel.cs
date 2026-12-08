@@ -122,7 +122,7 @@ public sealed class PerformanceTestViewModel : PageViewModel
 
     public ObservableCollection<StepRow> Steps { get; } = new();
     private double _progress; private string _stepText = "", _stepInfo = "";
-    private string _totalText = "N/D", _totalNote = "Aucun benchmark effectué.", _cpuText = "N/D", _gpuText = "N/D", _ramText = "N/D", _storageText = "N/D", _thermalNote = "";
+    private string _totalText = "N/A", _totalNote = "Aucun benchmark effectué.", _cpuText = "N/A", _gpuText = "N/A", _ramText = "N/A", _storageText = "N/A", _thermalNote = "";
     private bool _hasReport;
     public double Progress { get => _progress; private set => Set(ref _progress, value); }
     public string StepText { get => _stepText; private set => Set(ref _stepText, value); }
@@ -141,14 +141,14 @@ public sealed class PerformanceTestViewModel : PageViewModel
     private readonly List<CounterAnimator> _counters = new();
     private void Count(double? target, Action<string> set)
     {
-        if (target is not { } t) { set("N/D"); return; }
+        if (target is not { } t) { set("N/A"); return; }
         var a = new CounterAnimator();
         _counters.Add(a);
         a.Run(0, t, v => set(Pts(Math.Round(v))));
     }
 
-    private static string Pts(double? p) => p is { } v ? string.Create(CultureInfo.CurrentCulture, $"{v:N0}") : "N/D";
-    private static string Temp(double? t) => t is { } v ? $"{v:0} °C" : "N/D";
+    private static string Pts(double? p) => p is { } v ? string.Create(CultureInfo.CurrentCulture, $"{v:N0}") : "N/A";
+    private static string Temp(double? t) => t is { } v ? $"{v:0} °C" : "N/A";
 
     private async Task RunAsync(BenchmarkOptions options)
     {
@@ -194,7 +194,7 @@ public sealed class PerformanceTestViewModel : PageViewModel
         foreach (var s in r.Steps)
         {
             var sn = s.Sensors;
-            var sensors = sn.Samples == 0 ? "capteurs : N/D"
+            var sensors = sn.Samples == 0 ? "capteurs : N/A"
                 : $"CPU {Temp(sn.CpuTempMax)} max · GPU {Temp(sn.GpuTempMax)} max" +
                   (sn.GpuLoadAvg is { } gl ? $" · charge GPU {gl:0} %" : "") + (sn.GpuClockAvgMHz is { } gc ? $" · {gc:0} MHz" : "");
             Steps.Add(new StepRow(s.Name, s.Detail, sensors));
@@ -205,7 +205,7 @@ public sealed class PerformanceTestViewModel : PageViewModel
         Count(r.CpuPoints, v => CpuText = v); Count(r.GpuPoints, v => GpuText = v);
         Count(r.RamPoints, v => RamText = v); Count(r.StoragePoints, v => StorageText = v);
         TotalNote = total.Points is null ? "Aucun composant mesuré." : (total.Partial ? "Score partiel : au moins un composant n'a pas pu être mesuré. " : "") + total.Formula;
-        var gpu = r.GpuName is null ? "GPU : N/D" : $"GPU : {r.GpuName}" + (r.GpuVramBytes > 0 ? $" ({r.GpuVramBytes / 1073741824.0:0.#} Go)" : "");
+        var gpu = r.GpuName is null ? "GPU : N/A" : $"GPU : {r.GpuName}" + (r.GpuVramBytes > 0 ? $" ({r.GpuVramBytes / 1073741824.0:0.#} Go)" : "");
         var hot = (r.MaxCpuTemp ?? 0) >= 90 || (r.MaxGpuTemp ?? 0) >= 85;
         ThermalNote = $"{gpu} · Température max pendant le test : CPU {Temp(r.MaxCpuTemp)}, GPU {Temp(r.MaxGpuTemp)}" +
             (hot ? " — ATTENTION : température élevée, vérifiez le refroidissement (le score a pu être limité par la chauffe)." : ".");

@@ -44,7 +44,7 @@ public sealed class Sparkline : FrameworkElement
 
         if (values is null || real is null || real.Count == 0)
         {
-            var text = new FormattedText(Pulsar.Core.Localization.Loc.T("Non disponible"), CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
+            var text = new FormattedText(Pulsar.Core.Localization.Loc.T("N/A"), CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
                 new Typeface("Segoe UI"), 11, new SolidColorBrush(Color.FromRgb(0x8A, 0x94, 0xA0)),
                 VisualTreeHelper.GetDpi(this).PixelsPerDip);
             dc.DrawText(text, new Point((w - text.Width) / 2, (h - text.Height) / 2));

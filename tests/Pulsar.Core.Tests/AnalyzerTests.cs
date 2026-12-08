@@ -98,7 +98,7 @@ public sealed class AnalyzerTests
         var c = CultureInfo.InvariantCulture;
         Assert.Equal("16.0 Go", ByteFormat.Format(16 * Gb, c));
         Assert.Equal("512 o", ByteFormat.Format(512, c));
-        Assert.Equal("Non disponible", ByteFormat.Format(null, c));
+        Assert.Equal("N/A", ByteFormat.Format(null, c));
     }
 }
 

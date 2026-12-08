@@ -13,7 +13,7 @@ public sealed class SettingsAndSensorTests : IDisposable
     [Fact]
     public void UnavailableSensor_NeverShowsANumber()
     {
-        Assert.Equal("Non disponible", SensorValue.Unavailable("°C").Display());
+        Assert.Equal("N/A", SensorValue.Unavailable("°C").Display());
     }
 
     [Fact]

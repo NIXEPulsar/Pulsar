@@ -6,7 +6,7 @@ using System.Windows.Media.Animation;
 namespace Pulsar.App.Controls;
 
 /// <summary>
-/// Jauge circulaire. <see cref="Value"/> NaN = donnée indisponible : l'anneau reste vide et affiche « N/D »,
+/// Jauge circulaire. <see cref="Value"/> NaN = donnée indisponible : l'anneau reste vide et affiche « N/A »,
 /// jamais une valeur inventée. Les changements sont animés (court) pour un rendu fluide.
 /// </summary>
 public sealed class RingGauge : FrameworkElement
@@ -78,7 +78,7 @@ public sealed class RingGauge : FrameworkElement
             }
         }
 
-        var main = Pulsar.Core.Localization.Loc.T(available ? DisplayText : "N/D");
+        var main = Pulsar.Core.Localization.Loc.T(available ? DisplayText : "N/A");
         var ft = new FormattedText(main, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
             new Typeface(new FontFamily("Segoe UI Variable Display, Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal),
             size * 0.20, available ? Light : Muted, dpi);

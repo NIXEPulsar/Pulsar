@@ -96,8 +96,8 @@ public sealed class GamingViewModel : PageViewModel
     private string _fpsStatus;
     private string _message = "";
     private ChoiceGroup _gameOverlayChoice;
-    private string _fpsText = "N/D", _frametimeText = "N/D", _lowText = "N/D", _maxText = "N/D", _sessionText = "Aucune mesure.";
-    private string _cpuText = "N/D", _gpuText = "N/D", _ramText = "N/D", _vramText = "N/D";
+    private string _fpsText = "N/A", _frametimeText = "N/A", _lowText = "N/A", _maxText = "N/A", _sessionText = "Aucune mesure.";
+    private string _cpuText = "N/A", _gpuText = "N/A", _ramText = "N/A", _vramText = "N/A";
 
     public GamingViewModel(PulsarContext ctx, string title, string icon, string description)
         : base(title, icon, description, ImplementationState.Implemented)
@@ -312,7 +312,7 @@ public sealed class GamingViewModel : PageViewModel
     public bool HasSelection => _selected is not null;
 
     public string ScanNote { get => _scanNote; private set => Set(ref _scanNote, value); }
-    private string _minFpsText = "N/D", _pointOneText = "N/D (≥ 1000 images requises)";
+    private string _minFpsText = "N/A", _pointOneText = "N/A (≥ 1000 images requises)";
     public string MinFpsText { get => _minFpsText; private set => Set(ref _minFpsText, value); }
     public string PointOneText { get => _pointOneText; private set => Set(ref _pointOneText, value); }
     public string FpsStatus { get => _fpsStatus; private set => Set(ref _fpsStatus, value); }
@@ -436,9 +436,9 @@ public sealed class GamingViewModel : PageViewModel
     }
 
     private System.Windows.UIElement? _preview;
-    /// <summary>Aperçu : même rendu que l'overlay en jeu, avec les capteurs réels du moment. Les FPS affichent N/D tant qu'aucune mesure n'est active.</summary>
+    /// <summary>Aperçu : même rendu que l'overlay en jeu, avec les capteurs réels du moment. Les FPS affichent N/A tant qu'aucune mesure n'est active.</summary>
     public System.Windows.UIElement? OverlayPreview { get => _preview; private set => Set(ref _preview, value); }
-    public string OverlayPreviewNote => "Aperçu en direct : valeurs réelles des capteurs ; les FPS n'apparaissent que pendant une mesure (sinon N/D).";
+    public string OverlayPreviewNote => "Aperçu en direct : valeurs réelles des capteurs ; les FPS n'apparaissent que pendant une mesure (sinon N/A).";
     private void RefreshPreview() =>
         OverlayPreview = OverlayRenderer.Build(ActiveProfile, _ctx.Monitoring.Latest, _ctx.Overlay.LastFps, _ctx.Overlay.GameName, _ctx.Overlay.SessionElapsed);
 
@@ -863,7 +863,7 @@ public sealed class GamingViewModel : PageViewModel
         if (session is not null)
             SessionText = $"Dernière session : {session.AverageFps:0} FPS en moyenne, 1% low {session.OnePercentLowFps:0} FPS, " +
                           $"frametime moyen {session.AverageFrametimeMs:0.0} ms, pire image {session.MaxFrametimeMs:0.0} ms ({session.FrameCount} images).";
-        FpsText = FrametimeText = LowText = MaxText = "N/D";
+        FpsText = FrametimeText = LowText = MaxText = "N/A";
         if (!IsActive) _runningTimer.Stop();
         CommandManager.InvalidateRequerySuggested();
     }
@@ -878,9 +878,9 @@ public sealed class GamingViewModel : PageViewModel
             LowText = $"{l.OnePercentLowFps:0} FPS";
             MaxText = $"{l.MaxFrametimeMs:0.0} ms";
         }
-        else FpsText = FrametimeText = LowText = MaxText = "N/D";
-        MinFpsText = r.Session is { } m ? $"{m.MinFps:0} FPS" : "N/D";
-        PointOneText = r.Session?.PointOneLowFps is { } po ? $"{po:0} FPS" : "N/D (≥ 1000 images requises)";
+        else FpsText = FrametimeText = LowText = MaxText = "N/A";
+        MinFpsText = r.Session is { } m ? $"{m.MinFps:0} FPS" : "N/A";
+        PointOneText = r.Session?.PointOneLowFps is { } po ? $"{po:0} FPS" : "N/A (≥ 1000 images requises)";
         if (r.Session is { } ss)
             SessionText = $"Session en cours : {ss.AverageFps:0} FPS en moyenne, 1% low {ss.OnePercentLowFps:0} FPS ({ss.FrameCount} images). Fenêtre « live » : 5 dernières secondes.";
         CommandManager.InvalidateRequerySuggested();
