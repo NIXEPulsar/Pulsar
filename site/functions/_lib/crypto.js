@@ -75,3 +75,12 @@ export async function signPayload(env, payloadText) {
   const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, await signingKey(env), enc.encode(payloadText));
   return toB64(sig);
 }
+
+/** Clé publique (SPKI base64) correspondant à LICENSE_SIGNING_KEY : non secrète, lue par l'application et par la CI. */
+export async function publicKeyB64(env) {
+  if (!env.LICENSE_SIGNING_KEY) return null;
+  const priv = await crypto.subtle.importKey('pkcs8', fromB64(env.LICENSE_SIGNING_KEY), { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']);
+  const jwk = await crypto.subtle.exportKey('jwk', priv);
+  const pub = await crypto.subtle.importKey('jwk', { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y, ext: true }, { name: 'ECDSA', namedCurve: 'P-256' }, true, ['verify']);
+  return toB64(await crypto.subtle.exportKey('spki', pub));
+}

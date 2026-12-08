@@ -44,6 +44,13 @@ jobs:
           SITE_URL: ${{ vars.PULSAR_SITE_URL }}
           LICENSE_PUBKEY: ${{ vars.PULSAR_LICENSE_PUBKEY }}
         run: |
+          # La clé publique est lue sur le site lui-même : elle correspond toujours à la clé de signature du serveur.
+          if ($env:SITE_URL) {
+            try {
+              $h = Invoke-RestMethod -Uri "$($env:SITE_URL.TrimEnd('/'))/api/health" -TimeoutSec 30
+              if ($h.publicKey) { $env:LICENSE_PUBKEY = $h.publicKey; "Clé publique lue sur le site." }
+            } catch { "Lecture de la clé publique sur le site impossible : $($_.Exception.Message)" }
+          }
           if ($env:SITE_URL -and $env:LICENSE_PUBKEY) {
             @{ siteUrl = $env:SITE_URL.TrimEnd('/'); publicKey = $env:LICENSE_PUBKEY } | ConvertTo-Json | Set-Content -Encoding utf8 src/Pulsar.App/Resources/store.json
             "Boutique configurée : $($env:SITE_URL)"

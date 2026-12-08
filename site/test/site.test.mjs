@@ -156,3 +156,16 @@ test('sans dépôt configuré et sans version, le téléchargement reste en 404 
   assert.equal((await download({ env, request: new Request('https://pulsar.test/api/download') })).status, 404);
   assert.equal((await (await release({ env, request: new Request('https://pulsar.test/api/release') })).json()).release, null);
 });
+
+test('health expose la clé publique correspondant à la clé de signature', async () => {
+  const { webcrypto: c } = await import('node:crypto');
+  const pair = await c.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const priv = Buffer.from(await c.subtle.exportKey('pkcs8', pair.privateKey)).toString('base64');
+  const pub = Buffer.from(await c.subtle.exportKey('spki', pair.publicKey)).toString('base64');
+  const { onRequestGet } = await import('../functions/api/health.js');
+  const res = await onRequestGet({ env: { LICENSE_SIGNING_KEY: priv } });
+  const body = await res.json();
+  assert.equal(body.publicKey, pub);
+  const none = await (await onRequestGet({ env: {} })).json();
+  assert.equal(none.publicKey, null);
+});
