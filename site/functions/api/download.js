@@ -1,10 +1,10 @@
 // Téléchargement : redirige vers le véritable fichier publié depuis l'administration.
-// ?edition=premium : installateur Premium (il reste verrouillé tant qu'une licence n'est pas activée). Sinon : la Démo.
+// Un seul installateur public : il démarre en Démo et passe en Premium avec une clé de licence. (?edition=demo : installateur Démo verrouillé, hérité.)
 import { first } from '../_lib/db.js';
 import { githubRelease, latestDownloadUrl } from '../_lib/github.js';
 
 export async function onRequestGet({ env, request }) {
-  const edition = new URL(request?.url || 'https://x/').searchParams.get('edition') === 'premium' ? 'premium' : 'demo';
+  const edition = new URL(request?.url || 'https://x/').searchParams.get('edition') === 'demo' ? 'demo' : 'premium';
   const r = await first(env, 'SELECT download_url FROM releases WHERE is_current = 1 AND edition = ? ORDER BY id DESC LIMIT 1', edition).catch(() => null);
   if (!r) {
     const g = await githubRelease(env, edition);

@@ -113,10 +113,11 @@ test('deux fichiers : la Démo et Premium ont chacun leur version actuelle et le
   assert.equal((await download(url('/api/download', '?edition=premium'))).status, 404);
   await adminCall(env, 'POST', 'releases', { version: '1.0.1', download_url: 'https://h.test/premium.exe', edition: 'premium' }, cookie);
   await adminCall(env, 'POST', 'releases', { version: '1.0.2', download_url: 'https://h.test/premium2.exe', edition: 'premium' }, cookie);
-  assert.equal((await download(url('/api/download', ''))).headers.get('location'), 'https://h.test/demo.exe');
-  assert.equal((await download(url('/api/download', '?edition=premium'))).headers.get('location'), 'https://h.test/premium2.exe');
-  assert.equal((await (await release(url('/api/release', '?edition=premium'))).json()).release.version, '1.0.2');
-  assert.equal((await (await release(url('/api/release', ''))).json()).release.version, '1.0.1');
+  // Sans paramètre : l'installateur unique (démarre en Démo, Premium avec une clé).
+  assert.equal((await download(url('/api/download', ''))).headers.get('location'), 'https://h.test/premium2.exe');
+  assert.equal((await download(url('/api/download', '?edition=demo'))).headers.get('location'), 'https://h.test/demo.exe');
+  assert.equal((await (await release(url('/api/release', ''))).json()).release.version, '1.0.2');
+  assert.equal((await (await release(url('/api/release', '?edition=demo'))).json()).release.version, '1.0.1');
 });
 
 test('sans version saisie, le site lit la dernière version du dépôt public (aucun lien inventé)', async () => {
@@ -130,11 +131,11 @@ test('sans version saisie, le site lit la dernière version du dépôt public (a
   };
   try {
     const q = (path, query) => ({ env, request: new Request('https://pulsar.test' + path + query) });
-    const d = (await (await release(q('/api/release', ''))).json()).release;
-    assert.equal(d.version, '1.0.91'); assert.equal(d.size_bytes, 123); assert.equal(d.sha256, sha); assert.equal(d.download_url, undefined);
-    const p = (await (await release(q('/api/release', '?edition=premium'))).json()).release;
-    assert.equal(p.size_bytes, 456); assert.equal(p.sha256, 'c'.repeat(64));
-    assert.equal((await download(q('/api/download', ''))).headers.get('location'), 'https://github.com/o/Pulsar-releases/releases/download/v1.0.91/PulsarDemoSetup.exe');
+    const p = (await (await release(q('/api/release', ''))).json()).release;
+    assert.equal(p.version, '1.0.91'); assert.equal(p.size_bytes, 456); assert.equal(p.sha256, 'c'.repeat(64)); assert.equal(p.download_url, undefined);
+    const d = (await (await release(q('/api/release', '?edition=demo'))).json()).release;
+    assert.equal(d.size_bytes, 123); assert.equal(d.sha256, sha);
+    assert.equal((await download(q('/api/download', ''))).headers.get('location'), 'https://github.com/o/Pulsar-releases/releases/download/v1.0.91/PulsarSetup.exe');
   } finally { globalThis.fetch = realFetch; }
 });
 
@@ -144,8 +145,8 @@ test('API GitHub indisponible : le téléchargement reste possible via le lien �
   globalThis.fetch = async () => new Response('{}', { status: 403 });
   try {
     const q = (path, query) => ({ env, request: new Request('https://pulsar.test' + path + query) });
-    assert.equal((await download(q('/api/download', ''))).headers.get('location'), 'https://github.com/o/Pulsar-releases/releases/latest/download/PulsarDemoSetup.exe');
-    assert.equal((await download(q('/api/download', '?edition=premium'))).headers.get('location'), 'https://github.com/o/Pulsar-releases/releases/latest/download/PulsarSetup.exe');
+    assert.equal((await download(q('/api/download', ''))).headers.get('location'), 'https://github.com/o/Pulsar-releases/releases/latest/download/PulsarSetup.exe');
+    assert.equal((await download(q('/api/download', '?edition=demo'))).headers.get('location'), 'https://github.com/o/Pulsar-releases/releases/latest/download/PulsarDemoSetup.exe');
     const r = (await (await release(q('/api/release', ''))).json()).release;
     assert.equal(r.version, null);
   } finally { globalThis.fetch = realFetch; }

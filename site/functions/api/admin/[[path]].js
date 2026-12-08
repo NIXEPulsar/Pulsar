@@ -104,7 +104,7 @@ async function route(ctx) {
     const sha = b.sha256 ? String(b.sha256).trim().toLowerCase() : null;
     if (sha && !/^[0-9a-f]{64}$/.test(sha)) throw new HttpError(400, 'bad_sha', 'SHA-256 : 64 caractères hexadécimaux.');
     const cur = b.make_current !== false;
-    const edition = b.edition === 'premium' ? 'premium' : 'demo';
+    const edition = b.edition === 'demo' ? 'demo' : 'premium';
     const stmts = [];
     if (cur) stmts.push(env.DB.prepare('UPDATE releases SET is_current = 0 WHERE edition = ?').bind(edition));
     stmts.push(env.DB.prepare('INSERT INTO releases(version, download_url, size_bytes, sha256, notes, min_windows, is_current, published_at, edition) VALUES(?,?,?,?,?,?,?,?,?)')
