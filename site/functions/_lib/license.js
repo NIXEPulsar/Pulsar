@@ -23,9 +23,11 @@ export async function createLicense(env, { email, orderId = null, source = 'stri
 export async function rotateKey(env, licenseId) {
   const key = generateLicenseKey();
   const t = nowSec();
+  const enc1 = await encryptText(env, key);
   await env.DB.batch([
-    q(env, 'UPDATE licenses SET key_hash=?, key_hint=?, key_enc=?, key_enc_expires=? WHERE id=?',
-      await hashKey(env, key), key.slice(-4), await encryptText(env, key), t + KEY_DISPLAY_SEC, licenseId),
+    // key_acct : la copie du compte suit la nouvelle clé (ou disparaît si la licence n'a pas de compte).
+    q(env, 'UPDATE licenses SET key_hash=?, key_hint=?, key_enc=?, key_enc_expires=?, key_acct=CASE WHEN user_id IS NOT NULL THEN ? ELSE NULL END WHERE id=?',
+      await hashKey(env, key), key.slice(-4), enc1, t + KEY_DISPLAY_SEC, enc1, licenseId),
     q(env, 'DELETE FROM activations WHERE license_id=?', licenseId),
   ]);
   return key;

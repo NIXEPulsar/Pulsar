@@ -182,3 +182,44 @@ test('achat en étant connecté : la licence rejoint le compte', async () => {
   assert.equal(res2.status, 200);
   assert.equal(env.DB.raw.prepare('SELECT COUNT(*) n FROM licenses WHERE user_id IS NULL').get().n, 1);
 });
+
+test('historique d\'achats et réaffichage de la clé', async () => {
+  const env = await makeEnv();
+  const cookie = cookieOf((await call(env, 'register', { email: 'h@exemple.fr', password: 'longmotdepasse' })).res);
+  const userId = env.DB.raw.prepare('SELECT id FROM users').get().id;
+  const { onRequestPost: webhook } = await import('../functions/api/webhook/stripe.js');
+  const { stripeSign } = await import('./helpers.mjs');
+  const body = JSON.stringify({ id: 'evt_h', type: 'checkout.session.completed', data: { object: {
+    id: 'cs_test_abcdefghij', payment_status: 'paid', payment_intent: 'pi_h', client_reference_id: userId, amount_total: 1299, currency: 'eur',
+    customer_details: { email: 'h@exemple.fr' }, metadata: { product: 'pulsar-premium' } } } });
+  await webhook({ env, request: new Request('https://pulsar.test/api/webhook/stripe', { method: 'POST', headers: { 'stripe-signature': await stripeSign(env.STRIPE_WEBHOOK_SECRET, body) }, body }) });
+  const m = await call(env, 'me', null, cookie, 'GET');
+  assert.equal(m.body.orders.length, 1);
+  assert.deepEqual([m.body.orders[0].amount, m.body.orders[0].status, m.body.orders[0].reference], [1299, 'paid', 'abcdefghij']);
+  const id = m.body.licenses[0].id;
+  assert.equal(JSON.stringify(m.body).includes('PULS-'), false);
+  // Clé réaffichable seulement avec le mot de passe, et seulement par le propriétaire.
+  assert.equal((await call(env, 'showkey', { licenseId: id, password: 'faux' }, cookie)).status, 403);
+  const shown = await call(env, 'showkey', { licenseId: id, password: 'longmotdepasse' }, cookie);
+  assert.match(shown.body.licenseKey, /^PULS-/);
+  const other = cookieOf((await call(env, 'register', { email: 'o@exemple.fr', password: 'longmotdepasse' })).res);
+  assert.equal((await call(env, 'showkey', { licenseId: id, password: 'longmotdepasse' }, other)).status, 404);
+  // Nouvelle clé : la copie du compte suit.
+  const nk = await call(env, 'newkey', { licenseId: id }, cookie);
+  const again = await call(env, 'showkey', { licenseId: id, password: 'longmotdepasse' }, cookie);
+  assert.equal(again.body.licenseKey, nk.body.licenseKey);
+  assert.notEqual(again.body.licenseKey, shown.body.licenseKey);
+  // Remboursement : la clé n'est plus affichable, l'achat apparaît remboursé.
+  const rb = JSON.stringify({ id: 'evt_r', type: 'charge.refunded', data: { object: { payment_intent: 'pi_h', refunded: true } } });
+  await webhook({ env, request: new Request('https://pulsar.test/api/webhook/stripe', { method: 'POST', headers: { 'stripe-signature': await stripeSign(env.STRIPE_WEBHOOK_SECRET, rb) }, body: rb }) });
+  assert.equal((await call(env, 'me', null, cookie, 'GET')).body.orders[0].status, 'refunded');
+  assert.equal((await call(env, 'showkey', { licenseId: id, password: 'longmotdepasse' }, cookie)).status, 404);
+});
+
+test('rattacher une clé existante permet aussi de la réafficher', async () => {
+  const env = await makeEnv();
+  const cookie = cookieOf((await call(env, 'register', { email: 'c@exemple.fr', password: 'longmotdepasse' })).res);
+  const { id, key } = await createLicense(env, { email: 'c@exemple.fr' });
+  await call(env, 'claim', { key: key.toLowerCase() }, cookie);
+  assert.equal((await call(env, 'showkey', { licenseId: id, password: 'longmotdepasse' }, cookie)).body.licenseKey, key);
+});

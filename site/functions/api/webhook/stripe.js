@@ -3,6 +3,7 @@ import { handle, json, HttpError, nowSec, normEmail } from '../../_lib/util.js';
 import { first, run, q, audit } from '../../_lib/db.js';
 import { verifyStripeSignature } from '../../_lib/stripe.js';
 import { createLicense } from '../../_lib/license.js';
+import { encryptText } from '../../_lib/crypto.js';
 import { sendMail, licenseMail } from '../../_lib/mail.js';
 
 async function fulfill(env, s) {
@@ -20,6 +21,9 @@ async function fulfill(env, s) {
       // Achat fait en étant connecté : la licence rejoint le compte (si ce compte existe toujours).
       (licId) => q(env, 'UPDATE licenses SET user_id = (SELECT id FROM users WHERE id = ?) WHERE id = ?', s.client_reference_id || null, licId)],
   });
+  // Licence rattachée à un compte : copie chiffrée de la clé, réaffichable par le propriétaire connecté.
+  const owned = await first(env, 'SELECT user_id FROM licenses WHERE id = ?', id);
+  if (owned && owned.user_id) await run(env, 'UPDATE licenses SET key_acct = ? WHERE id = ?', await encryptText(env, key), id);
   const mail = licenseMail(env, key);
   await sendMail(env, { to: email, ...mail });                  // un échec d'envoi n'annule pas la commande
   await audit(env, 'stripe', 'order_paid', s.id + ' -> ' + id);
@@ -32,7 +36,7 @@ async function revokeByPaymentIntent(env, pi, status, reason) {
   if (!order) return 'noop';
   await env.DB.batch([
     q(env, 'UPDATE orders SET status = ? WHERE id = ?', status, order.id),
-    q(env, "UPDATE licenses SET status='revoked', revoked_at=?, revoke_reason=?, key_enc=NULL WHERE id = ?", nowSec(), reason, order.license_id),
+    q(env, "UPDATE licenses SET status='revoked', revoked_at=?, revoke_reason=?, key_enc=NULL, key_acct=NULL WHERE id = ?", nowSec(), reason, order.license_id),
   ]);
   await audit(env, 'stripe', 'license_revoked', order.license_id + ' ' + reason);
   return 'revoked';

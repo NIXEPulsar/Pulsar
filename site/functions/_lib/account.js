@@ -117,8 +117,15 @@ export async function accountLicenses(env, userId) {
   return out;
 }
 
+/** Historique d'achats du compte (une ligne par commande payée d'une licence du compte). */
+export async function accountOrders(env, userId) {
+  const rows = await all(env,
+    'SELECT o.id, o.amount, o.currency, o.status, o.created_at, l.key_hint FROM orders o JOIN licenses l ON l.id = o.license_id WHERE l.user_id = ? ORDER BY o.created_at DESC', userId);
+  return rows.map((o) => ({ reference: o.id.slice(-10), amount: o.amount, currency: o.currency, status: o.status, date: o.created_at, keyHint: o.key_hint }));
+}
+
 export const deleteAccount = (env, userId) => env.DB.batch([
-  q(env, 'UPDATE licenses SET user_id = NULL WHERE user_id = ?', userId),
+  q(env, 'UPDATE licenses SET user_id = NULL, key_acct = NULL WHERE user_id = ?', userId),
   q(env, 'DELETE FROM sessions WHERE user_id = ?', userId),
   q(env, 'DELETE FROM identities WHERE user_id = ?', userId),
   q(env, 'DELETE FROM users WHERE id = ?', userId),

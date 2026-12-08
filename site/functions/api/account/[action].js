@@ -3,16 +3,17 @@ import { handle, json, readJson, clientIp, normEmail, HttpError } from '../../_l
 import { rateLimit, first, run, audit } from '../../_lib/db.js';
 import {
   registerUser, checkPassword, createSession, sessionCookie, clearCookie, currentUser, requireUser, endSession,
-  accountLicenses, deleteAccount, hashPassword, validatePassword, cleanName,
+  accountLicenses, accountOrders, deleteAccount, hashPassword, validatePassword, cleanName,
 } from '../../_lib/account.js';
 import { findByKey, rotateKey } from '../../_lib/license.js';
+import { encryptText, decryptText, normalizeKey } from '../../_lib/crypto.js';
 
 const withSession = async (env, userId, body) => json(body, 200, { 'set-cookie': sessionCookie(await createSession(env, userId)) });
 const publicUser = (u, providers) => ({ email: u.email, name: u.name || '', emailVerified: !!u.email_verified, hasPassword: !!u.password_hash, providers });
 
 async function me(env, u) {
   const ids = await env.DB.prepare('SELECT provider FROM identities WHERE user_id = ?').bind(u.id).all();
-  return { user: publicUser(u, (ids.results || []).map((r) => r.provider)), licenses: await accountLicenses(env, u.id), ...available(env) };
+  return { user: publicUser(u, (ids.results || []).map((r) => r.provider)), licenses: await accountLicenses(env, u.id), orders: await accountOrders(env, u.id), ...available(env) };
 }
 
 const available = (env) => ({ available: { google: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), discord: !!(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET) } });
@@ -65,10 +66,11 @@ const actions = {
   async claim({ request, env }) {
     const u = await requireUser(env, request);
     await rateLimit(env, 'claim:' + clientIp(request), 10, 600);
-    const lic = await findByKey(env, (await readJson(request)).key);
+    const b = await readJson(request);
+    const lic = await findByKey(env, b.key);
     if (!lic) throw new HttpError(404, 'invalid_key', 'Clé de licence inconnue.');
     if (lic.user_id && lic.user_id !== u.id) throw new HttpError(409, 'already_claimed', 'Cette licence est déjà rattachée à un autre compte.');
-    await run(env, 'UPDATE licenses SET user_id = ? WHERE id = ?', u.id, lic.id);
+    await run(env, 'UPDATE licenses SET user_id = ?, key_acct = ? WHERE id = ?', u.id, await encryptText(env, normalizeKey(b.key)), lic.id);
     await audit(env, 'customer', 'license_claimed', lic.id);
     return json({ ok: true });
   },
@@ -95,6 +97,18 @@ const actions = {
     return json({ licenseKey: key });
   },
 
+  /** Réaffiche la clé d'une licence du compte (mot de passe redemandé si le compte en a un). */
+  async showkey({ request, env }) {
+    const u = await requireUser(env, request);
+    await rateLimit(env, 'showkey:' + u.id, 10, 600);
+    const b = await readJson(request);
+    if (u.password_hash && !(await checkPassword(String(b.password || '').slice(0, 128), u.password_hash)))
+      throw new HttpError(403, 'bad_credentials', 'Mot de passe incorrect.');
+    const lic = await first(env, "SELECT key_acct FROM licenses WHERE id = ? AND user_id = ? AND status = 'active'", String(b.licenseId || ''), u.id);
+    if (!lic || !lic.key_acct) throw new HttpError(404, 'not_found', 'Clé indisponible : générez-en une nouvelle.');
+    return json({ licenseKey: await decryptText(env, lic.key_acct) });
+  },
+
   async delete({ request, env }) {
     const u = await requireUser(env, request);
     const b = await readJson(request);
@@ -106,7 +120,7 @@ const actions = {
   },
 };
 
-const POST_ONLY = new Set(['register', 'login', 'logout', 'profile', 'claim', 'release', 'newkey', 'delete']);
+const POST_ONLY = new Set(['register', 'login', 'logout', 'profile', 'claim', 'release', 'newkey', 'showkey', 'delete']);
 
 export const onRequest = handle(async (ctx) => {
   const name = ctx.params.action;

@@ -62,7 +62,7 @@ async function route(ctx) {
     }
     if (method === 'POST' && action === 'revoke') {
       const b = await readJson(request);
-      await run(env, "UPDATE licenses SET status='revoked', revoked_at=?, revoke_reason=?, key_enc=NULL WHERE id=?", nowSec(), String(b.reason || 'Révoquée par l\'administrateur').slice(0, 200), licId);
+      await run(env, "UPDATE licenses SET status='revoked', revoked_at=?, revoke_reason=?, key_enc=NULL, key_acct=NULL WHERE id=?", nowSec(), String(b.reason || 'Révoquée par l\'administrateur').slice(0, 200), licId);
       await audit(env, 'admin', 'license_revoked', licId); return json({ ok: true });
     }
     if (method === 'POST' && action === 'restore') {

@@ -69,6 +69,17 @@
           row.append(t, b); card.append(row);
         });
         if (l.status === 'active') {
+          const sk = mk('button', 'btn small', 'Afficher ma clé');
+          const skSlot = mk('div');
+          sk.addEventListener('click', async () => {
+            try {
+              let password = '';
+              if (me.user.hasPassword) { password = prompt('Pour afficher votre clé, saisissez votre mot de passe :') || ''; if (!password) return; }
+              const d = await api('showkey', { licenseId: l.id, password });
+              skSlot.replaceChildren(mk('div', 'key', d.licenseKey));
+            } catch (e) { say(out, 'err', e.message); }
+          });
+          card.append(sk, skSlot);
           const nk = mk('button', 'btn small ghost', 'Clé perdue ? Générer une nouvelle clé');
           const slot = mk('div');
           if (fresh[l.id]) slot.append(mk('p', 'muted', 'Votre nouvelle clé (copiez-la maintenant, elle ne sera plus affichée après avoir quitté cette page) :'), mk('div', 'key', fresh[l.id]));
@@ -84,6 +95,21 @@
         }
         box.append(card);
       });
+      const ob = $('orders'); ob.replaceChildren();
+      if (!me.orders.length) ob.append(mk('p', 'muted', 'Aucun achat sur ce compte pour le moment.'));
+      else {
+        const t = mk('table', 'table'); const head = mk('thead'); const hr = mk('tr');
+        ['Date', 'Produit', 'Montant', 'Statut', 'Référence'].forEach((h) => hr.append(mk('th', '', h))); head.append(hr); t.append(head);
+        const tb = mk('tbody');
+        const label = { paid: 'Payé', refunded: 'Remboursé', disputed: 'Litige' };
+        me.orders.forEach((o) => {
+          const tr = mk('tr');
+          [date(o.date), 'PULSAR Premium (clé …' + o.keyHint + ')', (o.amount / 100).toLocaleString('fr-FR', { style: 'currency', currency: (o.currency || 'eur').toUpperCase() }), label[o.status] || o.status, o.reference]
+            .forEach((c) => tr.append(mk('td', '', c)));
+          tb.append(tr);
+        });
+        t.append(tb); ob.append(t);
+      }
     };
 
     async function load() {
