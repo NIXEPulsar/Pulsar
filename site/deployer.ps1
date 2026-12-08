@@ -21,10 +21,19 @@ if ($toml -match "REMPLACER-PAR-LID-DE-LA-BASE-D1") {
   if ($out -notmatch $uuid) {
     # La base existe deja (premier essai interrompu) : on relit son identifiant.
     Write-Host "Lecture de l'identifiant de la base existante..."
-    $out = (npx wrangler d1 info pulsar 2>&1 | Out-String)
-    Write-Host $out
-    if ($out -notmatch $uuid) { throw "Identifiant de base introuvable. Tapez : npx wrangler d1 info pulsar, puis recopiez-le dans wrangler.toml." }
+    # "d1 info" relit wrangler.toml (encore factice) : on passe par la liste des bases du compte.
+    $json = (npx wrangler d1 list --json 2>$null | Out-String)
+    $found = $null
+    try { $found = (($json.Substring($json.IndexOf('[')) | ConvertFrom-Json) | Where-Object { $_.name -eq "pulsar" } | Select-Object -First 1).uuid } catch {}
+    if (-not $found) {
+      $out = (npx wrangler d1 list 2>&1 | Out-String)
+      Write-Host $out
+      if ($out -match "pulsar") { $line = ($out -split "`n" | Where-Object { $_ -match "pulsar" } | Select-Object -First 1); if ($line -match $uuid) { $found = $Matches[1] } }
+    }
+    if (-not $found) { throw "Identifiant de base introuvable. Tapez : npx wrangler d1 list, puis recopiez l'identifiant de la base pulsar dans wrangler.toml (ligne database_id)." }
+    $out = $found
   }
+  $out -match $uuid | Out-Null
   $toml.Replace("REMPLACER-PAR-LID-DE-LA-BASE-D1", $Matches[1]) | Set-Content wrangler.toml -Encoding utf8
   Write-Host "Identifiant enregistre dans wrangler.toml : $($Matches[1])"
 } else { Write-Host "Base deja configuree." }
