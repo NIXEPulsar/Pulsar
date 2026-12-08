@@ -1,0 +1,26 @@
+<!--meta {"title":"Mon compte","description":"Votre compte PULSAR : licences, appareils activés et paramètres.","path":"/compte","script":"account.js","noindex":true} -->
+<section class="page"><div class="narrow">
+  <span class="eyebrow">Compte</span><h1>Mon <span class="grad">compte</span></h1>
+  <div id="acc-msg" class="msg" role="alert"></div>
+  <div id="acc" hidden>
+    <div class="glass card"><dl class="kv"><dt>Nom</dt><dd id="acc-name"></dd><dt>E-mail</dt><dd id="acc-mail"></dd><dt>Connexion</dt><dd id="acc-how"></dd></dl>
+      <p><button class="btn small ghost" id="logout">Se déconnecter</button></p></div>
+
+    <h2>Mes licences</h2>
+    <div id="lics"></div>
+    <div class="glass card mt24"><h3 class="mt0">Ajouter une licence déjà achetée</h3><p class="muted">Collez la clé reçue à l'achat pour la rattacher à ce compte.</p>
+      <form id="claim-form"><div class="field"><input id="claim-key" autocomplete="off" spellcheck="false" placeholder="PULS-XXXXX-XXXXX-XXXXX-XXXXX" required></div><button class="btn small">Rattacher</button></form></div>
+    <p class="mt24"><a class="btn" href="/acheter-premium">Acheter PULSAR Premium</a></p>
+
+    <h2>Paramètres</h2>
+    <form class="glass card" id="name-form"><div class="field"><label for="p-name">Prénom ou pseudo</label><input id="p-name" maxlength="60"></div><button class="btn small">Enregistrer</button></form>
+    <form class="glass card mt24" id="pass-form"><h3 class="mt0" id="pass-title">Changer le mot de passe</h3>
+      <div class="field" id="cur-wrap"><label for="p-cur">Mot de passe actuel</label><input id="p-cur" type="password" autocomplete="current-password"></div>
+      <div class="field"><label for="p-new">Nouveau mot de passe (8 caractères minimum)</label><input id="p-new" type="password" autocomplete="new-password" minlength="8" required></div>
+      <button class="btn small">Enregistrer le mot de passe</button></form>
+    <div class="glass card mt24"><h3 class="mt0">Supprimer mon compte</h3><p class="muted">Le compte, ses connexions Google/Discord et ses sessions sont supprimés. Vos licences restent valables : elles sont simplement détachées du compte (gardez vos clés).</p>
+      <div class="field" id="del-wrap"><label for="d-pass">Mot de passe</label><input id="d-pass" type="password" autocomplete="current-password"></div>
+      <button class="btn small danger" id="delete">Supprimer définitivement mon compte</button></div>
+  </div>
+  <div id="guest" hidden><p class="muted">Vous n'êtes pas connecté.</p><p><a class="btn" href="/connexion">Se connecter ou créer un compte</a></p></div>
+</div></section>

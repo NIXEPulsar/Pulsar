@@ -23,7 +23,7 @@ export async function stripeRequest(env, path, params) {
   return data;
 }
 
-export function checkoutParams(env, { email }) {
+export function checkoutParams(env, { email, userId }) {
   if (!env.STRIPE_PRICE_ID) throw new HttpError(503, 'not_configured', 'Paiement non configuré (prix).');
   const site = String(env.SITE_URL || '').replace(/\/$/, '');
   const p = {
@@ -44,6 +44,7 @@ export function checkoutParams(env, { email }) {
     'payment_intent_data[description]': 'PULSAR Premium - licence personnelle',
   };
   if (email) p.customer_email = email;
+  if (userId) p.client_reference_id = userId; // rattache la licence au compte connecté
   if (env.STRIPE_AUTOMATIC_TAX === '1') p['automatic_tax[enabled]'] = 'true';
   return p;
 }

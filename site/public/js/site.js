@@ -16,6 +16,12 @@
     if (t) { notice.textContent = t; notice.classList.add('show'); }
   }).catch(() => {});
 
+  // Lien « Connexion » du menu : devient « Mon compte » quand on est connecté.
+  const navAcc = document.getElementById('nav-account');
+  if (navAcc) fetch('/api/account/me').then((r) => r.ok ? r.json() : null).then((d) => {
+    if (d && d.user) { navAcc.textContent = 'Mon compte'; navAcc.href = '/compte'; }
+  }).catch(() => {});
+
   // Boutons d'achat : la session de paiement est créée par le serveur, jamais dans le navigateur.
   document.querySelectorAll('[data-buy]').forEach((btn) => btn.addEventListener('click', async (ev) => {
     ev.preventDefault();

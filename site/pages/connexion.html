@@ -1,0 +1,26 @@
+<!--meta {"title":"Connexion","description":"Connectez-vous ou créez votre compte PULSAR pour retrouver vos licences et gérer vos appareils.","path":"/connexion","script":"account.js","noindex":true} -->
+<section class="page"><div class="narrow">
+  <span class="eyebrow">Compte</span><h1>Connexion à <span class="grad">PULSAR</span></h1>
+  <p class="muted">Un compte vous permet de retrouver vos licences, de gérer vos appareils et de récupérer une clé perdue, sans e-mail. Il est facultatif : vous pouvez aussi acheter sans compte.</p>
+  <div id="auth-msg" class="msg" role="alert"></div>
+  <div class="glass card narrow-left">
+    <div class="cta-left" id="oauth-box">
+      <a class="btn ghost" id="oauth-google" href="/api/auth/google/start">Continuer avec Google</a>
+      <a class="btn ghost" id="oauth-discord" href="/api/auth/discord/start">Continuer avec Discord</a>
+    </div>
+    <p class="muted small-print">Avec Google ou Discord, PULSAR reçoit uniquement votre nom et votre adresse e-mail vérifiée. Jamais votre mot de passe.</p>
+    <div class="tabs" role="tablist"><button type="button" role="tab" id="tab-login" aria-selected="true">Se connecter</button><button type="button" role="tab" id="tab-register" aria-selected="false">Créer un compte</button></div>
+    <form id="form-login" novalidate>
+      <div class="field"><label for="l-email">Adresse e-mail</label><input id="l-email" type="email" autocomplete="email" required></div>
+      <div class="field"><label for="l-pass">Mot de passe</label><input id="l-pass" type="password" autocomplete="current-password" required></div>
+      <button class="btn">Se connecter</button>
+    </form>
+    <form id="form-register" hidden novalidate>
+      <div class="field"><label for="r-name">Prénom ou pseudo (facultatif)</label><input id="r-name" autocomplete="nickname" maxlength="60"></div>
+      <div class="field"><label for="r-email">Adresse e-mail</label><input id="r-email" type="email" autocomplete="email" required></div>
+      <div class="field"><label for="r-pass">Mot de passe (8 caractères minimum)</label><input id="r-pass" type="password" autocomplete="new-password" minlength="8" required></div>
+      <button class="btn">Créer mon compte</button>
+      <p class="muted small-print">En créant un compte, vous acceptez la <a href="/confidentialite">politique de confidentialité</a>.</p>
+    </form>
+  </div>
+</div></section>

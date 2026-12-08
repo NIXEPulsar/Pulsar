@@ -6,7 +6,7 @@ import { webcrypto as crypto } from 'node:crypto';
 export function makeDB() {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON');
-  for (const f of ['0001_init.sql', '0002_edition.sql']) db.exec(readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8'));
+  for (const f of ['0001_init.sql', '0002_edition.sql', '0003_accounts.sql']) db.exec(readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8'));
   const mk = (sql, args = []) => ({
     bind: (...a) => mk(sql, a),
     first: async () => db.prepare(sql).get(...args) ?? null,
@@ -60,3 +60,10 @@ export function paidSession(id = 'cs_test_abc1234567890', email = 'client@exempl
   return { id, payment_status: 'paid', payment_intent: pi, amount_total: 1299, currency: 'eur', metadata: { product: 'pulsar-premium' },
     customer_details: { email, address: { country: 'FR' } } };
 }
+
+/** Extrait le cookie de session d'une réponse. */
+export const cookieOf = (res, name = 'pulsar_session') => {
+  const c = res.headers.getSetCookie ? res.headers.getSetCookie() : [res.headers.get('set-cookie')];
+  const hit = c.find((x) => x && x.startsWith(name + '='));
+  return hit ? hit.split(';')[0] : '';
+};

@@ -5,7 +5,7 @@ import { first, all, run, q } from './db.js';
 
 export const TOKEN_VALIDITY_SEC = 7 * 24 * 3600;     // le jeton signé reste utilisable hors ligne 7 jours
 export const KEY_DISPLAY_SEC = 24 * 3600;            // la clé reste affichable 24 h après l'achat
-export const DEFAULT_MAX_ACTIVATIONS = 3;
+export const DEFAULT_MAX_ACTIVATIONS = 1;
 
 /** Crée une licence ; retourne { id, key } (la clé en clair n'existe qu'ici et dans le courriel). */
 export async function createLicense(env, { email, orderId = null, source = 'stripe', statements = [] }) {

@@ -16,7 +16,9 @@ async function fulfill(env, s) {
     statements: [(licId) => q(env,
       'INSERT INTO orders(id, payment_intent, email, amount, currency, country, status, license_id, created_at) VALUES(?,?,?,?,?,?,?,?,?)',
       s.id, typeof s.payment_intent === 'string' ? s.payment_intent : null, email, s.amount_total ?? 0, s.currency || 'eur',
-      s.customer_details?.address?.country || null, 'paid', licId, nowSec())],
+      s.customer_details?.address?.country || null, 'paid', licId, nowSec()),
+      // Achat fait en étant connecté : la licence rejoint le compte (si ce compte existe toujours).
+      (licId) => q(env, 'UPDATE licenses SET user_id = (SELECT id FROM users WHERE id = ?) WHERE id = ?', s.client_reference_id || null, licId)],
   });
   const mail = licenseMail(env, key);
   await sendMail(env, { to: email, ...mail });                  // un échec d'envoi n'annule pas la commande

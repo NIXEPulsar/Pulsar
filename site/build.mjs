@@ -45,6 +45,7 @@ ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld)}</script
 <button class="burger" aria-label="Menu" aria-expanded="false">☰</button>
 <nav class="links" aria-label="Navigation principale">
 ${NAV.map(([h, l]) => `<a href="${h}"${h === path ? ' aria-current="page"' : ''}>${l}</a>`).join('\n')}
+<a id="nav-account" href="/connexion">Connexion</a>
 <a class="btn small" href="/acheter-premium">Acheter Premium</a>
 </nav></div></header>
 <main>
@@ -53,7 +54,7 @@ ${body}
 <footer><div class="wrap">
 <div class="fcols">
 <div><a class="brand" href="/"><img src="/img/logo.svg" alt="" width="34" height="34"><span>PULSAR</span></a><p>PC Performance Suite.<br>Take control of your performance.</p><p>Un logiciel Windows de monitoring et d'optimisation pour les joueurs, transparent et réversible.</p></div>
-<div><h4>Produit</h4><a href="/fonctionnalites">Fonctionnalités</a><a href="/telecharger">Télécharger la démo</a><a href="/acheter-premium">Acheter Premium</a><a href="/licence">Mes licences</a></div>
+<div><h4>Produit</h4><a href="/fonctionnalites">Fonctionnalités</a><a href="/telecharger">Télécharger la démo</a><a href="/acheter-premium">Acheter Premium</a><a href="/licence">Mes licences</a><a href="/compte">Mon compte</a></div>
 <div><h4>Aide</h4><a href="/faq">FAQ</a><a href="/support">Support</a><a href="/a-propos">À propos</a></div>
 <div><h4>Légal</h4><a href="/cgv">Conditions générales de vente</a><a href="/confidentialite">Confidentialité</a><a href="/mentions-legales">Mentions légales</a></div>
 </div>

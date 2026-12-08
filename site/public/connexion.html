@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connexion — PULSAR</title>
+<meta name="description" content="Connectez-vous ou créez votre compte PULSAR pour retrouver vos licences et gérer vos appareils.">
+<meta name="theme-color" content="#03060b">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta property="og:type" content="website"><meta property="og:site_name" content="PULSAR">
+<meta property="og:title" content="Connexion — PULSAR"><meta property="og:description" content="Connectez-vous ou créez votre compte PULSAR pour retrouver vos licences et gérer vos appareils.">
+<meta property="og:url" content="https://pulsar-5ce.pages.dev/connexion"><meta property="og:image" content="https://pulsar-5ce.pages.dev/img/og.png"><meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Connexion — PULSAR"><meta name="twitter:description" content="Connectez-vous ou créez votre compte PULSAR pour retrouver vos licences et gérer vos appareils."><meta name="twitter:image" content="https://pulsar-5ce.pages.dev/img/og.png">
+<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/site.css">
+
+</head>
+<body>
+<div class="halos" aria-hidden="true"><div class="grid-bg"></div><div class="halo h1"></div><div class="halo h2"></div><div class="halo h3"></div></div>
+<div class="notice" id="notice" role="status"></div>
+<header class="nav"><div class="wrap">
+<a class="brand" href="/" aria-label="PULSAR, accueil"><img src="/img/logo.svg" alt="" width="34" height="34"><span>PULSAR<small>PC PERFORMANCE SUITE</small></span></a>
+<button class="burger" aria-label="Menu" aria-expanded="false">☰</button>
+<nav class="links" aria-label="Navigation principale">
+<a href="/fonctionnalites">Fonctionnalités</a>
+<a href="/telecharger">Télécharger</a>
+<a href="/acheter-premium">Premium</a>
+<a href="/faq">FAQ</a>
+<a href="/support">Support</a>
+<a id="nav-account" href="/connexion">Connexion</a>
+<a class="btn small" href="/acheter-premium">Acheter Premium</a>
+</nav></div></header>
+<main>
+<section class="page"><div class="narrow">
+  <span class="eyebrow">Compte</span><h1>Connexion à <span class="grad">PULSAR</span></h1>
+  <p class="muted">Un compte vous permet de retrouver vos licences, de gérer vos appareils et de récupérer une clé perdue, sans e-mail. Il est facultatif : vous pouvez aussi acheter sans compte.</p>
+  <div id="auth-msg" class="msg" role="alert"></div>
+  <div class="glass card narrow-left">
+    <div class="cta-left" id="oauth-box">
+      <a class="btn ghost" id="oauth-google" href="/api/auth/google/start">Continuer avec Google</a>
+      <a class="btn ghost" id="oauth-discord" href="/api/auth/discord/start">Continuer avec Discord</a>
+    </div>
+    <p class="muted small-print">Avec Google ou Discord, PULSAR reçoit uniquement votre nom et votre adresse e-mail vérifiée. Jamais votre mot de passe.</p>
+    <div class="tabs" role="tablist"><button type="button" role="tab" id="tab-login" aria-selected="true">Se connecter</button><button type="button" role="tab" id="tab-register" aria-selected="false">Créer un compte</button></div>
+    <form id="form-login" novalidate>
+      <div class="field"><label for="l-email">Adresse e-mail</label><input id="l-email" type="email" autocomplete="email" required></div>
+      <div class="field"><label for="l-pass">Mot de passe</label><input id="l-pass" type="password" autocomplete="current-password" required></div>
+      <button class="btn">Se connecter</button>
+    </form>
+    <form id="form-register" hidden novalidate>
+      <div class="field"><label for="r-name">Prénom ou pseudo (facultatif)</label><input id="r-name" autocomplete="nickname" maxlength="60"></div>
+      <div class="field"><label for="r-email">Adresse e-mail</label><input id="r-email" type="email" autocomplete="email" required></div>
+      <div class="field"><label for="r-pass">Mot de passe (8 caractères minimum)</label><input id="r-pass" type="password" autocomplete="new-password" minlength="8" required></div>
+      <button class="btn">Créer mon compte</button>
+      <p class="muted small-print">En créant un compte, vous acceptez la <a href="/confidentialite">politique de confidentialité</a>.</p>
+    </form>
+  </div>
+</div></section>
+
+</main>
+<footer><div class="wrap">
+<div class="fcols">
+<div><a class="brand" href="/"><img src="/img/logo.svg" alt="" width="34" height="34"><span>PULSAR</span></a><p>PC Performance Suite.<br>Take control of your performance.</p><p>Un logiciel Windows de monitoring et d'optimisation pour les joueurs, transparent et réversible.</p></div>
+<div><h4>Produit</h4><a href="/fonctionnalites">Fonctionnalités</a><a href="/telecharger">Télécharger la démo</a><a href="/acheter-premium">Acheter Premium</a><a href="/licence">Mes licences</a><a href="/compte">Mon compte</a></div>
+<div><h4>Aide</h4><a href="/faq">FAQ</a><a href="/support">Support</a><a href="/a-propos">À propos</a></div>
+<div><h4>Légal</h4><a href="/cgv">Conditions générales de vente</a><a href="/confidentialite">Confidentialité</a><a href="/mentions-legales">Mentions légales</a></div>
+</div>
+<div class="copy"><span>© 2026 PULSAR. Tous droits réservés.</span><span>Paiement sécurisé par Stripe · Prix TTC</span></div>
+</div></footer>
+<script src="/js/site.js" defer></script>
+<script src="/js/account.js" defer></script>
+</body>
+</html>

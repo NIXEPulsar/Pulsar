@@ -300,7 +300,7 @@ public class LicenseTests
             if (path.EndsWith("deactivate")) return Task.FromResult(new TransportResponse(200, "{\"ok\":true}"));
             if (root.GetProperty("key").GetString() != GoodKey)
                 return Task.FromResult(new TransportResponse(404, "{\"error\":\"invalid_key\",\"message\":\"Clé de licence inconnue.\"}"));
-            if (Mode == "limit") return Task.FromResult(new TransportResponse(409, "{\"error\":\"limit_reached\",\"message\":\"Cette licence est déjà activée sur 3 appareils.\"}"));
+            if (Mode == "limit") return Task.FromResult(new TransportResponse(409, "{\"error\":\"limit_reached\",\"message\":\"Cette licence est déjà activée sur un autre appareil.\"}"));
             if (Mode == "revoked") return Task.FromResult(new TransportResponse(403, "{\"error\":\"revoked\",\"message\":\"Licence désactivée.\"}"));
             if (Mode == "notactivated") return Task.FromResult(new TransportResponse(409, "{\"error\":\"not_activated\",\"message\":\"Appareil non activé.\"}"));
 

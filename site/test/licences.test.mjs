@@ -80,7 +80,7 @@ test('commande d\'un autre produit Stripe ignorée', async () => {
   assert.equal(env.DB.raw.prepare('SELECT COUNT(*) n FROM licenses').get().n, 0);
 });
 
-test('activation : jeton signé vérifiable, nonce renvoyé, limite de 3 appareils', async () => {
+test('activation : jeton signé vérifiable, nonce renvoyé, limite de 1 appareil', async () => {
   const env = await makeEnv();
   const key = await buyLicense(env);
   const n1 = nonce();
@@ -97,12 +97,11 @@ test('activation : jeton signé vérifiable, nonce renvoyé, limite de 3 apparei
   // Un jeton modifié ne vérifie plus.
   const tampered = { ...a.body, token: Buffer.from(JSON.stringify({ ...v.payload, validUntil: 9999999999 })).toString('base64') };
   assert.equal((await verifyToken(env.publicKey, tampered)).ok, false);
-  // Même appareil : pas de doublon. Deux autres : OK. Quatrième : refusé.
-  await call(activate, env, '/api/license/activate', { key, machineId: MACH, nonce: nonce() });
-  for (const c of ['b', 'c']) assert.equal((await call(activate, env, '/api/license/activate', { key, machineId: c.repeat(64), nonce: nonce() })).status, 200);
-  const fourth = await call(activate, env, '/api/license/activate', { key, machineId: 'd'.repeat(64), nonce: nonce() });
-  assert.equal(fourth.status, 409);
-  assert.equal(fourth.body.error, 'limit_reached');
+  // Même appareil : pas de doublon. Un autre appareil : refusé.
+  assert.equal((await call(activate, env, '/api/license/activate', { key, machineId: MACH, nonce: nonce() })).status, 200);
+  const second = await call(activate, env, '/api/license/activate', { key, machineId: 'b'.repeat(64), nonce: nonce() });
+  assert.equal(second.status, 409);
+  assert.equal(second.body.error, 'limit_reached');
 });
 
 test('activation : clé inconnue, mal formée, appareil ou nonce invalides', async () => {
@@ -146,15 +145,16 @@ test('remboursement ou litige : licence révoquée, vérification refusée, clé
 test('gestion : liste des appareils et libération d\'un appareil', async () => {
   const env = await makeEnv();
   const key = await buyLicense(env);
-  for (const c of ['a', 'b', 'c']) await call(activate, env, '/a', { key, machineId: c.repeat(64), machineName: 'PC-' + c, nonce: nonce() });
+  assert.equal((await call(activate, env, '/a', { key, machineId: 'a'.repeat(64), machineName: 'PC-a', nonce: nonce() })).status, 200);
   const info = await call(manage, env, '/m', { key });
-  assert.equal(info.body.activations.length, 3);
+  assert.equal(info.body.activations.length, 1);
   assert.equal(info.body.email.includes('client@exemple.fr'), false);
+  assert.equal((await call(activate, env, '/a', { key, machineId: 'b'.repeat(64), nonce: nonce() })).status, 409);
   await call(deactivate, env, '/d', { key, activationId: info.body.activations[0].id });
-  assert.equal((await call(manage, env, '/m', { key })).body.activations.length, 2);
-  assert.equal((await call(activate, env, '/a', { key, machineId: 'd'.repeat(64), nonce: nonce() })).status, 200);
-  await call(deactivate, env, '/d', { key, machineId: 'd'.repeat(64) });
-  assert.equal((await call(manage, env, '/m', { key })).body.activations.length, 2);
+  assert.equal((await call(manage, env, '/m', { key })).body.activations.length, 0);
+  assert.equal((await call(activate, env, '/a', { key, machineId: 'b'.repeat(64), nonce: nonce() })).status, 200);
+  await call(deactivate, env, '/d', { key, machineId: 'b'.repeat(64) });
+  assert.equal((await call(manage, env, '/m', { key })).body.activations.length, 0);
 });
 
 test('récupération : lien par e-mail à usage unique, nouvelle clé, ancienne invalidée, réponse identique si inconnu', async () => {
