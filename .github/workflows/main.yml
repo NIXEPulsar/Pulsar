@@ -259,6 +259,9 @@ jobs:
           $v = "1.0.$env:GITHUB_RUN_NUMBER"
           $demo = "setup\PulsarDemoSetup.exe"; $prem = "setup\PulsarSetup.exe"
           $shaD = (Get-FileHash $demo -Algorithm SHA256).Hash.ToLower(); $shaP = (Get-FileHash $prem -Algorithm SHA256).Hash.ToLower()
+          # Relance d'un même run : on remplace la version existante plutôt que d'échouer.
+          gh release delete "v$v" --repo $env:REPO --yes --cleanup-tag 2>$null
+          $global:LASTEXITCODE = 0
           gh release create "v$v" $demo $prem --repo $env:REPO --title "PULSAR $v" --notes "PULSAR $v. SHA-256 PulsarDemoSetup.exe : $shaD. SHA-256 PulsarSetup.exe (Premium, licence requise) : $shaP"
           if ($LASTEXITCODE -ne 0) { throw "Publication dans $($env:REPO) échouée." }
           $base = "https://github.com/$($env:REPO)/releases/download/v$v"
