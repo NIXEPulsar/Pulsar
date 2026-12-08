@@ -17,7 +17,11 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        App.Context.IsWindowMinimized = () => WindowState == WindowState.Minimized;
+        // La boucle de mesure tourne sur un autre thread : elle ne doit jamais toucher WindowState (propriété WPF liée au thread
+        // de l'interface). On recopie l'état dans un booléen lu sans danger depuis n'importe quel thread.
+        var minimized = WindowState == WindowState.Minimized;
+        StateChanged += (_, _) => Volatile.Write(ref minimized, WindowState == WindowState.Minimized);
+        App.Context.IsWindowMinimized = () => Volatile.Read(ref minimized);
         var vm = new MainViewModel(App.Context);
         DataContext = vm;
         // Transition de page : fondu + glissement + léger zoom, 260 ms, uniquement au changement (aucun coût au repos).

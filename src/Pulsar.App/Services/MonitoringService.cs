@@ -67,7 +67,9 @@ public sealed class MonitoringService : IDisposable
 
             try
             {
-                var interval = Math.Max(250, _intervalMs()) * (_isBackground() ? 4 : 1);
+                int interval;
+                try { interval = Math.Max(250, _intervalMs()) * (_isBackground() ? 4 : 1); }
+                catch (Exception ex) { App.Log("Intervalle des capteurs : " + ex.Message); interval = 1000; } // la boucle ne doit jamais s'arrêter
                 await Task.Delay(interval, ct).ConfigureAwait(false);
             }
             catch (OperationCanceledException) { break; }
