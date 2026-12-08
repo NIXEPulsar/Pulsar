@@ -142,19 +142,31 @@ public sealed class DashboardViewModel : PageViewModel
     private string _libraryText = "Recherche des jeux…";
     public string LibraryText { get => _libraryText; private set => Set(ref _libraryText, value); }
     private bool _gamesLoaded;
+    private IReadOnlyList<DetectedGame> _scanned = Array.Empty<DetectedGame>();
+
+    // Le scan des jeux (disque) se fait une fois ; la liste affichée est recalculée à chaque retour sur l'accueil,
+    // pour refléter les favoris et ajouts faits entre-temps dans le Gaming Center.
+    private void BuildStrip()
+    {
+        var data = _ctx.Library.Data;
+        var merged = GameLibrary.Merge(_scanned, data, File.Exists).Where(g => g.Installed).ToList();
+        var view = GameLibrary.Apply(merged, data, null, LibraryFilter.All, LibrarySort.LastLaunch);
+        DashGames.Clear();
+        foreach (var g in view.Take(5)) { var item = new GameItemViewModel(g, data); DashGames.Add(item); _ = item.LoadCoverAsync(); }
+        LibraryText = merged.Count == 0 ? "Aucun jeu installé détecté" : $"Ma bibliothèque ({merged.Count} jeu{(merged.Count > 1 ? "x" : "")})";
+    }
+
     private async Task LoadGamesAsync()
     {
-        if (_gamesLoaded) return;
-        _gamesLoaded = true;
         try
         {
-            var scan = await GameDetectionService.ScanInstalledAsync();
-            var data = _ctx.Library.Data;
-            var merged = GameLibrary.Merge(scan.Games, data, File.Exists).Where(g => g.Installed).ToList();
-            var view = GameLibrary.Apply(merged, data, null, LibraryFilter.All, LibrarySort.LastLaunch);
-            DashGames.Clear();
-            foreach (var g in view.Take(5)) { var item = new GameItemViewModel(g, data); DashGames.Add(item); _ = item.LoadCoverAsync(); }
-            LibraryText = merged.Count == 0 ? "Aucun jeu installé détecté" : $"Ma bibliothèque ({merged.Count} jeu{(merged.Count > 1 ? "x" : "")})";
+            if (!_gamesLoaded)
+            {
+                _gamesLoaded = true;
+                var scan = await GameDetectionService.ScanInstalledAsync();
+                _scanned = scan.Games;
+            }
+            BuildStrip();
         }
         catch (Exception ex) { App.Log("Accueil : jeux : " + ex.Message); LibraryText = "Bibliothèque indisponible"; _gamesLoaded = false; }
     }
