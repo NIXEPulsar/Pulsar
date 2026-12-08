@@ -72,7 +72,7 @@
     const d = await api('GET', 'releases');
     const tb = $('rels'); tb.replaceChildren();
     d.releases.forEach((r) => {
-      const tr = document.createElement('tr'); cell(tr, r.version + (r.is_current ? ' ✅ actuelle' : '')); cell(tr, dt(r.published_at)); cell(tr, r.size_bytes ? (r.size_bytes / 1048576).toFixed(1) + ' Mo' : '—'); cell(tr, r.download_url, 'mono');
+      const tr = document.createElement('tr'); cell(tr, (r.edition === 'premium' ? 'Premium ' : 'Démo ') + r.version + (r.is_current ? ' ✅ actuelle' : '')); cell(tr, dt(r.published_at)); cell(tr, r.size_bytes ? (r.size_bytes / 1048576).toFixed(1) + ' Mo' : '—'); cell(tr, r.download_url, 'mono');
       const td = cell(tr, '');
       if (!r.is_current) td.append(actionBtn('Rendre actuelle', async () => { await api('POST', `releases/${r.id}/current`, {}); releases(); }));
       td.append(actionBtn('Supprimer', async () => { if (confirm('Supprimer cette version de la liste ?')) { await api('DELETE', `releases/${r.id}`); releases(); } }, 'danger'));
@@ -82,8 +82,8 @@
   $('rel-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     try {
-      await api('POST', 'releases', { version: $('r-version').value, download_url: $('r-url').value, size_bytes: $('r-size').value, sha256: $('r-sha').value, notes: $('r-notes').value, min_windows: $('r-win').value, make_current: true });
-      say('rel-msg', 'ok', 'Version publiée : le bouton de téléchargement du site pointe maintenant vers ce fichier.'); e.target.reset(); releases();
+      await api('POST', 'releases', { version: $('r-version').value, download_url: $('r-url').value, size_bytes: $('r-size').value, sha256: $('r-sha').value, notes: $('r-notes').value, min_windows: $('r-win').value, edition: $('r-edition').value, make_current: true });
+      say('rel-msg', 'ok', 'Version publiée : le téléchargement correspondant du site pointe maintenant vers ce fichier.'); e.target.reset(); releases();
     } catch (er) { say('rel-msg', 'err', er.message); }
   });
 

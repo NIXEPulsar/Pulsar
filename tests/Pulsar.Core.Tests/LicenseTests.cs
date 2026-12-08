@@ -65,6 +65,21 @@ public class LicenseTests
     }
 
     [Fact]
+    public async Task Demo_build_with_site_only_can_open_the_site_but_never_unlocks()
+    {
+        var cfg = StoreConfig.Parse("{\"siteUrl\":\"https://pulsar.test\",\"publicKey\":\"\"}");
+        Assert.True(cfg.SiteAvailable);
+        Assert.False(cfg.IsConfigured);
+        var f = new Fixture(configured: false);
+        var m = new LicenseManager(cfg, f.Server, f.Storage, f.MachineId, "PC-TEST", "1.0", () => f.Now);
+        m.Load();
+        Assert.False(m.IsPremium);
+        Assert.Equal("Version Démo", m.Current.Headline);
+        Assert.False((await m.ActivateAsync("PULS-0123A-BCDEF-GHJKM-NPQRS")).Ok);
+        Assert.Equal(0, f.Server.Calls);
+    }
+
+    [Fact]
     public async Task Activation_unlocks_premium_and_survives_a_restart()
     {
         var f = new Fixture();

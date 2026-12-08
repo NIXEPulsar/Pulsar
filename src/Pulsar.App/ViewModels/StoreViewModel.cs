@@ -23,10 +23,10 @@ public sealed class StoreViewModel : PageViewModel
         _ui = System.Windows.Application.Current.Dispatcher;
         ctx.License.Changed += () => _ui.BeginInvoke(new Action(RaiseAll));
 
-        BuyCommand = new RelayCommand(_ => OpenSite("/acheter-premium"), _ => StoreConfigured);
-        SiteCommand = new RelayCommand(_ => OpenSite("/"), _ => StoreConfigured);
+        BuyCommand = new RelayCommand(_ => OpenSite("/acheter-premium"), _ => SiteAvailable);
+        SiteCommand = new RelayCommand(_ => OpenSite("/"), _ => SiteAvailable);
         ManageCommand = new RelayCommand(_ => OpenSite("/licence"), _ => StoreConfigured);
-        DownloadCommand = new RelayCommand(_ => OpenSite("/telecharger"), _ => StoreConfigured);
+        DownloadCommand = new RelayCommand(_ => OpenSite("/telecharger"), _ => SiteAvailable);
         PasteCommand = new RelayCommand(_ => Paste());
         ActivateCommand = new RelayCommand(async _ => await RunAsync(() => _ctx.License.ActivateAsync(KeyInput), clearKeyOnSuccess: true), _ => !Busy && StoreConfigured);
         RefreshCommand = new RelayCommand(async _ => await RunAsync(() => _ctx.License.RefreshAsync()), _ => !Busy && HasLicenseInfo);
@@ -39,6 +39,7 @@ public sealed class StoreViewModel : PageViewModel
 
     private LicenseInfo Info => _ctx.License.Current;
     public bool StoreConfigured => _ctx.License.Config.IsConfigured;
+    public bool SiteAvailable => _ctx.License.Config.SiteAvailable;
     public bool IsPremium => Info.Edition == Edition.Premium;
     public bool HasLicenseInfo => Info.KeyHint is not null;
 
@@ -53,7 +54,9 @@ public sealed class StoreViewModel : PageViewModel
     public Visibility DemoVisibility => IsPremium ? Visibility.Collapsed : Visibility.Visible;
     public Visibility InfoVisibility => HasLicenseInfo ? Visibility.Visible : Visibility.Collapsed;
     public Visibility ConfiguredVisibility => StoreConfigured ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility NotConfiguredVisibility => StoreConfigured ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility NotConfiguredVisibility => SiteAvailable ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility SiteVisibility => SiteAvailable ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility ActivateCardVisibility => !IsPremium && StoreConfigured ? Visibility.Visible : Visibility.Collapsed;
 
     public string KeyInput { get => _keyInput; set => Set(ref _keyInput, value); }
     public string Message { get => _message; private set => Set(ref _message, value); }
@@ -80,7 +83,7 @@ public sealed class StoreViewModel : PageViewModel
         {
             nameof(StoreConfigured), nameof(IsPremium), nameof(HasLicenseInfo), nameof(EditionText), nameof(DetailText), nameof(EmailText), nameof(KeyText),
             nameof(DevicesText), nameof(CheckText), nameof(PremiumVisibility), nameof(DemoVisibility), nameof(InfoVisibility),
-            nameof(ConfiguredVisibility), nameof(NotConfiguredVisibility),
+            nameof(ConfiguredVisibility), nameof(NotConfiguredVisibility), nameof(SiteVisibility), nameof(ActivateCardVisibility), nameof(SiteAvailable),
         }) OnPropertyChanged(n);
         CommandManager.InvalidateRequerySuggested();
     }

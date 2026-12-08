@@ -103,3 +103,18 @@ test('administration : licence manuelle, révocation, restauration, appareils, r
   assert.equal(stats.licenses.active, 1);
   assert.ok((await adminCall(env, 'GET', 'audit', null, cookie)).body.log.length >= 4);
 });
+
+test('deux fichiers : la Démo et Premium ont chacun leur version actuelle et leur lien', async () => {
+  const env = await makeEnv();
+  const cookie = login ? await login(env) : null;
+  const url = (path, q) => ({ env, request: new Request('https://pulsar.test' + path + q) });
+  assert.equal((await download(url('/api/download', '?edition=premium'))).status, 404);
+  await adminCall(env, 'POST', 'releases', { version: '1.0.1', download_url: 'https://h.test/demo.exe', edition: 'demo' }, cookie);
+  assert.equal((await download(url('/api/download', '?edition=premium'))).status, 404);
+  await adminCall(env, 'POST', 'releases', { version: '1.0.1', download_url: 'https://h.test/premium.exe', edition: 'premium' }, cookie);
+  await adminCall(env, 'POST', 'releases', { version: '1.0.2', download_url: 'https://h.test/premium2.exe', edition: 'premium' }, cookie);
+  assert.equal((await download(url('/api/download', ''))).headers.get('location'), 'https://h.test/demo.exe');
+  assert.equal((await download(url('/api/download', '?edition=premium'))).headers.get('location'), 'https://h.test/premium2.exe');
+  assert.equal((await (await release(url('/api/release', '?edition=premium'))).json()).release.version, '1.0.2');
+  assert.equal((await (await release(url('/api/release', ''))).json()).release.version, '1.0.1');
+});

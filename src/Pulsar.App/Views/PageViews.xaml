@@ -69,14 +69,14 @@
                         <c:LTextBlock Text="Passer à PULSAR Premium" FontWeight="SemiBold" FontSize="16" />
                         <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,12"
                                    Text="Overlay et mesure FPS, Pulsar Boost, Gaming Center, benchmarks, historique et outils avancés. Paiement unique, sans abonnement, licence personnelle. Le paiement se fait sur le site officiel, avec Stripe." />
-                        <StackPanel Orientation="Horizontal" Visibility="{Binding ConfiguredVisibility}">
+                        <StackPanel Orientation="Horizontal" Visibility="{Binding SiteVisibility}">
                             <Button Content="Acheter PULSAR Premium" Command="{Binding BuyCommand}" Style="{StaticResource PrimaryButton}" Padding="22,10" Margin="0,0,10,0" />
                             <Button Content="Voir le site officiel" Command="{Binding SiteCommand}" Style="{StaticResource GhostButton}" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource Card}" Margin="0,0,0,16" Visibility="{Binding DemoVisibility}">
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16" Visibility="{Binding ActivateCardVisibility}">
                     <StackPanel>
                         <c:LTextBlock Text="Activer ma licence" FontWeight="SemiBold" FontSize="16" />
                         <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,10"
@@ -106,7 +106,7 @@
                 <c:LTextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" MinHeight="20" Margin="0,0,0,8" />
                 <c:LTextBlock Text="Vérification en cours…" Style="{StaticResource Muted}" Visibility="{Binding BusyVisibility}" />
                 <Button Content="Page de téléchargement" Command="{Binding DownloadCommand}" Style="{StaticResource PillButton}" HorizontalAlignment="Left"
-                        Margin="0,8,0,0" Visibility="{Binding ConfiguredVisibility}" />
+                        Margin="0,8,0,0" Visibility="{Binding SiteVisibility}" />
             </StackPanel>
         </ScrollViewer>
     </DataTemplate>

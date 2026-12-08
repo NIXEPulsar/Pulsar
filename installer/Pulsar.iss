@@ -1,4 +1,12 @@
 ; Installateur PULSAR (Inno Setup). Compilé par l'intégration continue : iscc installer\Pulsar.iss
+#define PublishDir GetEnv("PULSAR_PUBLISH_DIR")
+#if PublishDir == ""
+  #define PublishDir "publish"
+#endif
+#define OutName GetEnv("PULSAR_OUT_NAME")
+#if OutName == ""
+  #define OutName "PulsarSetup"
+#endif
 #define AppVersion GetEnv("PULSAR_VERSION")
 #if AppVersion == ""
   #define AppVersion "0.0.0"
@@ -13,7 +21,7 @@ DefaultDirName={autopf}\PULSAR
 DefaultGroupName=PULSAR
 DisableProgramGroupPage=yes
 OutputDir=..\setup
-OutputBaseFilename=PulsarSetup
+OutputBaseFilename={#OutName}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -32,7 +40,7 @@ Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 Name: "desktopicon"; Description: "Créer un raccourci sur le Bureau"; Flags: unchecked
 
 [Files]
-Source: "..\publish\Pulsar.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\{#PublishDir}\Pulsar.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\THIRD-PARTY-NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 

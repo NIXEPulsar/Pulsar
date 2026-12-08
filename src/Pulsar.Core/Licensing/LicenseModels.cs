@@ -21,6 +21,9 @@ public sealed class StoreConfig
     public bool IsConfigured =>
         Uri.TryCreate(SiteUrl, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps && PublicKey.Length > 40;
 
+    /// <summary>Adresse du site valide : suffit pour ouvrir le site (achat, téléchargement) même si la version ne peut pas activer de licence.</summary>
+    public bool SiteAvailable => Uri.TryCreate(SiteUrl, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps;
+
     public string Url(string path) => SiteUrl.TrimEnd('/') + path;
 
     public static StoreConfig Parse(string? json)

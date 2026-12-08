@@ -104,19 +104,20 @@ async function route(ctx) {
     const sha = b.sha256 ? String(b.sha256).trim().toLowerCase() : null;
     if (sha && !/^[0-9a-f]{64}$/.test(sha)) throw new HttpError(400, 'bad_sha', 'SHA-256 : 64 caractères hexadécimaux.');
     const cur = b.make_current !== false;
+    const edition = b.edition === 'premium' ? 'premium' : 'demo';
     const stmts = [];
-    if (cur) stmts.push(env.DB.prepare('UPDATE releases SET is_current = 0'));
-    stmts.push(env.DB.prepare('INSERT INTO releases(version, download_url, size_bytes, sha256, notes, min_windows, is_current, published_at) VALUES(?,?,?,?,?,?,?,?)')
-      .bind(version, url.toString(), size, sha, String(b.notes || '').slice(0, 4000), String(b.min_windows || '').slice(0, 100) || null, cur ? 1 : 0, nowSec()));
+    if (cur) stmts.push(env.DB.prepare('UPDATE releases SET is_current = 0 WHERE edition = ?').bind(edition));
+    stmts.push(env.DB.prepare('INSERT INTO releases(version, download_url, size_bytes, sha256, notes, min_windows, is_current, published_at, edition) VALUES(?,?,?,?,?,?,?,?,?)')
+      .bind(version, url.toString(), size, sha, String(b.notes || '').slice(0, 4000), String(b.min_windows || '').slice(0, 100) || null, cur ? 1 : 0, nowSec(), edition));
     await env.DB.batch(stmts);
-    await audit(env, 'admin', 'release_published', version);
+    await audit(env, 'admin', 'release_published', edition + ' ' + version);
     return json({ ok: true });
   }
   if (parts[0] === 'releases' && parts[1]) {
     const rid = Math.trunc(Number(parts[1]));
     if (!(rid > 0)) throw new HttpError(400, 'bad_id', 'Identifiant invalide.');
     if (method === 'POST' && parts[2] === 'current') {
-      await env.DB.batch([env.DB.prepare('UPDATE releases SET is_current = 0'), env.DB.prepare('UPDATE releases SET is_current = 1 WHERE id = ?').bind(rid)]);
+      await env.DB.batch([env.DB.prepare('UPDATE releases SET is_current = 0 WHERE edition = (SELECT edition FROM releases WHERE id = ?)').bind(rid), env.DB.prepare('UPDATE releases SET is_current = 1 WHERE id = ?').bind(rid)]);
       await audit(env, 'admin', 'release_current', String(rid)); return json({ ok: true });
     }
     if (method === 'DELETE') { await run(env, 'DELETE FROM releases WHERE id=?', rid); await audit(env, 'admin', 'release_deleted', String(rid)); return json({ ok: true }); }

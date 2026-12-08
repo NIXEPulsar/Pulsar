@@ -45,8 +45,7 @@ public sealed class LicenseManager
         _config = config; _transport = transport; _storage = storage;
         _machineId = machineId.ToLowerInvariant(); _machineName = machineName; _appVersion = appVersion;
         _now = now ?? (() => DateTimeOffset.UtcNow);
-        _current = DemoInfo(config.IsConfigured ? "Version Démo" : "Boutique non configurée",
-            config.IsConfigured ? "Entrez votre clé pour activer PULSAR Premium." : "Cette version n'est pas reliée à la boutique : seule la version Démo est disponible.");
+        _current = DemoInfo(NotLinkedHeadline(config), NotLinkedDetail(config));
     }
 
     public StoreConfig Config => _config;
@@ -179,8 +178,7 @@ public sealed class LicenseManager
         Stored? s; lock (_lock) s = _stored;
         if (s is null)
         {
-            SetCurrent(DemoInfo(_config.IsConfigured ? "Version Démo" : "Boutique non configurée",
-                _config.IsConfigured ? "Entrez votre clé pour activer PULSAR Premium." : "Cette version n'est pas reliée à la boutique : seule la version Démo est disponible."));
+            SetCurrent(DemoInfo(NotLinkedHeadline(_config), NotLinkedDetail(_config)));
             return;
         }
         if (!_config.IsConfigured) { SetCurrent(DemoInfo("Version Démo", "La boutique n'est pas configurée dans cette version.")); return; }
@@ -216,6 +214,12 @@ public sealed class LicenseManager
         lock (_lock) { changed = !Equals(_current, info); _current = info; }
         if (changed) Changed?.Invoke();
     }
+
+    private static string NotLinkedHeadline(StoreConfig c) => c.IsConfigured || c.SiteAvailable ? "Version Démo" : "Boutique non configurée";
+    private static string NotLinkedDetail(StoreConfig c) =>
+        c.IsConfigured ? "Entrez votre clé pour activer PULSAR Premium."
+        : c.SiteAvailable ? "Cette version gratuite ne peut pas être débloquée. Pour PULSAR Premium : achetez-le sur le site officiel, puis installez la version Premium."
+        : "Cette version n'est pas reliée à la boutique : seule la version Démo est disponible.";
 
     private LicenseInfo DemoInfo(string headline, string detail) => new(Edition.Demo, headline, detail, _config.IsConfigured);
 

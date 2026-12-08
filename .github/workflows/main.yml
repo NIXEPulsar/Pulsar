@@ -218,10 +218,26 @@ jobs:
           $env:PULSAR_VERSION = "1.0.$env:GITHUB_RUN_NUMBER"
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\Pulsar.iss
           Get-Item setup\PulsarSetup.exe | ForEach-Object { "Installateur : $($_.Name) $([math]::Round($_.Length/1MB,1)) Mo" }
+      - name: Version Démo (verrouillée : adresse du site seulement, aucune activation possible)
+        shell: pwsh
+        env:
+          SITE_URL: ${{ vars.PULSAR_SITE_URL }}
+        run: |
+          @{ siteUrl = "$($env:SITE_URL)".TrimEnd('/'); publicKey = "" } | ConvertTo-Json | Set-Content -Encoding utf8 src/Pulsar.App/Resources/store.json
+          dotnet publish src/Pulsar.App -c Release -o publish-demo
+          if ($LASTEXITCODE -ne 0) { throw "Publication Démo échouée" }
+          # Contrôle : la Démo ne doit pas pouvoir démarrer en mode diagnostic Premium.
+          $env:PULSAR_VERSION = "1.0.$env:GITHUB_RUN_NUMBER"
+          $env:PULSAR_PUBLISH_DIR = "publish-demo"
+          $env:PULSAR_OUT_NAME = "PulsarDemoSetup"
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\Pulsar.iss
+          Get-Item setup\PulsarDemoSetup.exe | ForEach-Object { "Installateur Démo : $($_.Name) $([math]::Round($_.Length/1MB,1)) Mo" }
       - uses: actions/upload-artifact@v4
         with:
           name: Pulsar-setup
-          path: setup/PulsarSetup.exe
+          path: |
+            setup/PulsarSetup.exe
+            setup/PulsarDemoSetup.exe
       - name: Publier la dernière version (page Releases)
         if: github.ref == 'refs/heads/main'
         shell: pwsh
@@ -231,7 +247,7 @@ jobs:
           Copy-Item publish\Pulsar.exe Pulsar.exe
           gh release delete latest --yes --cleanup-tag 2>$null
           $global:LASTEXITCODE = 0
-          gh release create latest Pulsar.exe setup\PulsarSetup.exe --prerelease --title "PULSAR - dernière version" --notes "Version compilée automatiquement depuis la branche main (build n°$env:GITHUB_RUN_NUMBER). Pulsar.exe : programme autonome, sans installation. PulsarSetup.exe : installateur."
+          gh release create latest Pulsar.exe setup\PulsarSetup.exe setup\PulsarDemoSetup.exe --prerelease --title "PULSAR - dernière version" --notes "Version compilée automatiquement depuis la branche main (build n°$env:GITHUB_RUN_NUMBER). Pulsar.exe : programme autonome, sans installation. PulsarSetup.exe : installateur Premium (à activer avec une licence). PulsarDemoSetup.exe : installateur Démo gratuit."
       - name: Publier l'installateur dans le dépôt public de téléchargement (si configuré)
         if: github.ref == 'refs/heads/main'
         shell: pwsh
@@ -241,15 +257,14 @@ jobs:
         run: |
           if (-not $env:GH_TOKEN -or -not $env:REPO) { "Dépôt public de téléchargement non configuré (secret RELEASES_TOKEN et variable PULSAR_RELEASES_REPO) : étape ignorée."; exit 0 }
           $v = "1.0.$env:GITHUB_RUN_NUMBER"
-          $f = "setup\PulsarSetup.exe"
-          $sha = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower()
-          $size = (Get-Item $f).Length
-          gh release create "v$v" $f --repo $env:REPO --title "PULSAR $v" --notes "PULSAR $v. SHA-256 de PulsarSetup.exe : $sha"
+          $demo = "setup\PulsarDemoSetup.exe"; $prem = "setup\PulsarSetup.exe"
+          $shaD = (Get-FileHash $demo -Algorithm SHA256).Hash.ToLower(); $shaP = (Get-FileHash $prem -Algorithm SHA256).Hash.ToLower()
+          gh release create "v$v" $demo $prem --repo $env:REPO --title "PULSAR $v" --notes "PULSAR $v. SHA-256 PulsarDemoSetup.exe : $shaD. SHA-256 PulsarSetup.exe (Premium, licence requise) : $shaP"
           if ($LASTEXITCODE -ne 0) { throw "Publication dans $($env:REPO) échouée." }
-          $url = "https://github.com/$($env:REPO)/releases/download/v$v/PulsarSetup.exe"
-          "À saisir dans /admin > Versions :"
-          "  Version : $v"
-          "  Lien    : $url"
-          "  Taille  : $size"
-          "  SHA-256 : $sha"
-          "PUBLISHED version=$v url=$url size=$size sha256=$sha" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+          $base = "https://github.com/$($env:REPO)/releases/download/v$v"
+          $lines = @(
+            "À saisir dans /admin > Publier une version (deux fois) :",
+            "DEMO    : fichier=Démo    version=$v lien=$base/PulsarDemoSetup.exe taille=$((Get-Item $demo).Length) sha256=$shaD",
+            "PREMIUM : fichier=Premium version=$v lien=$base/PulsarSetup.exe taille=$((Get-Item $prem).Length) sha256=$shaP")
+          $lines
+          $lines | Out-File -Append $env:GITHUB_STEP_SUMMARY

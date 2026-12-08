@@ -696,6 +696,7 @@ public static class EnglishCatalog
         ("PULSAR repassera en version Démo sur cet ordinateur et une place sera libérée pour activer votre licence ailleurs. Vous pourrez la réactiver avec votre clé.", "PULSAR will go back to the Demo version on this computer and a slot will be freed to activate your license elsewhere. You can reactivate it with your key."),
         ("La mesure FPS est une fonction PULSAR Premium.", "FPS measurement is a PULSAR Premium feature."),
         ("Activez votre licence dans « Boutique et licence ».", "Activate your license in “Store and license”."),
+        ("Cette version gratuite ne peut pas être débloquée. Pour PULSAR Premium : achetez-le sur le site officiel, puis installez la version Premium.", "This free version cannot be unlocked. For PULSAR Premium: buy it on the official website, then install the Premium version."),
     };
 
     public static readonly (string Fr, string En)[] Fragments =
