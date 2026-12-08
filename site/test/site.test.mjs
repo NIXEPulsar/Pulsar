@@ -118,3 +118,24 @@ test('deux fichiers : la Démo et Premium ont chacun leur version actuelle et le
   assert.equal((await (await release(url('/api/release', '?edition=premium'))).json()).release.version, '1.0.2');
   assert.equal((await (await release(url('/api/release', ''))).json()).release.version, '1.0.1');
 });
+
+test('sans version saisie, le site lit la dernière version du dépôt public (aucun lien inventé)', async () => {
+  const env = await makeEnv({ RELEASES_REPO: 'o/Pulsar-releases' });
+  const realFetch = globalThis.fetch;
+  const sha = 'b'.repeat(64);
+  globalThis.fetch = async (u) => {
+    assert.equal(String(u), 'https://api.github.com/repos/o/Pulsar-releases/releases/latest');
+    return new Response(JSON.stringify({ tag_name: 'v1.0.91', published_at: '2026-12-08T14:00:00Z', body: 'PULSAR 1.0.91. SHA-256 PulsarDemoSetup.exe : ' + sha + '. SHA-256 PulsarSetup.exe (Premium, licence requise) : ' + 'c'.repeat(64),
+      assets: [{ name: 'PulsarDemoSetup.exe', size: 123, browser_download_url: 'https://github.com/o/Pulsar-releases/releases/download/v1.0.91/PulsarDemoSetup.exe' }, { name: 'PulsarSetup.exe', size: 456, browser_download_url: 'https://github.com/o/Pulsar-releases/releases/download/v1.0.91/PulsarSetup.exe' }] }), { status: 200 });
+  };
+  try {
+    const q = (path, query) => ({ env, request: new Request('https://pulsar.test' + path + query) });
+    const d = (await (await release(q('/api/release', ''))).json()).release;
+    assert.equal(d.version, '1.0.91'); assert.equal(d.size_bytes, 123); assert.equal(d.sha256, sha); assert.equal(d.download_url, undefined);
+    const p = (await (await release(q('/api/release', '?edition=premium'))).json()).release;
+    assert.equal(p.size_bytes, 456); assert.equal(p.sha256, 'c'.repeat(64));
+    assert.equal((await download(q('/api/download', ''))).headers.get('location'), 'https://github.com/o/Pulsar-releases/releases/download/v1.0.91/PulsarDemoSetup.exe');
+    globalThis.fetch = async () => new Response('{}', { status: 404 });
+    assert.equal((await download(q('/api/download', ''))).status, 404);
+  } finally { globalThis.fetch = realFetch; }
+});

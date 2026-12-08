@@ -45,7 +45,9 @@ Ajouter le domaine personnalisé dans Pages, puis vérifier le domaine d'envoi d
 ## 7. Textes légaux
 Remplir `site.config.json` (vendeur, hébergeur, médiateur, délai de support), relancer `npm run build` et vérifier qu'aucun « [À compléter] » ne subsiste. Les textes (mentions, confidentialité, CGV) sont des modèles : faites-les relire par un professionnel du droit.
 
-## 8. Hébergement du fichier de téléchargement
+## 8. Hébergement du fichier de téléchargement (automatique avec RELEASES_REPO)
+Si la variable `RELEASES_REPO` (wrangler.toml) pointe vers le dépôt public de téléchargement, le site lit tout seul la dernière version (numéro, taille, SHA-256, lien) : plus rien à saisir dans /admin. Une version saisie dans /admin garde la priorité.
+
 Le dépôt GitHub est privé : le lien de la release n'est pas public. Hébergez Pulsar.exe / PulsarSetup.exe à une adresse publique (Cloudflare R2 avec domaine public, ou dépôt public de releases), puis publiez la version dans `/admin` > Publier une version, **deux fois** : « Démo » (page Télécharger, publique) et « Premium » (lien affiché seulement après l'achat, sur la page Merci et Mes licences). Le fichier Premium reste verrouillé sans licence activée. La CI affiche les lignes à recopier (lien, taille, SHA-256) dans le résumé du build quand le dépôt public est configuré (secret `RELEASES_TOKEN`, variable `PULSAR_RELEASES_REPO`). Pensez à relancer `deployer.ps1` (ou `wrangler d1 migrations apply pulsar --remote`) pour appliquer la migration 0002. `/api/download` redirige vers cette adresse ; sans version publiée, il renvoie 404 (aucun faux lien).
 
 ## 9. Application
