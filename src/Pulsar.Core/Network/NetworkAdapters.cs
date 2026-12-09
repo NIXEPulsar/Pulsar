@@ -22,7 +22,7 @@ public static class NetworkAdapters
             if (n.NetworkInterfaceType is NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel) continue;
             var kind = n.NetworkInterfaceType switch
             {
-                NetworkInterfaceType.Ethernet or NetworkInterfaceType.GigabitEthernet or NetworkInterfaceType.FastEthernet => AdapterKind.Ethernet,
+                NetworkInterfaceType.Ethernet or NetworkInterfaceType.GigabitEthernet => AdapterKind.Ethernet,
                 NetworkInterfaceType.Wireless80211 => AdapterKind.WiFi,
                 _ => AdapterKind.Other,
             };

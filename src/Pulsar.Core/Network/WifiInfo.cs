@@ -42,8 +42,9 @@ public static class WifiParser
             else if (key == "signal") signal ??= Number(value);
             else if (key is "type de radio" or "radio type") radio ??= value.Length > 0 ? value : null;
             else if (key is "canal" or "channel") channel ??= Number(value);
-            else if (key.StartsWith("vitesse de reception", StringComparison.Ordinal) || key.StartsWith("receive rate", StringComparison.Ordinal)) rx ??= Number(value);
-            else if (key.StartsWith("vitesse de transmission", StringComparison.Ordinal) || key.StartsWith("transmit rate", StringComparison.Ordinal)) tx ??= Number(value);
+            // « vitesse de r… » / « vitesse de t… » : tolère un accent mal décodé dans « réception » selon la page de code de la console.
+            else if (key.StartsWith("vitesse de r", StringComparison.Ordinal) || key.StartsWith("receive rate", StringComparison.Ordinal)) rx ??= Number(value);
+            else if (key.StartsWith("vitesse de t", StringComparison.Ordinal) || key.StartsWith("transmit rate", StringComparison.Ordinal)) tx ??= Number(value);
         }
         if (ssid is null && signal is null) return null;
         return new WifiInfo(ssid, signal is { } s ? (int)Math.Round(s) : null, radio, channel is { } c ? (int)c : null, rx, tx);
