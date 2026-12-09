@@ -2,6 +2,7 @@
 // Un seul installateur public : il démarre en Démo et passe en Premium avec une clé de licence. (?edition=demo : installateur Démo verrouillé, hérité.)
 import { first } from '../_lib/db.js';
 import { githubRelease, latestDownloadUrl } from '../_lib/github.js';
+import { recordDownload } from '../_lib/analytics.js';
 
 export async function onRequestGet({ env, request }) {
   const edition = new URL(request?.url || 'https://x/').searchParams.get('edition') === 'demo' ? 'demo' : 'premium';
@@ -10,10 +11,11 @@ export async function onRequestGet({ env, request }) {
   if (r) { const g = await githubRelease(env, edition); if (g && g.published_at > (r.published_at || 0)) r = null; }
   if (!r) {
     const g = await githubRelease(env, edition);
-    if (g) return Response.redirect(g.download_url, 302);
+    if (g) { await recordDownload(env, request).catch(() => {}); return Response.redirect(g.download_url, 302); }
     const u = latestDownloadUrl(env, edition);
-    if (u) return Response.redirect(u, 302);
+    if (u) { await recordDownload(env, request).catch(() => {}); return Response.redirect(u, 302); }
   }
   if (!r) return new Response('Aucune version n\'est publiée pour le moment. Revenez bientôt.', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  await recordDownload(env, request).catch(() => {});
   return Response.redirect(r.download_url, 302);
 }

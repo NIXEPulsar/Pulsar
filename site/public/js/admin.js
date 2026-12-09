@@ -64,6 +64,13 @@
     $('s-lic').textContent = (d.licenses.active || 0) + ' actives / ' + (d.licenses.revoked || 0) + ' révoquées';
     $('s-act').textContent = d.activations; $('s-ref').textContent = d.refunded;
     const v = d.visits;
+    const dl = d.downloads;
+    if (dl) {
+      $('d-gh').textContent = dl.github ? dl.github.total : 'n/d';
+      $('d-today').textContent = dl.clicks.today; $('d-7').textContent = dl.clicks.last7; $('d-30').textContent = dl.clicks.last30;
+      $('d-note').textContent = (dl.github ? `Le premier chiffre est le compteur de GitHub : il compte chaque téléchargement réel du fichier, tous liens confondus${dl.github.latest ? ` (dernière version ${dl.github.latest.version} : ${dl.github.latest.count})` : ''}. ` : 'Le compteur de GitHub est indisponible pour le moment. ')
+        + `Les clics comptent les passages par le bouton du site depuis le déploiement (total : ${dl.clicks.total}), sans rien enregistrer sur la personne.`;
+    }
     $('v-today').textContent = v.today.visitors; $('v-yest').textContent = v.yesterday.visitors; $('v-7').textContent = v.last7.visitors; $('v-30').textContent = v.last30.visitors;
     const last = $('v-last'); last.replaceChildren();
     (v.recent || []).forEach((ts) => { const tr = document.createElement('tr'); cell(tr, whenText(ts)); last.append(tr); });

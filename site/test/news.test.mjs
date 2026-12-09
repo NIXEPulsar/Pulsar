@@ -74,3 +74,24 @@ test('téléchargement : une version plus récente sur le dépôt passe avant un
     assert.match((await download({ env, request: new Request('https://pulsar.test/api/download') })).headers.get('location'), /v1\.0\.100/);
   } finally { globalThis.fetch = real; }
 });
+
+test('téléchargements : chaque clic sur le bouton est compté (robots exclus) et visible dans l\'administration', async () => {
+  const { onRequestGet: download } = await import('../functions/api/download.js');
+  const env = await makeEnv({ RELEASES_REPO: 'org/pulsar-releases' });
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url) => String(url).includes('per_page')
+    ? new Response(JSON.stringify([{ tag_name: 'v1.0.2', assets: [{ name: 'PulsarSetup.exe', download_count: 7 }] }, { tag_name: 'v1.0.1', assets: [{ name: 'PulsarSetup.exe', download_count: 5 }] }]), { status: 200 })
+    : new Response(JSON.stringify({ tag_name: 'v1.0.2', published_at: '2026-12-09T10:00:00Z', body: '', assets: [{ name: 'PulsarSetup.exe', size: 5, browser_download_url: 'https://github.com/org/pulsar-releases/releases/download/v1.0.2/PulsarSetup.exe' }] }), { status: 200 });
+  try {
+    const go = (ua) => download({ env, request: new Request('https://pulsar.test/api/download', { headers: { 'user-agent': ua } }) });
+    assert.equal((await go('Mozilla/5.0 Chrome')).status, 302);
+    assert.equal((await go('Mozilla/5.0 Firefox')).status, 302);
+    assert.equal((await go('Googlebot/2.1')).status, 302);
+    const cookie = await login(env);
+    const stats = await (await call(env, 'GET', 'stats', null, cookie)).json();
+    assert.equal(stats.downloads.clicks.today, 2);
+    assert.equal(stats.downloads.clicks.total, 2);
+    assert.equal(stats.downloads.github.total, 12);
+    assert.equal(stats.downloads.github.latest.version, '1.0.2');
+  } finally { globalThis.fetch = real; }
+});

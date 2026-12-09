@@ -57,6 +57,23 @@ export async function visitStats(env) {
   };
 }
 
+/** Un clic sur « Télécharger » (compteur du jour). Les robots d'indexation ne sont pas comptés. */
+export async function recordDownload(env, request) {
+  if (/bot|crawl|spider|slurp|preview|facebookexternalhit/i.test(request?.headers?.get('user-agent') || '')) return;
+  await run(env, 'INSERT INTO dl_daily(day, n) VALUES(?,1) ON CONFLICT(day) DO UPDATE SET n = n + 1', dayOf());
+}
+
+export async function downloadStats(env) {
+  const sum = async (since) => (await first(env, 'SELECT COALESCE(SUM(n),0) AS n FROM dl_daily WHERE day >= ?', since)).n;
+  return {
+    today: await sum(dayOf()),
+    last7: await sum(dayOf(nowSec() - 6 * 86400)),
+    last30: await sum(dayOf(nowSec() - 29 * 86400)),
+    total: await sum('0000-00-00'),
+    daily: await all(env, 'SELECT day, n FROM dl_daily WHERE day >= ? ORDER BY day DESC', dayOf(nowSec() - 13 * 86400)),
+  };
+}
+
 export async function accountStats(env) {
   const since7 = nowSec() - 7 * 86400, since30 = nowSec() - 30 * 86400;
   const one = async (sql, ...a) => (await first(env, sql, ...a)).n;

@@ -47,6 +47,29 @@ export async function githubVersions(env, limit = 40) {
   } catch { return []; }
 }
 
+// Nombre de téléchargements réellement faits du fichier (compteur de GitHub, toutes versions confondues). null si GitHub ne répond pas.
+export async function githubDownloadStats(env) {
+  const repo = String(env.RELEASES_REPO || '');
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return null;
+  try {
+    const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=100`, {
+      headers: { accept: 'application/vnd.github+json', 'user-agent': 'pulsar-site' },
+      cf: { cacheTtl: 300, cacheEverything: true },
+    });
+    if (!res.ok) return null;
+    const list = await res.json();
+    if (!Array.isArray(list)) return null;
+    let total = 0, latest = null;
+    for (const r of list) {
+      const a = (r.assets || []).find((x) => x.name === FILES.premium);
+      if (!a) continue;
+      total += Number(a.download_count) || 0;
+      if (!latest) latest = { version: String(r.tag_name || '').replace(/^v/, ''), count: Number(a.download_count) || 0 };
+    }
+    return { total, latest, versions: list.length };
+  } catch { return null; }
+}
+
 // Lien de secours : GitHub redirige « latest/download/<fichier> » vers la dernière version publiée (sans appel d'API).
 export function latestDownloadUrl(env, edition) {
   const repo = String(env.RELEASES_REPO || '');

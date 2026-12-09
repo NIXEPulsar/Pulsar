@@ -6,7 +6,7 @@ import { webcrypto as crypto } from 'node:crypto';
 export function makeDB() {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON');
-  for (const f of ['0001_init.sql', '0002_edition.sql', '0003_accounts.sql', '0004_account_keys.sql', '0005_analytics.sql', '0006_visit_log.sql', '0007_news.sql']) db.exec(readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8'));
+  for (const f of ['0001_init.sql', '0002_edition.sql', '0003_accounts.sql', '0004_account_keys.sql', '0005_analytics.sql', '0006_visit_log.sql', '0007_news.sql', '0008_downloads.sql']) db.exec(readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8'));
   const mk = (sql, args = []) => ({
     bind: (...a) => mk(sql, a),
     first: async () => db.prepare(sql).get(...args) ?? null,
