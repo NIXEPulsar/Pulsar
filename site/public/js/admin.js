@@ -25,7 +25,31 @@
   });
   $('logout').addEventListener('click', async () => { await api('POST', 'logout', {}).catch(() => {}); showLogin(); });
 
-  const tabs = { sales, accounts, licenses, releases, settings, audit };
+  let editing = null;
+  function resetNews() { editing = null; $('n-title').value = ''; $('n-body').value = ''; $('n-save').textContent = 'Publier'; $('n-cancel').hidden = true; }
+  async function news() {
+    const d = await api('GET', 'news');
+    const tb = $('news-rows'); tb.replaceChildren();
+    d.news.forEach((n) => {
+      const tr = document.createElement('tr'); cell(tr, dt(n.published_at)); cell(tr, n.title); cell(tr, n.visible ? 'Visible' : 'Masquée');
+      const td = cell(tr, '');
+      td.append(actionBtn('Modifier', () => { editing = n; $('n-title').value = n.title; $('n-body').value = n.body; $('n-save').textContent = 'Enregistrer'; $('n-cancel').hidden = false; $('n-title').focus(); }));
+      td.append(actionBtn(n.visible ? 'Masquer' : 'Afficher', async () => { await api('PUT', `news/${n.id}`, { title: n.title, body: n.body, visible: !n.visible }); news(); }));
+      td.append(actionBtn('Supprimer', async () => { if (confirm('Supprimer cette annonce ?')) { await api('DELETE', `news/${n.id}`); news(); } }, 'danger'));
+      tb.append(tr);
+    });
+  }
+  $('n-cancel').addEventListener('click', resetNews);
+  $('news-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const p = { title: $('n-title').value, body: $('n-body').value };
+      if (editing) await api('PUT', `news/${editing.id}`, { ...p, visible: !!editing.visible }); else await api('POST', 'news', p);
+      say('news-msg', 'ok', editing ? 'Annonce modifiée.' : 'Annonce publiée sur la page Nouveautés.'); resetNews(); news();
+    } catch (er) { say('news-msg', 'err', er.message); }
+  });
+
+  const tabs = { sales, accounts, licenses, releases, news, settings, audit };
   function tab(name) {
     document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === name));
     document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== name; });

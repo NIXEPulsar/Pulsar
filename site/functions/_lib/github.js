@@ -28,6 +28,25 @@ export async function githubRelease(env, edition) {
   } catch { return null; }
 }
 
+// Historique des versions publiées (une entrée par version, de la plus récente à la plus ancienne). Sans dépôt ou si GitHub ne répond pas : liste vide.
+export async function githubVersions(env, limit = 40) {
+  const repo = String(env.RELEASES_REPO || '');
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return [];
+  try {
+    const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=${Math.min(100, limit)}`, {
+      headers: { accept: 'application/vnd.github+json', 'user-agent': 'pulsar-site' },
+      cf: { cacheTtl: 300, cacheEverything: true },
+    });
+    if (!res.ok) return [];
+    const list = await res.json();
+    return (Array.isArray(list) ? list : [])
+      .filter((r) => r && !r.draft && !r.prerelease && /^v?\d+(\.\d+){1,3}$/.test(String(r.tag_name || '')))
+      .map((r) => ({ version: String(r.tag_name).replace(/^v/, ''), published_at: Math.floor(Date.parse(r.published_at || r.created_at || '') / 1000) || 0 }))
+      .filter((r) => r.published_at > 0)
+      .slice(0, limit);
+  } catch { return []; }
+}
+
 // Lien de secours : GitHub redirige « latest/download/<fichier> » vers la dernière version publiée (sans appel d'API).
 export function latestDownloadUrl(env, edition) {
   const repo = String(env.RELEASES_REPO || '');

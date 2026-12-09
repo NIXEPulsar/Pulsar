@@ -108,6 +108,27 @@ async function route(ctx) {
     }
   }
 
+  if (key === 'news' && method === 'GET') return json({ news: await all(env, 'SELECT id, title, body, published_at, visible FROM news ORDER BY published_at DESC, id DESC LIMIT 200') });
+  if (key === 'news' && method === 'POST') {
+    const b = await readJson(request, 16384);
+    const title = String(b.title || '').trim().slice(0, 120), body = String(b.body || '').trim().slice(0, 3000);
+    if (!title) throw new HttpError(400, 'bad_request', 'Le titre est obligatoire.');
+    const r = await env.DB.prepare('INSERT INTO news(title, body, published_at, visible) VALUES(?,?,?,1)').bind(title, body, nowSec()).run();
+    await audit(env, 'admin', 'news_created', title);
+    return json({ ok: true, id: r?.meta?.last_row_id ?? null });
+  }
+  if (parts[0] === 'news' && parts[1] && /^\d{1,12}$/.test(parts[1])) {
+    const nid = Number(parts[1]);
+    if (method === 'PUT') {
+      const b = await readJson(request, 16384);
+      const title = String(b.title || '').trim().slice(0, 120), body = String(b.body || '').trim().slice(0, 3000);
+      if (!title) throw new HttpError(400, 'bad_request', 'Le titre est obligatoire.');
+      await run(env, 'UPDATE news SET title = ?, body = ?, visible = ? WHERE id = ?', title, body, b.visible === false || b.visible === 0 ? 0 : 1, nid);
+      await audit(env, 'admin', 'news_updated', String(nid)); return json({ ok: true });
+    }
+    if (method === 'DELETE') { await run(env, 'DELETE FROM news WHERE id = ?', nid); await audit(env, 'admin', 'news_deleted', String(nid)); return json({ ok: true }); }
+  }
+
   if (key === 'releases' && method === 'GET') return json({ releases: await all(env, 'SELECT * FROM releases ORDER BY id DESC LIMIT 100') });
   if (key === 'releases' && method === 'POST') {
     const b = await readJson(request);
