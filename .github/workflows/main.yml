@@ -197,16 +197,13 @@ jobs:
           }
           if (-not $ps.HasExited) { $ps.Kill() }
           Get-Content $so -ErrorAction SilentlyContinue | ForEach-Object { "PMDIAG source stdout | $_" }
+      # Aucun fichier n'est gardé dans « Artifacts » : ils comptent dans le quota de stockage de GitHub (0,5 Go gratuits) et
+      # l'installateur final est publié dans le dépôt de téléchargement. Seul le rapport de diagnostic (6 Mo) est gardé, et seulement en cas d'échec.
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: failure()
         with:
           name: Pulsar-diagnostic
           path: diag
-          retention-days: 1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Pulsar-exe
-          path: publish/Pulsar.exe
           retention-days: 1
       - name: Empreinte au repos (mémoire et CPU mesurés, fenêtre Dashboard)
         shell: pwsh
@@ -241,11 +238,6 @@ jobs:
           $env:PULSAR_OUT_NAME = "PulsarDemoSetup"
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\Pulsar.iss
           Get-Item setup\PulsarDemoSetup.exe | ForEach-Object { "Installateur Démo : $($_.Name) $([math]::Round($_.Length/1MB,1)) Mo" }
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Pulsar-setup
-          path: setup/PulsarSetup.exe
-          retention-days: 1
       - name: Publier la dernière version (page Releases)
         if: github.ref == 'refs/heads/main'
         shell: pwsh
