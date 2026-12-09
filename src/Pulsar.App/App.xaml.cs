@@ -13,6 +13,12 @@ public partial class App : Application
 
     public static PulsarContext Context { get; private set; } = null!;
 
+    /// <summary>Icône de la zone de notification (null en mode diagnostic).</summary>
+    public static TrayService? Tray { get; private set; }
+
+    /// <summary>Vrai dès que l'arrêt a commencé (« Quitter complètement », fin de session Windows, redémarrage) : la fenêtre ne se range alors plus dans la zone de notification.</summary>
+    public static bool IsQuitting { get; private set; }
+
     public static string LogPath { get; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Pulsar", "pulsar.log");
 
@@ -34,6 +40,9 @@ public partial class App : Application
             Shutdown();
             return;
         }
+        if (_instance is not null) StartShowSignalListener();
+        // Fermeture de session ou arrêt de Windows : rien ne doit retenir la fermeture.
+        SessionEnding += (_, _) => IsQuitting = true;
 
         Settings.Load();
         Pulsar.Core.Localization.Loc.SetLanguage(LanguageFromArgs() ?? Settings.Current.Language);
@@ -62,7 +71,18 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += (_, args) => Log("Exception fatale : " + args.ExceptionObject);
         TaskScheduler.UnobservedTaskException += (_, args) => { Log("Tâche en échec : " + args.Exception); args.SetObserved(); };
 
-        base.OnStartup(e); // crée MainWindow (StartupUri) : le contexte existe déjà
+        base.OnStartup(e);
+
+        // La fenêtre est créée ici (et non par StartupUri) pour pouvoir démarrer sans l'afficher : lancement avec Windows = zone de notification seule.
+        if (!diagnostic)
+        {
+            try { Tray = new TrayService(Context, ShowMainWindow, Quit); }
+            catch (Exception ex) { Log("Zone de notification indisponible : " + ex); Tray = null; }
+        }
+        var window = new MainWindow();
+        MainWindow = window;
+        if (Tray is not null && Array.Exists(Args, a => a == "--background")) Log("Démarrage en arrière-plan (zone de notification).");
+        else window.Show();
 
         // Banc d'essai FPS (intégration continue) : « --fps-selftest <fichier> ».
         var st = Array.IndexOf(Args, "--fps-selftest");
@@ -84,8 +104,71 @@ public partial class App : Application
         catch (AbandonedMutexException) { return true; }
     }
 
+    private const string ShowSignalName = @"Local\Pulsar.ShowMainWindow";
+    private static EventWaitHandle? _showSignal;
+
+    /// <summary>Écoute les demandes « ouvre-toi » d'une seconde instance (la fenêtre rangée dans la zone de notification est invisible : Windows ne permet pas de la retrouver autrement).</summary>
+    private void StartShowSignalListener()
+    {
+        try
+        {
+            var signal = new EventWaitHandle(false, EventResetMode.AutoReset, ShowSignalName);
+            _showSignal = signal;
+            new Thread(() =>
+            {
+                try
+                {
+                    while (!IsQuitting)
+                    {
+                        signal.WaitOne();
+                        if (IsQuitting) return;
+                        Dispatcher.BeginInvoke(new Action(ShowMainWindow));
+                    }
+                }
+                catch (ObjectDisposedException) { }
+            }) { IsBackground = true, Name = "PulsarShowSignal" }.Start();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or WaitHandleCannotBeOpenedException)
+        { Log("Signal d'ouverture indisponible : " + ex.Message); }
+    }
+
+    /// <summary>Affiche la fenêtre principale au premier plan (depuis la zone de notification, ou à la demande d'une seconde instance).</summary>
+    public static void ShowMainWindow()
+    {
+        if (Current?.MainWindow is not { } w) return;
+        if (!w.IsVisible) w.Show();
+        if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal;
+        w.Activate();
+        // Windows peut refuser le premier plan à un processus d'arrière-plan : le passage par « toujours au-dessus » le contourne.
+        w.Topmost = true;
+        w.Topmost = false;
+        w.Focus();
+    }
+
+    /// <summary>Quitter complètement : retire l'icône, ferme la fenêtre et arrête toutes les mesures et tous les services.</summary>
+    public static void Quit()
+    {
+        PrepareQuit();
+        Current?.Shutdown();
+    }
+
+    /// <summary>Marque l'arrêt comme commencé et retire l'icône (la fermeture de la fenêtre qui suit n'est alors plus interceptée).</summary>
+    public static void PrepareQuit()
+    {
+        IsQuitting = true;
+        try { Tray?.Dispose(); } catch (Exception ex) { Log("Fermeture : " + ex.Message); }
+    }
+
     private static void BringExistingToFront()
     {
+        // Lancement automatique avec Windows alors que PULSAR tourne déjà : on ne rouvre pas la fenêtre.
+        if (Array.Exists(Args, a => a == "--background")) return;
+        try
+        {
+            using var signal = EventWaitHandle.OpenExisting(ShowSignalName);
+            if (signal.Set()) return;
+        }
+        catch (Exception ex) when (ex is WaitHandleCannotBeOpenedException or UnauthorizedAccessException or IOException) { /* ancienne instance : repli ci-dessous */ }
         var other = System.Diagnostics.Process.GetProcessesByName(System.Diagnostics.Process.GetCurrentProcess().ProcessName)
             .FirstOrDefault(p => p.Id != Environment.ProcessId && p.MainWindowHandle != IntPtr.Zero);
         if (other is not null) NativeMethods.ShowAndFocus(other.MainWindowHandle);
@@ -104,6 +187,9 @@ public partial class App : Application
         // (un thread d'arrière-plan : il ne retarde jamais une fermeture normale).
         var watchdog = new Thread(() => { Thread.Sleep(4000); Environment.Exit(Environment.ExitCode); }) { IsBackground = true };
         watchdog.Start();
+        IsQuitting = true;
+        Tray?.Dispose();
+        try { _showSignal?.Set(); _showSignal?.Dispose(); } catch (ObjectDisposedException) { }
         Context?.Dispose(); // arrêt propre de la boucle de mesure et du pilote de capteurs
         base.OnExit(e);
     }

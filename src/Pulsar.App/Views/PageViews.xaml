@@ -389,9 +389,16 @@
                 </StackPanel></Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,16,16" Width="520" VerticalAlignment="Top"><StackPanel>
+                    <c:LTextBlock Text="Comportement à la fermeture" FontWeight="SemiBold" />
+                    <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"
+                               Text="Clic sur la croix : PULSAR se range près de l'horloge et continue de mesurer (l'overlay reste affiché), ou se ferme complètement. Pour tout arrêter depuis la zone de notification : clic droit sur l'icône, puis Quitter complètement." />
+                    <ContentControl Content="{Binding CloseBehavior}" />
+                </StackPanel></Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,16,16" Width="520" VerticalAlignment="Top"><StackPanel>
                     <c:LTextBlock Text="Démarrage automatique" FontWeight="SemiBold" />
                     <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"
-                               Text="Lance PULSAR à l'ouverture de session Windows (utilisateur courant, sans droits administrateur)." />
+                               Text="Lance PULSAR à l'ouverture de session Windows, directement dans la zone de notification (utilisateur courant, sans droits administrateur). Désactivé par défaut." />
                     <ContentControl Content="{Binding StartWithWindows}" />
                 </StackPanel></Border>
 

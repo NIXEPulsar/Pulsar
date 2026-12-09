@@ -58,6 +58,13 @@ public sealed class AppSettings
     public string Language { get; set; } = "fr";
     public string Theme { get; set; } = "Dark";
     public bool StartWithWindows { get; set; }
+
+    /// <summary>Clic sur la croix : « Tray » réduit PULSAR dans la zone de notification (les mesures continuent), « Exit » ferme l'application.</summary>
+    public const string CloseToTray = "Tray";
+    public const string CloseExit = "Exit";
+    public string CloseBehavior { get; set; } = CloseToTray;
+    /// <summary>Vrai une fois l'infobulle « PULSAR continue en arrière-plan » affichée (une seule fois).</summary>
+    public bool TrayHintShown { get; set; }
     public bool NotificationsEnabled { get; set; } = true;
     /// <summary>Propose de préparer Windows (Mode Gaming) quand un jeu connu démarre. Désactivé par défaut.</summary>
     public bool AutoGamingMode { get; set; }
@@ -87,6 +94,7 @@ public sealed class AppSettings
     public void Normalize()
     {
         RefreshIntervalMs = Math.Max(MinRefreshIntervalMs, RefreshIntervalMs);
+        if (CloseBehavior != CloseToTray && CloseBehavior != CloseExit) CloseBehavior = CloseToTray;
         HistoryRetentionDays = Math.Clamp(HistoryRetentionDays, 1, 365);
         WindowWidth = Math.Max(900, WindowWidth);
         WindowHeight = Math.Max(600, WindowHeight);

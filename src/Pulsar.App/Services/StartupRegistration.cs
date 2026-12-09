@@ -23,7 +23,8 @@ public static class StartupRegistration
         if (enabled)
         {
             var exe = Environment.ProcessPath ?? throw new InvalidOperationException("Chemin de l'application introuvable.");
-            key.SetValue(ValueName, "\"" + exe + "\"", RegistryValueKind.String);
+            // « --background » : au démarrage de Windows, PULSAR se place dans la zone de notification sans ouvrir de fenêtre.
+            key.SetValue(ValueName, "\"" + exe + "\" --background", RegistryValueKind.String);
         }
         else
         {

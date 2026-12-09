@@ -4,6 +4,8 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <!-- Windows Forms : uniquement pour l'icône de la zone de notification (NotifyIcon). -->
+    <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Pulsar.App</RootNamespace>
@@ -33,6 +35,9 @@
     <Using Include="System.IO" />
     <Using Include="System.Threading" />
     <Using Include="System.Threading.Tasks" />
+    <!-- WPF et Windows Forms définissent les mêmes noms (Application, MessageBox…) : on retire les espaces de noms WinForms implicites. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
   </ItemGroup>
 
   <ItemGroup>

@@ -21,6 +21,9 @@ public sealed class OverlayService : IDisposable
     public OverlayService(PulsarContext ctx) => _ctx = ctx;
 
     public bool IsVisible => _window is { IsVisible: true };
+    private volatile bool _shownFlag;
+    /// <summary>Copie de « overlay affiché » lisible depuis n'importe quel thread (la boucle de mesure ne doit pas toucher aux objets WPF).</summary>
+    public bool IsShownAnyThread => _shownFlag;
     public string HotkeyStatus { get; private set; } = "Raccourci non enregistré.";
     public string? GameName { get; set; }
     public FpsReading? LastFps { get; set; }
@@ -98,12 +101,14 @@ public sealed class OverlayService : IDisposable
         _window.ApplyProfile(ActiveProfile);
         _window.Render(_ctx.Monitoring.Latest, LastFps, GameName, SessionElapsed);
         _window.Show();
+        _shownFlag = true;
         VisibilityChanged?.Invoke();
     }
 
     public void Hide()
     {
         _window?.Hide();
+        _shownFlag = false;
         VisibilityChanged?.Invoke();
     }
 

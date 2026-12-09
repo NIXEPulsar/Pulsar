@@ -19,9 +19,12 @@ public partial class MainWindow : Window
         InitializeComponent();
         // La boucle de mesure tourne sur un autre thread : elle ne doit jamais toucher WindowState (propriété WPF liée au thread
         // de l'interface). On recopie l'état dans un booléen lu sans danger depuis n'importe quel thread.
+        // Fenêtre réduite ou rangée dans la zone de notification : l'actualisation est ralentie, sauf si l'overlay est affiché.
         var minimized = WindowState == WindowState.Minimized;
+        var hidden = true;
         StateChanged += (_, _) => Volatile.Write(ref minimized, WindowState == WindowState.Minimized);
-        App.Context.IsWindowMinimized = () => Volatile.Read(ref minimized);
+        IsVisibleChanged += (_, _) => Volatile.Write(ref hidden, !IsVisible);
+        App.Context.IsWindowMinimized = () => (Volatile.Read(ref minimized) || Volatile.Read(ref hidden)) && !App.Context.Overlay.IsShownAnyThread;
         var vm = new MainViewModel(App.Context);
         DataContext = vm;
         // Transition de page : fondu + glissement + léger zoom, 260 ms, uniquement au changement (aucun coût au repos).
@@ -57,12 +60,30 @@ public partial class MainWindow : Window
             if (e.Key == Key.F11) ToggleFullscreen();
             else if (e.Key == Key.Escape && _isFullscreen) ToggleFullscreen();
         };
-        Closing += (_, _) => SaveWindowPlacement();
+        Closing += OnClosing;
 
         // Mode diagnostic (--screenshots <dossier>) : parcourt chaque page et l'enregistre en PNG, puis quitte.
         // Sert à vérifier l'interface réelle dans l'intégration continue ; inactif en usage normal.
         var i = Array.IndexOf(App.Args, "--screenshots");
         if (i >= 0 && i + 1 < App.Args.Length) Loaded += (_, _) => _ = RunScreenshotModeAsync(App.Args[i + 1]);
+    }
+
+    /// <summary>
+    /// Croix / Alt+F4 : selon le réglage « Comportement à la fermeture », PULSAR se range dans la zone de notification
+    /// (mesures et overlay continuent) ou se ferme. Seul « Quitter complètement » (menu de l'icône) arrête tout en mode réduit.
+    /// </summary>
+    private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        SaveWindowPlacement();
+        if (App.IsQuitting || App.Tray is null) return;
+        if (App.Settings.Current.CloseBehavior != Pulsar.Core.Settings.AppSettings.CloseToTray)
+        {
+            App.PrepareQuit(); // « Fermer l'application » : la fenêtre se ferme, donc toute l'application s'arrête, sans icône résiduelle
+            return;
+        }
+        e.Cancel = true;
+        Hide();
+        App.Tray.OnWindowHidden();
     }
 
     /// <summary>Plein écran ⇄ fenêtre (F11, ou Échap pour revenir).</summary>
@@ -129,7 +150,7 @@ public partial class MainWindow : Window
             }
         }
         catch (Exception ex) { App.Log("Mode captures : " + ex); }
-        finally { Application.Current.Shutdown(); }
+        finally { App.Quit(); }
     }
 
     private void CaptureTo(string path)

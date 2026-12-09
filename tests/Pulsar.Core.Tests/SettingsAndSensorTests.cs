@@ -50,6 +50,31 @@ public sealed class SettingsAndSensorTests : IDisposable
     }
 
     [Fact]
+    public void Settings_CloseBehavior_DefaultsToTray_AndInvalidValuesFallBack()
+    {
+        Assert.Equal(AppSettings.CloseToTray, new AppSettings().CloseBehavior);
+        var path = Path.Combine(_dir, "settings.json");
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(path, "{ \"CloseBehavior\": \"n'importe quoi\" }");
+        Assert.Equal(AppSettings.CloseToTray, new SettingsService(path).Load().CloseBehavior);
+        File.WriteAllText(path, "{ \"CloseBehavior\": \"Exit\" }");
+        Assert.Equal(AppSettings.CloseExit, new SettingsService(path).Load().CloseBehavior);
+    }
+
+    [Fact]
+    public void Settings_CloseBehavior_RoundTrips()
+    {
+        var path = Path.Combine(_dir, "settings.json");
+        var s = new SettingsService(path);
+        s.Current.CloseBehavior = AppSettings.CloseExit;
+        s.Current.TrayHintShown = true;
+        s.Save();
+        var reloaded = new SettingsService(path).Load();
+        Assert.Equal(AppSettings.CloseExit, reloaded.CloseBehavior);
+        Assert.True(reloaded.TrayHintShown);
+    }
+
+    [Fact]
     public void Settings_RefreshInterval_IsClampedToProtectTheCpu()
     {
         var path = Path.Combine(_dir, "settings.json");

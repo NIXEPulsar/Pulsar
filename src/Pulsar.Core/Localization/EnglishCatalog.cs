@@ -5,6 +5,18 @@ public static class EnglishCatalog
 {
     public static readonly (string Fr, string En)[] Entries =
     {
+        ("Ouvrir PULSAR", "Open PULSAR"),
+        ("Quitter complètement", "Quit completely"),
+        ("Désactiver le Mode Gaming (restaurer Windows)", "Turn off Gaming Mode (restore Windows)"),
+        ("Activer le Mode Gaming…", "Turn on Gaming Mode…"),
+        ("L'overlay est une fonction PULSAR Premium : activez votre licence dans « Boutique et licence ».", "The overlay is a PULSAR Premium feature: activate your licence in “Boutique et licence”."),
+        ("PULSAR continue en arrière-plan. Double-clic sur l'icône pour rouvrir la fenêtre, clic droit pour quitter complètement. Réglable dans Settings.", "PULSAR keeps running in the background. Double-click the icon to reopen the window, right-click to quit completely. Adjustable in Settings."),
+        ("Comportement à la fermeture", "Behavior when closing"),
+        ("Réduire dans la zone de notification", "Minimize to the notification area"),
+        ("Fermer l'application", "Close the application"),
+        ("Clic sur la croix : PULSAR se range près de l'horloge et continue de mesurer (l'overlay reste affiché), ou se ferme complètement. Pour tout arrêter depuis la zone de notification : clic droit sur l'icône, puis Quitter complètement.", "Clicking the X: PULSAR tucks itself next to the clock and keeps measuring (the overlay stays displayed), or closes completely. To stop everything from the notification area: right-click the icon, then Quit completely."),
+        ("Lance PULSAR à l'ouverture de session Windows, directement dans la zone de notification (utilisateur courant, sans droits administrateur). Désactivé par défaut.", "Starts PULSAR when you sign in to Windows, directly in the notification area (current user, no administrator rights). Off by default."),
+        ("PULSAR démarrera avec Windows, dans la zone de notification.", "PULSAR will start with Windows, in the notification area."),
         ("Aucun fichier personnel n'est touché.", "No personal file is touched."),
         ("Les fichiers en cours d'utilisation sont ignorés.", "Files in use are skipped."),
         ("Optimisez votre PC en un clic : vous choisissez ce qui est appliqué, tout est sauvegardé, vérifié et annulable.", "Optimize your PC in one click: you choose what is applied; everything is backed up, verified and undoable."),

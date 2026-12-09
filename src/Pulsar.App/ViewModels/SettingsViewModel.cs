@@ -39,6 +39,10 @@ public sealed class SettingsViewModel : PageViewModel
         StartWithWindows = OnOff(startup);
         StartWithWindows.Changed += v => SetStartup((bool)v);
 
+        CloseBehavior = new ChoiceGroup(new (string, object)[]
+            { ("Réduire dans la zone de notification", AppSettings.CloseToTray), ("Fermer l'application", AppSettings.CloseExit) }, s.CloseBehavior);
+        CloseBehavior.Changed += v => Save(() => ctx.Settings.Current.CloseBehavior = (string)v);
+
         Notifications = OnOff(s.NotificationsEnabled);
         Notifications.Changed += v => Save(() => ctx.Settings.Current.NotificationsEnabled = (bool)v);
 
@@ -94,7 +98,7 @@ public sealed class SettingsViewModel : PageViewModel
             var exe = Environment.ProcessPath;
             if (exe is null) return;
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, "--restarted") { UseShellExecute = true });
-            System.Windows.Application.Current.Shutdown();
+            App.Quit();
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
@@ -104,6 +108,7 @@ public sealed class SettingsViewModel : PageViewModel
     }
     public ChoiceGroup Theme { get; }
     public ChoiceGroup StartWithWindows { get; }
+    public ChoiceGroup CloseBehavior { get; }
     public ChoiceGroup Notifications { get; }
     public ChoiceGroup AutoGamingMode { get; }
     public ChoiceGroup AutoFps { get; }
@@ -155,7 +160,7 @@ public sealed class SettingsViewModel : PageViewModel
         try
         {
             StartupRegistration.SetEnabled(enable);
-            Message = enable ? "PULSAR démarrera avec Windows." : "Le démarrage automatique est désactivé.";
+            Message = enable ? "PULSAR démarrera avec Windows, dans la zone de notification." : "Le démarrage automatique est désactivé.";
         }
         catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or InvalidOperationException)
         {
