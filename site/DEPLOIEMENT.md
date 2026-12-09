@@ -56,6 +56,13 @@ Dans GitHub > Settings > Secrets and variables > Actions > Variables : `PULSAR_S
 ## 10. Administration
 `https://votre-domaine/admin`, connexion avec `ADMIN_TOKEN`. Conseil : protéger aussi `/admin*` par Cloudflare Access.
 
+## Mise en ligne sans PC (depuis le téléphone)
+Le workflow GitHub « Déployer le site » fait la même chose que `deployer.ps1` : tests, migrations de la base, génération et mise en ligne. Il se lance seul à chaque changement du dossier `site/`, ou à la main (onglet Actions, « Déployer le site », « Run workflow »). Il faut une seule fois trois secrets GitHub (Settings, Secrets and variables, Actions) :
+- `CLOUDFLARE_API_TOKEN` : jeton créé dans Cloudflare (My Profile, API Tokens, Create Token, Custom token) avec deux permissions de compte : **Cloudflare Pages : Edit** et **D1 : Edit**.
+- `CLOUDFLARE_ACCOUNT_ID` : identifiant du compte (visible dans l'adresse du tableau de bord Cloudflare, ou à droite de la page Workers et Pages).
+- `D1_DATABASE_ID` : identifiant de la base D1 `pulsar` (Cloudflare, Storage et bases de données, D1, pulsar). C'est la valeur de `database_id` de votre `wrangler.toml` local.
+Les secrets de l'application (clés Stripe, licence, etc.) restent dans Cloudflare : le déploiement ne les touche pas.
+
 ## Remarques
 - Windows SmartScreen peut avertir tant que l'exécutable n'est pas signé (certificat de signature de code recommandé avant la vente).
 - Tests du site : `npm test` (aucun service externe requis).
