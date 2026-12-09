@@ -202,10 +202,12 @@ jobs:
         with:
           name: Pulsar-diagnostic
           path: diag
+          retention-days: 1
       - uses: actions/upload-artifact@v4
         with:
           name: Pulsar-exe
           path: publish/Pulsar.exe
+          retention-days: 1
       - name: Empreinte au repos (mémoire et CPU mesurés, fenêtre Dashboard)
         shell: pwsh
         continue-on-error: true
@@ -242,9 +244,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Pulsar-setup
-          path: |
-            setup/PulsarSetup.exe
-            setup/PulsarDemoSetup.exe
+          path: setup/PulsarSetup.exe
+          retention-days: 1
       - name: Publier la dernière version (page Releases)
         if: github.ref == 'refs/heads/main'
         shell: pwsh
