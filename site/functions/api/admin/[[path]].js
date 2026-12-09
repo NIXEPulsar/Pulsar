@@ -43,6 +43,17 @@ async function route(ctx) {
     });
   }
 
+  if (key === 'accounts' && method === 'GET') {
+    const term = (new URL(request.url).searchParams.get('q') || '').trim().toLowerCase().slice(0, 100);
+    const base = `SELECT u.id, u.email, u.name, u.created_at, (u.password_hash IS NOT NULL) AS has_password,
+      (SELECT GROUP_CONCAT(DISTINCT i.provider) FROM identities i WHERE i.user_id = u.id) AS providers,
+      (SELECT COUNT(*) FROM licenses l WHERE l.user_id = u.id) AS licenses FROM users u`;
+    const rows = term
+      ? await all(env, base + ' WHERE LOWER(u.email) LIKE ? OR LOWER(COALESCE(u.name, \'\')) LIKE ? ORDER BY u.created_at DESC LIMIT 200', '%' + term + '%', '%' + term + '%')
+      : await all(env, base + ' ORDER BY u.created_at DESC LIMIT 200');
+    return json({ accounts: rows, total: (await first(env, 'SELECT COUNT(*) AS n FROM users')).n });
+  }
+
   if (key === 'licenses' && method === 'GET') {
     const term = (new URL(request.url).searchParams.get('q') || '').trim().toLowerCase().slice(0, 100);
     const rows = term

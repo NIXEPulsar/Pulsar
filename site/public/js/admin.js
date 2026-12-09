@@ -25,7 +25,7 @@
   });
   $('logout').addEventListener('click', async () => { await api('POST', 'logout', {}).catch(() => {}); showLogin(); });
 
-  const tabs = { sales, licenses, releases, settings, audit };
+  const tabs = { sales, accounts, licenses, releases, settings, audit };
   function tab(name) {
     document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === name));
     document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== name; });
@@ -40,18 +40,46 @@
     $('s-lic').textContent = (d.licenses.active || 0) + ' actives / ' + (d.licenses.revoked || 0) + ' révoquées';
     $('s-act').textContent = d.activations; $('s-ref').textContent = d.refunded;
     const v = d.visits;
-    $('v-today').textContent = v.today.visitors + ' / ' + v.today.views; $('v-7').textContent = v.last7.visitors + ' / ' + v.last7.views; $('v-30').textContent = v.last30.visitors + ' / ' + v.last30.views;
-    const top = $('v-top'); top.replaceChildren();
-    v.topPages.forEach((p) => { const tr = document.createElement('tr'); cell(tr, p.path, 'mono'); cell(tr, String(p.views)); top.append(tr); });
-    if (!v.topPages.length) { const tr = document.createElement('tr'); cell(tr, 'Pas encore de données'); cell(tr, ''); top.append(tr); }
+    $('v-today').textContent = v.today.visitors; $('v-yest').textContent = v.yesterday.visitors; $('v-7').textContent = v.last7.visitors; $('v-30').textContent = v.last30.visitors;
+    const last = $('v-last'); last.replaceChildren();
+    (v.recent || []).forEach((ts) => { const tr = document.createElement('tr'); cell(tr, whenText(ts)); last.append(tr); });
+    if (!(v.recent || []).length) { const tr = document.createElement('tr'); cell(tr, "Aucune visite enregistrée depuis la dernière mise à jour du site."); last.append(tr); }
     const days = $('v-days'); days.replaceChildren();
-    v.daily.slice().reverse().forEach((r) => { const tr = document.createElement('tr'); cell(tr, r.day); cell(tr, String(r.visitors)); cell(tr, String(r.views)); days.append(tr); });
+    v.daily.slice().reverse().forEach((r) => { const tr = document.createElement('tr'); cell(tr, new Date(r.day + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })); cell(tr, String(r.visitors)); days.append(tr); });
     const a = d.accounts;
     $('a-total').textContent = a.total; $('a-new7').textContent = a.new7; $('a-new30').textContent = a.new30;
     $('a-google').textContent = a.google; $('a-discord').textContent = a.discord; $('a-pass').textContent = a.password; $('a-lic').textContent = a.withLicense;
     const tb = $('orders'); tb.replaceChildren();
     d.recent.forEach((o) => { const tr = document.createElement('tr'); cell(tr, dt(o.created_at)); cell(tr, o.email); cell(tr, eur(o.amount)); cell(tr, o.country || '—'); cell(tr, '').append(pill(o.status)); cell(tr, o.id, 'mono'); tb.append(tr); });
   }
+
+  // « Aujourd'hui à 14:32 », « Hier à 09:05 », sinon « 7 décembre à 18:40 » (heure de l'ordinateur de l'administrateur).
+  function whenText(ts) {
+    const d = new Date(ts * 1000), now = new Date();
+    const hm = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const day0 = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = Math.round((day0(now) - day0(d)) / 86400000);
+    if (diff === 0) return "Aujourd'hui à " + hm;
+    if (diff === 1) return 'Hier à ' + hm;
+    return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' à ' + hm;
+  }
+
+  async function accounts() {
+    const q = $('acc-q').value.trim();
+    const d = await api('GET', 'accounts' + (q ? '?q=' + encodeURIComponent(q) : ''));
+    $('acc-count').textContent = d.total + (d.total > 1 ? ' comptes créés' : ' compte créé') + (q ? ' · ' + d.accounts.length + ' résultat(s)' : '') + (d.accounts.length >= 200 ? ' · les 200 plus récents sont affichés' : '');
+    const tb = $('accs'); tb.replaceChildren();
+    d.accounts.forEach((u) => {
+      const tr = document.createElement('tr');
+      const how = [];
+      if (u.providers) u.providers.split(',').forEach((p) => how.push(p === 'google' ? 'Google' : p === 'discord' ? 'Discord' : p));
+      if (u.has_password) how.push('E-mail + mot de passe');
+      cell(tr, dt(u.created_at)); cell(tr, u.email); cell(tr, u.name || '—'); cell(tr, how.join(', ') || '—'); cell(tr, String(u.licenses));
+      tb.append(tr);
+    });
+    if (!d.accounts.length) { const tr = document.createElement('tr'); cell(tr, 'Aucun compte'); tb.append(tr); }
+  }
+  $('acc-search').addEventListener('submit', (e) => { e.preventDefault(); accounts().catch((er) => say('global-msg', 'err', er.message)); });
 
   async function licenses() {
     const q = $('lic-q').value.trim();

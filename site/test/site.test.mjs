@@ -184,3 +184,22 @@ test('health expose la clé publique correspondant à la clé de signature', asy
   const none = await (await onRequestGet({ env: {} })).json();
   assert.equal(none.publicKey, null);
 });
+
+test('administration : liste des comptes clients (recherche, méthode de connexion, licences), refusée sans session', async () => {
+  const env = await makeEnv();
+  assert.equal((await adminCall(env, 'GET', 'accounts')).status, 401);
+  await account({ request: post('/api/account/register', { email: 'alice@exemple.fr', password: 'longmotdepasse', name: 'Alice' }), env, params: { action: 'register' } });
+  await account({ request: post('/api/account/register', { email: 'bob@exemple.fr', password: 'longmotdepasse' }), env, params: { action: 'register' } });
+  const cookie = await login(env);
+  const all = await adminCall(env, 'GET', 'accounts', undefined, cookie);
+  assert.equal(all.status, 200);
+  assert.equal(all.body.total, 2);
+  assert.equal(all.body.accounts.length, 2);
+  const alice = all.body.accounts.find((u) => u.email === 'alice@exemple.fr');
+  assert.equal(alice.name, 'Alice');
+  assert.equal(alice.has_password, 1);
+  assert.equal(alice.licenses, 0);
+  assert.equal(JSON.stringify(all.body).includes('pbkdf2'), false, 'jamais d\'empreinte de mot de passe');
+  const found = await adminCall(env, 'GET', 'accounts?q=BOB', undefined, cookie);
+  assert.deepEqual(found.body.accounts.map((u) => u.email), ['bob@exemple.fr']);
+});

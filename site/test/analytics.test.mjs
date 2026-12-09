@@ -28,6 +28,11 @@ test('pages vues et visiteurs distincts, sans stocker d\'adresse IP', async () =
   assert.deepEqual(s.today, { views: 4, visitors: 2 });
   assert.equal(s.topPages[0].path, '/'); assert.equal(s.topPages[0].views, 3);
   assert.equal(s.daily.length, 1);
+  // Une visite = un visiteur du jour : l'heure seule est conservée.
+  assert.equal(s.recent.length, 2);
+  assert.ok(s.recent.every((t) => Math.abs(t - Math.floor(Date.now() / 1000)) < 60));
+  assert.deepEqual(s.yesterday, { visitors: 0 });
+  assert.deepEqual(Object.keys(env.DB.raw.prepare('SELECT * FROM pv_visit_log').all()[0]), ['ts']);
   const dump = JSON.stringify(env.DB.raw.prepare('SELECT * FROM pv_seen').all());
   assert.equal(dump.includes('1.1.1.1') || dump.includes('2.2.2.2') || dump.includes('Navigateur'), false);
 });

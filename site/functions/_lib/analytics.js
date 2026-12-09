@@ -31,11 +31,13 @@ export async function recordHit(env, request, path) {
     await env.DB.batch([
       q(env, 'INSERT OR IGNORE INTO pv_seen(day, h) VALUES(?,?)', day, h),
       q(env, 'INSERT INTO pv_uniques(day, n) VALUES(?,1) ON CONFLICT(day) DO UPDATE SET n = n + 1', day),
+      q(env, 'INSERT INTO pv_visit_log(ts) VALUES(?)', nowSec()),
     ]);
   }
   if (Math.random() < 0.02) {
     await run(env, 'DELETE FROM pv_seen WHERE day < ?', dayOf(nowSec() - 2 * 86400)).catch(() => {});
     await run(env, 'DELETE FROM pv_daily WHERE day < ?', dayOf(nowSec() - 400 * 86400)).catch(() => {});
+    await run(env, 'DELETE FROM pv_visit_log WHERE ts < ?', nowSec() - 90 * 86400).catch(() => {});
   }
 }
 
@@ -46,6 +48,8 @@ export async function visitStats(env) {
   const uniq = async (since) => (await first(env, 'SELECT COALESCE(SUM(n),0) AS n FROM pv_uniques WHERE day >= ?', since)).n;
   return {
     today: { views: await views(d1), visitors: await uniq(d1) },
+    yesterday: { visitors: (await first(env, 'SELECT COALESCE(SUM(n),0) AS n FROM pv_uniques WHERE day = ?', dayOf(nowSec() - 86400))).n },
+    recent: (await all(env, 'SELECT ts FROM pv_visit_log ORDER BY ts DESC LIMIT 40')).map((r) => r.ts),
     last7: { views: await views(d7), visitors: await uniq(d7) },
     last30: { views: await views(d30), visitors: await uniq(d30) },
     topPages: await all(env, 'SELECT path, SUM(views) AS views FROM pv_daily WHERE day >= ? GROUP BY path ORDER BY views DESC LIMIT 10', d7),

@@ -37,19 +37,24 @@
   <h1>Administration</h1>
   <div id="login" class="narrow-left" hidden><form class="glass card" id="login-form"><div class="field"><label for="token">Jeton d'administration</label><input id="token" type="password" autocomplete="current-password" required></div><button class="btn small">Se connecter</button><div id="login-msg" class="msg" role="alert"></div></form></div>
   <div id="panel" hidden>
-    <div class="tabs" role="tablist"><button data-tab="sales">Ventes</button><button data-tab="licenses">Licences</button><button data-tab="releases">Versions</button><button data-tab="settings">Site</button><button data-tab="audit">Journal</button><button id="logout">Déconnexion</button></div>
+    <div class="tabs" role="tablist"><button data-tab="sales">Ventes</button><button data-tab="accounts">Comptes</button><button data-tab="licenses">Licences</button><button data-tab="releases">Versions</button><button data-tab="settings">Site</button><button data-tab="audit">Journal</button><button id="logout">Déconnexion</button></div>
     <div id="global-msg" class="msg" role="alert"></div>
 
     <div data-pane="sales"><div class="stats"><div class="glass stat"><b id="s-total">…</b><span>Ventes totales (<span id="s-orders">0</span>)</span></div><div class="glass stat"><b id="s-30">…</b><span>30 derniers jours</span></div><div class="glass stat"><b id="s-lic">…</b><span>Licences</span></div><div class="glass stat"><b id="s-act">0</b><span>Appareils activés · <span id="s-ref">0</span> remboursées/litiges</span></div></div>
-      <h3>Fréquentation du site</h3>
-      <div class="stats"><div class="glass stat"><b id="v-today">…</b><span>Aujourd'hui (visiteurs / pages vues)</span></div><div class="glass stat"><b id="v-7">…</b><span>7 derniers jours</span></div><div class="glass stat"><b id="v-30">…</b><span>30 derniers jours</span></div></div>
-      <div class="cols2 mt24"><div class="glass card scroll"><h3 class="mt0">Pages les plus vues (7 jours)</h3><table class="admin-table"><thead><tr><th>Page</th><th>Vues</th></tr></thead><tbody id="v-top"></tbody></table></div>
-      <div class="glass card scroll"><h3 class="mt0">14 derniers jours</h3><table class="admin-table"><thead><tr><th>Jour</th><th>Visiteurs</th><th>Vues</th></tr></thead><tbody id="v-days"></tbody></table></div></div>
+      <h3>Visites du site</h3>
+      <div class="stats"><div class="glass stat"><b id="v-today">…</b><span>Aujourd'hui</span></div><div class="glass stat"><b id="v-yest">…</b><span>Hier</span></div><div class="glass stat"><b id="v-7">…</b><span>7 derniers jours</span></div><div class="glass stat"><b id="v-30">…</b><span>30 derniers jours</span></div></div>
+      <p class="muted small-print">Chaque chiffre est un nombre de visiteurs : une personne est comptée une fois par jour, même si elle ouvre plusieurs pages. Rien n'est enregistré sur elle, seulement l'heure à laquelle elle est arrivée.</p>
+      <div class="cols2 mt24"><div class="glass card scroll"><h3 class="mt0">Dernières visites</h3><table class="admin-table"><thead><tr><th>Quand</th></tr></thead><tbody id="v-last"></tbody></table></div>
+      <div class="glass card scroll"><h3 class="mt0">Visiteurs par jour</h3><table class="admin-table"><thead><tr><th>Jour</th><th>Visiteurs</th></tr></thead><tbody id="v-days"></tbody></table></div></div>
       <h3>Comptes clients</h3>
       <div class="stats"><div class="glass stat"><b id="a-total">…</b><span>Comptes créés · <span id="a-new7">0</span> cette semaine · <span id="a-new30">0</span> ce mois</span></div><div class="glass stat"><b id="a-google">…</b><span>avec Google</span></div><div class="glass stat"><b id="a-discord">…</b><span>avec Discord</span></div><div class="glass stat"><b id="a-pass">…</b><span>avec mot de passe · <span id="a-lic">0</span> ont une licence</span></div></div>
       <h3>Dernières ventes</h3>
       <div class="glass card scroll mt24"><table class="admin-table"><thead><tr><th>Date</th><th>E-mail</th><th>Montant</th><th>Pays</th><th>Statut</th><th>Session Stripe</th></tr></thead><tbody id="orders"></tbody></table></div></div>
 
+    <div data-pane="accounts" hidden>
+      <form class="glass card" id="acc-search"><label for="acc-q">Rechercher un compte (e-mail ou nom)</label><input id="acc-q"><p><button class="btn small">Rechercher</button></p></form>
+      <p class="muted" id="acc-count"></p>
+      <div class="glass card scroll mt24"><table class="admin-table"><thead><tr><th>Créé le</th><th>E-mail</th><th>Nom</th><th>Connexion</th><th>Licences</th></tr></thead><tbody id="accs"></tbody></table></div></div>
     <div data-pane="licenses" hidden>
       <div class="cols2"><form class="glass card" id="lic-search"><label for="lic-q">Rechercher (e-mail, 4 derniers caractères, identifiant)</label><input id="lic-q"><p><button class="btn small">Rechercher</button></p></form>
       <form class="glass card" id="lic-new"><label for="new-email">Créer une licence manuelle (offerte, support)</label><input id="new-email" type="email" required><p><label><input id="new-send" type="checkbox" class="inline"> Envoyer la clé par e-mail</label></p><button class="btn small">Créer</button></form></div>
