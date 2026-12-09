@@ -10,9 +10,9 @@ using Pulsar.Core.Optimization;
 
 namespace Pulsar.App.ViewModels;
 
-public sealed class FindingViewModel
+public sealed class NetworkFindingViewModel
 {
-    public FindingViewModel(NetworkFinding f)
+    public NetworkFindingViewModel(NetworkFinding f)
     {
         Title = f.Title; Explanation = f.Explanation; Advice = f.Advice;
         switch (f.Severity)
@@ -102,7 +102,7 @@ public sealed class NetworkViewModel : PageViewModel
     public ICommand GamingProfileCommand { get; }
     public ICommand BalancedProfileCommand { get; }
 
-    public ObservableCollection<FindingViewModel> Findings { get; } = new();
+    public ObservableCollection<NetworkFindingViewModel> Findings { get; } = new();
     public ObservableCollection<DnsRowViewModel> DnsRows { get; } = new();
     public ObservableCollection<ConnectionRowViewModel> Connections { get; } = new();
 
@@ -229,7 +229,7 @@ public sealed class NetworkViewModel : PageViewModel
             var findings = NetworkDiagnosis.Analyze(inputs);
 
             Findings.Clear();
-            foreach (var f in findings) Findings.Add(new FindingViewModel(f));
+            foreach (var f in findings) Findings.Add(new NetworkFindingViewModel(f));
             var best = _dns.Where(d => !d.IsCurrent && d.MedianMs.HasValue).OrderBy(d => d.MedianMs).FirstOrDefault();
             DnsRows.Clear();
             foreach (var d in _dns.OrderBy(d => d.MedianMs ?? double.MaxValue)) DnsRows.Add(new DnsRowViewModel(d, d == best));
