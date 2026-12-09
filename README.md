@@ -20,9 +20,12 @@ Les fichiers ne sont pas signés numériquement : Windows SmartScreen peut affic
 
 | Module | État | Vérification effectuée |
 |---|---|---|
-| Interface (thème noir/cyan, 8 pages, F11 plein écran, taille mémorisée) | ✅ | Rendue et capturée à chaque compilation (Windows) |
+| Interface (thème noir/cyan, **7 onglets** : Dashboard, Optimizer, Gaming, Network, Monitoring, Benchmark, Settings ; Historique, Security & Recovery, Advanced Tools et Boutique dans la section « Plus » ; F11 plein écran, taille mémorisée) | ✅ | Rendue et capturée à chaque compilation (Windows) |
 | Détection matérielle (WMI) | ✅ | Exécutée sur Windows en CI ; **non testée sur PC physiques variés** |
 | Monitoring temps réel (charge CPU/RAM par API Windows ; températures, fréquences, puissance, GPU par LibreHardwareMonitor) | ✅ | Valeurs absurdes rejetées. **Les capteurs matériels n'ont pas été testés sur du vrai matériel** (le serveur de test est une VM) ; certains exigent les droits administrateur |
+| Zone de notification (X réduit dans la zone de notification, mesures et overlay continuent, menu : Ouvrir / Mode Gaming / Overlay / Quitter complètement, choix « Réduire » ou « Quitter » dans Settings, démarrage Windows désactivé par défaut) | ⚠️ | Compilé et testé (réglages) en CI ; **non vérifié visuellement ni sur un vrai PC** |
+| Network : ping, gigue, pertes, débit, Wi-Fi, latence DNS comparée, connexions TCP par programme (nombre, pas la bande passante), diagnostic expliqué ; DNS et économie d'énergie Wi-Fi réversibles ; Gaming Network / Balanced Network | ⚠️ | Calculs testés unitairement (164 tests) ; **réseau réel et invite UAC non vérifiés sur un vrai PC** |
+| Profils d'optimisation (Équilibré, Gaming, Performance maximale, Personnalisé) : préparent seulement les cases, l'utilisateur confirme | ✅ | Testé unitairement ; ids existants uniquement |
 | Dashboard / Monitoring | ✅ | Capturés en CI |
 | Optimizer (analyse, recommandations expliquées, optimiser le recommandé **ou** choix manuel, confirmation explicite, sauvegarde, application, vérification, rapport) | ✅ | Moteur couvert par des tests unitaires |
 | Gaming : bibliothèque (Steam, Epic, Riot, Ubisoft Connect, EA app, Battle.net, Rockstar, FiveM, ajout manuel), recherche, filtres, tri, favoris, retrait sans désinstaller, jaquettes Steam en cache, profils Performance / Équilibré / Qualité / Personnalisé par jeu | ✅ | Parseurs et logique testés ; **non testé avec de vrais jeux ni sur les lanceurs Ubisoft / EA / Battle.net** |
