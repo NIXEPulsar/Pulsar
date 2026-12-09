@@ -677,3 +677,98 @@ public class FpsAdvisorExtraTests
         Assert.Empty(Ids(Base(gpuT: 40, gpuL: 1)));
     }
 }
+
+public class PeripheralRulesTests
+{
+    private static List<double> Steady(double intervalMs, int count) => Enumerable.Range(0, count).Select(i => i * intervalMs).ToList();
+
+    [Theory]
+    [InlineData(1.0, 1000)]
+    [InlineData(2.0, 500)]
+    [InlineData(4.0, 250)]
+    [InlineData(8.0, 125)]
+    [InlineData(0.125, 8000)]
+    public void Polling_rate_is_found_from_steady_reports(double interval, int expected)
+    {
+        var e = Pulsar.Core.Peripherals.PollingRate.Estimate(Steady(interval, 200))!;
+        Assert.Equal(expected, e.NearestStandardHz);
+        Assert.InRange(e.Hz, expected * 0.99, expected * 1.01);
+    }
+
+    [Fact]
+    public void Polling_rate_needs_enough_continuous_movement()
+    {
+        Assert.Null(Pulsar.Core.Peripherals.PollingRate.Estimate(Steady(1, 10)));
+        Assert.Null(Pulsar.Core.Peripherals.PollingRate.Estimate(new List<double>()));
+        // Une souris qui s'arrête (écarts de 500 ms) ne fournit aucun intervalle exploitable.
+        Assert.Null(Pulsar.Core.Peripherals.PollingRate.Estimate(Steady(500, 100)));
+    }
+
+    [Fact]
+    public void Polling_rate_ignores_pauses_and_a_few_late_reports()
+    {
+        var t = Steady(1, 100);
+        t.AddRange(Steady(1, 100).Select(x => x + 5000));   // pause de 5 s au milieu
+        t[50] += 0.6;                                       // un rapport en retard
+        var e = Pulsar.Core.Peripherals.PollingRate.Estimate(t)!;
+        Assert.Equal(1000, e.NearestStandardHz);
+    }
+
+    [Theory]
+    [InlineData(0, 250)]
+    [InlineData(1, 500)]
+    [InlineData(3, 1000)]
+    [InlineData(9, 1000)]   // hors bornes : ramené à 3
+    [InlineData(-4, 250)]
+    public void Keyboard_delay_maps_the_four_windows_steps(int index, int ms) => Assert.Equal(ms, Pulsar.Core.Peripherals.KeyboardRepeat.DelayMs(index));
+
+    [Fact]
+    public void Keyboard_rate_spans_2_5_to_30_characters_per_second()
+    {
+        Assert.Equal(2.5, Pulsar.Core.Peripherals.KeyboardRepeat.CharsPerSecond(0), 3);
+        Assert.Equal(30, Pulsar.Core.Peripherals.KeyboardRepeat.CharsPerSecond(31), 3);
+        Assert.Equal(30, Pulsar.Core.Peripherals.KeyboardRepeat.CharsPerSecond(99), 3);
+        Assert.True(Pulsar.Core.Peripherals.KeyboardRepeat.CharsPerSecond(15) < Pulsar.Core.Peripherals.KeyboardRepeat.CharsPerSecond(16));
+    }
+
+    [Fact]
+    public void Accessibility_flags_lose_only_the_hotkey_bits()
+    {
+        const uint sticky = 0x1 | 0x2 | 0x4 | 0x8 | 0x10;    // actif, disponible, raccourci, confirmation, son
+        var cleaned = Pulsar.Core.Peripherals.AccessibilityFlags.WithoutHotkey(sticky);
+        Assert.Equal(0x1u | 0x2u | 0x10u, cleaned);
+        Assert.False(Pulsar.Core.Peripherals.AccessibilityFlags.HasHotkey(cleaned));
+        Assert.True(Pulsar.Core.Peripherals.AccessibilityFlags.HasHotkey(sticky));
+        Assert.Equal(cleaned, Pulsar.Core.Peripherals.AccessibilityFlags.WithoutHotkey(cleaned));   // idempotent
+    }
+
+    [Fact]
+    public void Mouse_values_are_clamped()
+    {
+        Assert.Equal(1, Pulsar.Core.Peripherals.MouseSettingsRules.ClampSpeed(-5));
+        Assert.Equal(20, Pulsar.Core.Peripherals.MouseSettingsRules.ClampSpeed(99));
+        Assert.Equal(10, Pulsar.Core.Peripherals.MouseSettingsRules.ClampSpeed(10));
+        Assert.Equal(1, Pulsar.Core.Peripherals.MouseSettingsRules.ClampWheel(0));
+    }
+
+    [Theory]
+    [InlineData("Keyboard", "Clavier HID standard", Pulsar.Core.Peripherals.PeripheralKind.Keyboard)]
+    [InlineData("Mouse", "Souris HID", Pulsar.Core.Peripherals.PeripheralKind.Mouse)]
+    [InlineData("Camera", "Logitech BRIO", Pulsar.Core.Peripherals.PeripheralKind.Camera)]
+    [InlineData("HIDClass", "Xbox Wireless Controller", Pulsar.Core.Peripherals.PeripheralKind.Controller)]
+    [InlineData("HIDClass", "HID-compliant game controller", Pulsar.Core.Peripherals.PeripheralKind.Controller)]
+    [InlineData("HIDClass", "HID-compliant vendor-defined device", Pulsar.Core.Peripherals.PeripheralKind.Other)]
+    [InlineData(null, null, Pulsar.Core.Peripherals.PeripheralKind.Other)]
+    public void Devices_are_classified(string? cls, string? name, Pulsar.Core.Peripherals.PeripheralKind kind) =>
+        Assert.Equal(kind, Pulsar.Core.Peripherals.PeripheralClassifier.Classify(cls, name));
+
+    [Fact]
+    public void Gamepad_battery_text_and_low_flag()
+    {
+        Assert.True(Pulsar.Core.Peripherals.GamepadInfo.IsLow(3, 1));
+        Assert.False(Pulsar.Core.Peripherals.GamepadInfo.IsLow(3, 3));
+        Assert.False(Pulsar.Core.Peripherals.GamepadInfo.IsLow(1, 0));   // filaire : jamais « faible »
+        Assert.False(Pulsar.Core.Peripherals.GamepadInfo.IsLow(0, 0));
+        Assert.Equal("Filaire", Pulsar.Core.Peripherals.GamepadInfo.BatteryText(1, 0));
+    }
+}
