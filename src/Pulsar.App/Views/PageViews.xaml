@@ -379,6 +379,7 @@
             <StackPanel>
                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Height="34" ToolTip="{Binding Name}" />
                 <TextBlock Text="{Binding DefaultText}" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="SemiBold" Height="16" Margin="0,2,0,6" />
+                <TextBlock Text="{Binding Problem}" Foreground="#FF6B7A" FontSize="10" TextWrapping="Wrap" MaxHeight="64" Margin="0,0,0,6" Visibility="{Binding HasProblem, Converter={StaticResource BoolToVis}}" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Height="210">
                     <c:LevelMeter Value="{Binding Level}" Width="14" Margin="0,0,10,0" />
                     <Slider Style="{StaticResource FaderSlider}" Minimum="0" Maximum="100" Value="{Binding Volume}" />

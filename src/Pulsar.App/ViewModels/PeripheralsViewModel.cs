@@ -29,13 +29,21 @@ public sealed class AudioRowViewModel : ViewModelBase, IDisposable
     public double Volume
     {
         get => _volume;
-        set { if (Set(ref _volume, value) && !_loading) { _ep.Volume = (int)Math.Round(value); OnPropertyChanged(nameof(VolumeText)); } }
+        set { if (Set(ref _volume, value) && !_loading) { _ep.Volume = (int)Math.Round(value); OnPropertyChanged(nameof(VolumeText)); OnPropertyChanged(nameof(Problem)); OnPropertyChanged(nameof(HasProblem)); } }
     }
     public string VolumeText => ((int)Math.Round(_volume)).ToString(Loc.Culture) + " %";
-    public bool Muted { get => _muted; set { if (Set(ref _muted, value) && !_loading) _ep.Muted = value; } }
+    public bool Muted { get => _muted; set { if (Set(ref _muted, value) && !_loading) { _ep.Muted = value; OnPropertyChanged(nameof(Problem)); OnPropertyChanged(nameof(HasProblem)); } } }
     public double Level { get => _level; private set => Set(ref _level, value); }
+    private string? _shownProblem;
+    /// <summary>Texte d'erreur affiché sous le nom quand Windows ou le pilote refuse la lecture ou le réglage de ce périphérique.</summary>
+    public string Problem => _ep.Problem is { } p ? Loc.T("Réglage impossible sur ce périphérique : ") + p : "";
+    public bool HasProblem => _ep.Problem is not null;
     // Échelle d'affichage : le pic réel est linéaire, la racine rend la barre lisible à voix normale (comme un vumètre de console).
-    public void UpdateLevel() => Level = _muted ? 0 : Math.Sqrt(Math.Clamp(_ep.Level(), 0, 100) / 100.0) * 100.0;
+    public void UpdateLevel()
+    {
+        Level = _muted ? 0 : Math.Sqrt(Math.Clamp(_ep.Level(), 0, 100) / 100.0) * 100.0;
+        if (_shownProblem != _ep.Problem) { _shownProblem = _ep.Problem; OnPropertyChanged(nameof(Problem)); OnPropertyChanged(nameof(HasProblem)); }
+    }
     public void Dispose() => _ep.Dispose();
 }
 
@@ -202,14 +210,17 @@ public sealed class PeripheralsViewModel : PageViewModel
     {
         try
         {
-            var (mics, outs, pads, devices, errors) = await Task.Run(() =>
+            var errors = new List<string>();
+            // Audio : lu sur le fil de l'interface (le même qui règle ensuite le volume), car les objets COM de Windows y restent attachés.
+            var mics = Safe("micros", () => AudioEndpoint.List(true), new List<AudioEndpoint>(), errors);
+            var outs = Safe("sorties audio", () => AudioEndpoint.List(false), new List<AudioEndpoint>(), errors);
+            var (pads, devices) = await Task.Run(() =>
             {
                 var errs = new List<string>();
-                return (Safe("micros", () => AudioEndpoint.List(true), new List<AudioEndpoint>(), errs),
-                        Safe("sorties audio", () => AudioEndpoint.List(false), new List<AudioEndpoint>(), errs),
-                        Safe("manettes", () => Gamepads.Read(), (IReadOnlyList<Gamepads.Slot>)new List<Gamepads.Slot>(), errs),
-                        Safe("appareils", () => PeripheralList.Read(), (IReadOnlyList<PeripheralEntry>)new List<PeripheralEntry>(), errs),
-                        errs);
+                var r = (Safe("manettes", () => Gamepads.Read(), (IReadOnlyList<Gamepads.Slot>)new List<Gamepads.Slot>(), errs),
+                         Safe("appareils", () => PeripheralList.Read(), (IReadOnlyList<PeripheralEntry>)new List<PeripheralEntry>(), errs));
+                lock (errors) errors.AddRange(errs);
+                return r;
             });
             DisposeAudio();
             foreach (var m in mics) Microphones.Add(new AudioRowViewModel(m));

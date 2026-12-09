@@ -1139,6 +1139,8 @@ public static class EnglishCatalog
         ("Périphérique audio", "Audio device"),
         ("Lecture partielle : ", "Partial reading: "),
         ("Console audio", "Audio console"),
+        ("Réglage impossible sur ce périphérique : ", "Cannot adjust this device: "),
+        ("Test en cours : appuyez sur plusieurs touches. Cliquez à nouveau ici pour arrêter.", "Test running: press several keys. Click here again to stop."),
         ("ENTRÉES · MICROS", "INPUTS · MICROPHONES"),
         ("SORTIES · HAUT-PARLEURS ET CASQUES", "OUTPUTS · SPEAKERS AND HEADSETS"),
         ("Faites glisser le curseur pour régler le volume ; la barre à gauche montre le niveau en direct.", "Drag the fader to set the volume; the bar on its left shows the live level."),

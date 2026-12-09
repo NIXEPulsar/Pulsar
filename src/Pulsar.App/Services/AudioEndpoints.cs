@@ -31,23 +31,27 @@ public sealed class AudioEndpoint : IDisposable
     public bool IsInput { get; }
     public bool IsDefault { get; }
 
+    /// <summary>Dernière erreur rencontrée avec ce périphérique (pilote qui refuse la lecture ou le réglage), pour l'afficher au lieu de la cacher.</summary>
+    public string? Problem { get; private set; }
+    private void Fail(Exception ex) => Problem = ex.GetType().Name + " : " + ex.Message;
+
     /// <summary>Volume de 0 à 100, ou null si le périphérique ne répond plus (débranché).</summary>
     public int? Volume
     {
-        get { try { return (int)Math.Round(_device.AudioEndpointVolume.MasterVolumeLevelScalar * 100); } catch (Exception ex) when (IsGone(ex)) { return null; } }
-        set { if (value is { } v) { try { _device.AudioEndpointVolume.MasterVolumeLevelScalar = Math.Clamp(v, 0, 100) / 100f; } catch (Exception ex) when (IsGone(ex)) { } } }
+        get { try { return (int)Math.Round(_device.AudioEndpointVolume.MasterVolumeLevelScalar * 100); } catch (Exception ex) when (IsGone(ex)) { Fail(ex); return null; } }
+        set { if (value is { } v) { try { _device.AudioEndpointVolume.MasterVolumeLevelScalar = Math.Clamp(v, 0, 100) / 100f; Problem = null; } catch (Exception ex) when (IsGone(ex)) { Fail(ex); } } }
     }
 
     public bool Muted
     {
-        get { try { return _device.AudioEndpointVolume.Mute; } catch (Exception ex) when (IsGone(ex)) { return false; } }
-        set { try { _device.AudioEndpointVolume.Mute = value; } catch (Exception ex) when (IsGone(ex)) { } }
+        get { try { return _device.AudioEndpointVolume.Mute; } catch (Exception ex) when (IsGone(ex)) { Fail(ex); return false; } }
+        set { try { _device.AudioEndpointVolume.Mute = value; } catch (Exception ex) when (IsGone(ex)) { Fail(ex); } }
     }
 
     /// <summary>Niveau sonore instantané de 0 à 100 (le micro ou le son en cours de lecture).</summary>
     public int Level()
     {
-        try { return (int)Math.Round(_device.AudioMeterInformation.MasterPeakValue * 100); } catch (Exception ex) when (IsGone(ex)) { return 0; }
+        try { return (int)Math.Round(_device.AudioMeterInformation.MasterPeakValue * 100); } catch (Exception ex) when (IsGone(ex)) { Fail(ex); return 0; }
     }
 
     // Un périphérique débranché ou un pilote qui répond mal ne doit jamais faire planter l'écran.
