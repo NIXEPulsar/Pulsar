@@ -1,6 +1,7 @@
 // Assemble les pages (pages/*.html) dans le gabarit commun et écrit les fichiers finaux dans public/.
 // Usage : node build.mjs   (aucune dépendance)
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 
 const cfg = JSON.parse(readFileSync(new URL('./site.config.json', import.meta.url), 'utf8'));
 const missing = new Set();
@@ -14,6 +15,9 @@ const fill = (html) => html.replace(/\{\{([\w.]+)\}\}/g, (_, key) => {
 
 const NAV = [['/fonctionnalites', 'Fonctionnalités'], ['/telecharger', 'Télécharger'], ['/acheter-premium', 'Premium'], ['/faq', 'FAQ'], ['/support', 'Support']];
 const esc = (s) => s.replace(/"/g, '&quot;');
+// Adresse d'un fichier statique avec une empreinte de son contenu : le navigateur recharge dès que le fichier change
+// (sinon un ancien script en cache pouvait tourner avec une nouvelle page).
+const asset = (path) => path + '?v=' + createHash('sha1').update(readFileSync(new URL('./public' + path, import.meta.url))).digest('hex').slice(0, 8);
 
 function layout({ title, description, path, noindex, script, body, jsonld }) {
   const url = cfg.siteUrl.replace(/\/$/, '') + (path === '/' ? '' : path);
@@ -34,7 +38,7 @@ ${noindex ? '<meta name="robots" content="noindex,nofollow">' : `<link rel="cano
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(full)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${cfg.siteUrl.replace(/\/$/, '')}/img/og.png">
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="${asset('/css/site.css')}">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld)}</script>` : ''}
 </head>
 <body>
@@ -60,8 +64,8 @@ ${body}
 </div>
 <div class="copy"><span>© ${new Date().getFullYear()} PULSAR. Tous droits réservés.</span><span>Paiement sécurisé par Stripe · Prix TTC</span></div>
 </div></footer>
-<script src="/js/site.js" defer></script>
-${script ? `<script src="/js/${script}" defer></script>` : ''}
+<script src="${asset('/js/site.js')}" defer></script>
+${script ? `<script src="${asset('/js/' + script)}" defer></script>` : ''}
 </body>
 </html>
 `;
