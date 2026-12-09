@@ -38,6 +38,7 @@ public sealed class AudioRowViewModel : ViewModelBase, IDisposable
     /// <summary>Texte d'erreur affiché sous le nom quand Windows ou le pilote refuse la lecture ou le réglage de ce périphérique.</summary>
     public string Problem => _ep.Problem is { } p ? Loc.T("Réglage impossible sur ce périphérique : ") + p : "";
     public bool HasProblem => _ep.Problem is not null;
+    public void SetListening(bool on) { _ep.SetListening(on); OnPropertyChanged(nameof(Problem)); OnPropertyChanged(nameof(HasProblem)); }
     // Échelle d'affichage : le pic réel est linéaire, la racine rend la barre lisible à voix normale (comme un vumètre de console).
     public void UpdateLevel()
     {
@@ -190,7 +191,7 @@ public sealed class PeripheralsViewModel : PageViewModel
     protected override void OnActiveChanged()
     {
         if (IsActive) { _initial = InputSettings.Read(); LoadInput(); _ = RefreshAsync(); _timer.Start(); }
-        else { _timer.Stop(); DisposeAudio(); }
+        else { _timer.Stop(); _listen = false; OnPropertyChanged(nameof(ListenMics)); DisposeAudio(); }
     }
 
     private void DisposeAudio()
@@ -205,6 +206,10 @@ public sealed class PeripheralsViewModel : PageViewModel
         try { return read(); }
         catch (Exception ex) { App.Log($"Périphériques : lecture « {what} » : {ex}"); errors.Add($"{what} ({ex.GetType().Name} : {ex.Message})"); return fallback; }
     }
+
+    private bool _listen;
+    /// <summary>Écoute les micros pour afficher leur niveau en direct. Désactivé en quittant l'onglet.</summary>
+    public bool ListenMics { get => _listen; set { if (Set(ref _listen, value)) foreach (var r in Microphones) r.SetListening(value); } }
 
     private async Task RefreshAsync()
     {
@@ -223,7 +228,7 @@ public sealed class PeripheralsViewModel : PageViewModel
                 return r;
             });
             DisposeAudio();
-            foreach (var m in mics) Microphones.Add(new AudioRowViewModel(m));
+            foreach (var m in mics) { var row = new AudioRowViewModel(m); Microphones.Add(row); if (_listen) row.SetListening(true); }
             foreach (var o in outs) Speakers.Add(new AudioRowViewModel(o));
             Pads.Clear();
             foreach (var p in pads) Pads.Add(new GamepadRowViewModel(p, VibrateCommand));

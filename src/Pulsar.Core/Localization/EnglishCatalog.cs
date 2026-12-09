@@ -1139,6 +1139,8 @@ public static class EnglishCatalog
         ("Périphérique audio", "Audio device"),
         ("Lecture partielle : ", "Partial reading: "),
         ("Console audio", "Audio console"),
+        ("Afficher le niveau des micros", "Show microphone levels"),
+        ("Pour mesurer un micro, Windows exige que PULSAR l'écoute : il indique alors « micro utilisé ». Rien n'est enregistré ni envoyé, et l'écoute s'arrête en quittant cet onglet. Si la barre reste vide : Paramètres Windows, Confidentialité, Microphone, puis autoriser les applications de bureau.", "To measure a microphone, Windows requires PULSAR to listen to it: it then shows “microphone in use”. Nothing is recorded or sent, and listening stops when you leave this tab. If the bar stays empty: Windows Settings, Privacy, Microphone, then allow desktop apps."),
         ("Réglage impossible sur ce périphérique : ", "Cannot adjust this device: "),
         ("Test en cours : appuyez sur plusieurs touches. Cliquez à nouveau ici pour arrêter.", "Test running: press several keys. Click here again to stop."),
         ("ENTRÉES · MICROS", "INPUTS · MICROPHONES"),

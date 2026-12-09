@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using NAudio.CoreAudioApi;
+using NAudio.Wave;
 using Pulsar.Core.Localization;
 
 namespace Pulsar.App.Services;
@@ -8,6 +9,8 @@ namespace Pulsar.App.Services;
 public sealed class AudioEndpoint : IDisposable
 {
     private readonly MMDevice _device;
+    private WasapiCapture? _capture;
+    private float _peak;   // plus fort échantillon reçu depuis la dernière lecture (0 à 1)
 
     public AudioEndpoint(MMDevice device, bool isInput, bool isDefault)
     {
@@ -51,13 +54,60 @@ public sealed class AudioEndpoint : IDisposable
     /// <summary>Niveau sonore instantané de 0 à 100 (le micro ou le son en cours de lecture).</summary>
     public int Level()
     {
-        try { return (int)Math.Round(_device.AudioMeterInformation.MasterPeakValue * 100); } catch (Exception ex) when (IsGone(ex)) { Fail(ex); return 0; }
+        int meter = 0;
+        try { meter = (int)Math.Round(_device.AudioMeterInformation.MasterPeakValue * 100); } catch (Exception ex) when (IsGone(ex)) { Fail(ex); }
+        // Sur un micro, Windows ne fournit son compteur que si un programme écoute : le niveau vient alors de l'écoute ci-dessous.
+        var heard = (int)Math.Round(Interlocked.Exchange(ref _peak, 0f) * 100);
+        return Math.Max(meter, heard);
+    }
+
+    public bool Listening => _capture is not null;
+
+    /// <summary>
+    /// Écoute un micro pour mesurer son niveau en direct (Windows ne donne le niveau d'un micro que pendant une écoute). Le son n'est ni enregistré ni transmis :
+    /// seul le plus fort échantillon de chaque paquet est gardé. Windows affiche son indicateur « micro utilisé » tant que c'est actif.
+    /// </summary>
+    public void SetListening(bool on)
+    {
+        if (!IsInput) return;
+        try
+        {
+            if (on && _capture is null)
+            {
+                var c = new WasapiCapture(_device);
+                c.DataAvailable += OnData;
+                c.StartRecording();
+                _capture = c;
+            }
+            else if (!on && _capture is { } cap)
+            {
+                _capture = null;
+                cap.DataAvailable -= OnData;
+                cap.StopRecording();
+                cap.Dispose();
+                Interlocked.Exchange(ref _peak, 0f);
+            }
+        }
+        catch (Exception ex) when (IsGone(ex)) { Fail(ex); try { _capture?.Dispose(); } catch (Exception) { /* déjà arrêté */ } _capture = null; }
+    }
+
+    private void OnData(object? sender, WaveInEventArgs e)
+    {
+        if (sender is not WasapiCapture cap) return;
+        var bits = cap.WaveFormat.BitsPerSample;
+        float peak = 0;
+        var b = e.Buffer;
+        if (bits == 32) for (int i = 0; i + 3 < e.BytesRecorded; i += 4) peak = Math.Max(peak, Math.Abs(BitConverter.ToSingle(b, i)));
+        else if (bits == 16) for (int i = 0; i + 1 < e.BytesRecorded; i += 2) peak = Math.Max(peak, Math.Abs(BitConverter.ToInt16(b, i)) / 32768f);
+        else if (bits == 24) for (int i = 0; i + 2 < e.BytesRecorded; i += 3) peak = Math.Max(peak, Math.Abs(((sbyte)b[i + 2] << 16) | (b[i + 1] << 8) | b[i]) / 8388608f);
+        float cur;
+        do { cur = _peak; if (peak <= cur) return; } while (Interlocked.CompareExchange(ref _peak, peak, cur) != cur);
     }
 
     // Un périphérique débranché ou un pilote qui répond mal ne doit jamais faire planter l'écran.
     private static bool IsGone(Exception ex) => ex is not (OutOfMemoryException or StackOverflowException);
 
-    public void Dispose() { try { _device.Dispose(); } catch (Exception ex) when (IsGone(ex)) { } }
+    public void Dispose() { SetListening(false); try { _device.Dispose(); } catch (Exception ex) when (IsGone(ex)) { } }
 
     /// <summary>Tous les périphériques actifs d'un sens (micros ou sorties), le périphérique par défaut en premier.</summary>
     public static List<AudioEndpoint> List(bool inputs)

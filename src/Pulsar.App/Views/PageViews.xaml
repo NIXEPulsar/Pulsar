@@ -403,7 +403,11 @@
                 <Border Style="{StaticResource GlowCard}" Margin="0,0,0,14" Padding="18,14,10,4"><StackPanel>
                     <c:LTextBlock Text="Console audio" FontWeight="SemiBold" FontSize="16" />
                     <c:LTextBlock Text="Faites glisser le curseur pour régler le volume ; la barre à gauche montre le niveau en direct." Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,12" />
-                    <c:LTextBlock Text="ENTRÉES · MICROS" Foreground="{StaticResource AccentBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,8" />
+                    <DockPanel Margin="0,0,0,8">
+                        <CheckBox DockPanel.Dock="Right" IsChecked="{Binding ListenMics}" VerticalAlignment="Center"><c:LTextBlock Text="Afficher le niveau des micros" FontSize="12" /></CheckBox>
+                        <c:LTextBlock Text="ENTRÉES · MICROS" Foreground="{StaticResource AccentBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <c:LTextBlock Text="Pour mesurer un micro, Windows exige que PULSAR l'écoute : il indique alors « micro utilisé ». Rien n'est enregistré ni envoyé, et l'écoute s'arrête en quittant cet onglet. Si la barre reste vide : Paramètres Windows, Confidentialité, Microphone, puis autoriser les applications de bureau." Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10" />
                     <ItemsControl ItemsSource="{Binding Microphones}" ItemTemplate="{StaticResource AudioStripTemplate}">
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     </ItemsControl>
