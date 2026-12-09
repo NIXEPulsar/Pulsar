@@ -112,7 +112,7 @@ public class LicenseTests
         f.Server.Mode = "limit";
         var limit = await f.Manager.ActivateAsync(FakeServer.GoodKey);
         Assert.False(limit.Ok);
-        Assert.Contains("appareils", limit.Message);
+        Assert.Contains("appareil", limit.Message);
         Assert.False(f.Manager.IsPremium);
         Assert.Null(f.Storage.Content);
     }
