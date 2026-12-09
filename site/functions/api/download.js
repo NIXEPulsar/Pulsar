@@ -5,7 +5,9 @@ import { githubRelease, latestDownloadUrl } from '../_lib/github.js';
 
 export async function onRequestGet({ env, request }) {
   const edition = new URL(request?.url || 'https://x/').searchParams.get('edition') === 'demo' ? 'demo' : 'premium';
-  const r = await first(env, 'SELECT download_url FROM releases WHERE is_current = 1 AND edition = ? ORDER BY id DESC LIMIT 1', edition).catch(() => null);
+  let r = await first(env, 'SELECT download_url, published_at FROM releases WHERE is_current = 1 AND edition = ? ORDER BY id DESC LIMIT 1', edition).catch(() => null);
+  // Une version saisie à la main ne doit jamais masquer une version plus récente publiée par la compilation.
+  if (r) { const g = await githubRelease(env, edition); if (g && g.published_at > (r.published_at || 0)) r = null; }
   if (!r) {
     const g = await githubRelease(env, edition);
     if (g) return Response.redirect(g.download_url, 302);

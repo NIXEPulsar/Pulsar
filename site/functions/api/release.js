@@ -10,6 +10,8 @@ export const onRequestGet = handle(async ({ env, request }) => {
   const r = await first(env, 'SELECT version, size_bytes, sha256, notes, min_windows, published_at FROM releases WHERE is_current = 1 AND edition = ? ORDER BY id DESC LIMIT 1', edition);
   // Sans version saisie dans l'administration, on lit la dernière version du dépôt public.
   let rel = r;
+  // Une version saisie à la main ne doit jamais masquer une version plus récente publiée par la compilation.
+  if (r) { const g = await githubRelease(env, edition); if (g && g.published_at > (r.published_at || 0)) { const { download_url, ...pub } = g; rel = pub; } }
   if (!rel) { const g = await githubRelease(env, edition); if (g) { const { download_url, ...pub } = g; rel = pub; }
     // API GitHub indisponible : le lien de téléchargement reste valable, seules les informations de version manquent.
     else if (latestDownloadUrl(env, edition)) rel = { version: null, size_bytes: null, sha256: null, notes: '', min_windows: null, published_at: null }; }

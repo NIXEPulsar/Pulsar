@@ -54,3 +54,23 @@ test('dépôt injoignable : la page reste valable, avec seulement les annonces',
   const real = globalThis.fetch; globalThis.fetch = async () => { throw new Error('hors ligne'); };
   try { assert.deepEqual((await (await news({ env })).json()).items, []); } finally { globalThis.fetch = real; }
 });
+
+test('téléchargement : une version plus récente sur le dépôt passe avant une version saisie à la main', async () => {
+  const { onRequestGet: release } = await import('../functions/api/release.js');
+  const { onRequestGet: download } = await import('../functions/api/download.js');
+  const env = await makeEnv({ RELEASES_REPO: 'org/pulsar-releases' });
+  const old = Math.floor(Date.parse('2026-12-01T00:00:00Z') / 1000);
+  env.DB.raw.prepare("INSERT INTO releases(version, download_url, notes, is_current, published_at, edition) VALUES('1.0.100','https://github.com/org/pulsar-releases/releases/download/v1.0.100/PulsarSetup.exe','',1,?,'premium')").run(old);
+  const real = globalThis.fetch;
+  const asset = (v) => ({ name: 'PulsarSetup.exe', size: 5, browser_download_url: `https://github.com/org/pulsar-releases/releases/download/v${v}/PulsarSetup.exe`, updated_at: '2026-12-09T10:00:00Z' });
+  globalThis.fetch = async () => new Response(JSON.stringify({ tag_name: 'v1.0.132', published_at: '2026-12-09T10:00:00Z', body: '', assets: [asset('1.0.132')] }), { status: 200 });
+  try {
+    const req = new Request('https://pulsar.test/api/release');
+    assert.equal((await (await release({ env, request: req })).json()).release.version, '1.0.132');
+    assert.match((await download({ env, request: new Request('https://pulsar.test/api/download') })).headers.get('location'), /v1\.0\.132/);
+    // Version saisie plus récente que le dépôt : elle garde la priorité.
+    env.DB.raw.prepare('UPDATE releases SET published_at = ?').run(Math.floor(Date.parse('2026-12-20T00:00:00Z') / 1000));
+    assert.equal((await (await release({ env, request: req })).json()).release.version, '1.0.100');
+    assert.match((await download({ env, request: new Request('https://pulsar.test/api/download') })).headers.get('location'), /v1\.0\.100/);
+  } finally { globalThis.fetch = real; }
+});
