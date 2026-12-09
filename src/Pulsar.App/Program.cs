@@ -26,6 +26,8 @@ public static class Program
                 return Services.PresentTestWindow.Run(presentFps, presentSeconds);
             if (args.Length == 3 && args[0] == Services.DnsConfig.HelperArgument)
                 return Services.DnsConfig.RunHelper(args);
+            if (args.Length is 3 or 4 && args[0] == Services.NetAdminConfig.HelperArgument)
+                return Services.NetAdminConfig.RunHelper(args);
             if (args.Length == 2 && args[0] == "--selftest")
                 return Services.SelfTest.Run(args[1]);
 

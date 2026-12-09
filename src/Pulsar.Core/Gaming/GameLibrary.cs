@@ -105,11 +105,14 @@ public static class GameProfiles
 
     public static string Describe(GameProfileKind k) => k switch
     {
-        GameProfileKind.Performance => "Prépare Windows (Mode Gaming), active l'overlay et la mesure des FPS.",
+        GameProfileKind.Performance => "Prépare Windows (Mode Gaming), active l'overlay et la mesure des FPS, et donne au jeu une priorité élevée pendant la partie.",
         GameProfileKind.Quality => "Ne modifie rien dans Windows : mesure seulement les FPS pour vérifier la fluidité.",
         GameProfileKind.Custom => "Vous choisissez : préparation de Windows, overlay, mesure des FPS.",
         _ => "Prépare Windows (Mode Gaming) et mesure les FPS, sans overlay.",
     };
+
+    /// <summary>Priorité « Élevée » du processus du jeu pendant la partie (jamais « Temps réel », qui peut bloquer Windows). Valable pour Performance maximale seulement.</summary>
+    public static bool RaisesPriority(GameProfileKind k) => k == GameProfileKind.Performance;
 
     public static ProfileFlags For(GameProfileKind k, ProfileFlags? custom) => k switch
     {

@@ -307,7 +307,8 @@ public sealed class GamingViewModel : PageViewModel
             var f = GameProfiles.For(k, null);
             return new[] { Line(f.PrepareWindows, f.PrepareWindows ? "Mode Gaming (confirmé, annulable)" : "Windows reste inchangé"),
                            Line(f.ShowOverlay, f.ShowOverlay ? "Overlay affiché" : "Pas d'overlay"),
-                           Line(f.MeasureFps, f.MeasureFps ? "Mesure des FPS" : "Pas de mesure des FPS") };
+                           Line(f.MeasureFps, f.MeasureFps ? "Mesure des FPS" : "Pas de mesure des FPS"),
+                           Line(GameProfiles.RaisesPriority(k), GameProfiles.RaisesPriority(k) ? "Priorité élevée du jeu pendant la partie" : "Priorité du jeu inchangée") };
         }
         ProfileCards.Clear();
         foreach (var (k, title) in new[] { (GameProfileKind.Performance, "Performance maximale"), (GameProfileKind.Balanced, "Équilibré"),

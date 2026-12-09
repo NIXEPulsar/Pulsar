@@ -81,6 +81,9 @@ public sealed class NetworkViewModel : PageViewModel
     private bool _busy;
     private IReadOnlyList<double?> _pingValues = Array.Empty<double?>(), _downValues = Array.Empty<double?>();
     private bool _wifiVisible;
+    private BloatResult? _bloat;
+    private NetworkInputs? _lastInputs;
+    private string _bloatText = "", _bloatColor = "#9AA7B5";
 
     private static string Na => SensorValue.UnavailableText;
 
@@ -95,12 +98,14 @@ public sealed class NetworkViewModel : PageViewModel
         RefreshAppsCommand = new RelayCommand(_ => _ = LoadConnectionsAsync());
         GamingProfileCommand = new RelayCommand(_ => _ = ApplyGamingProfileAsync(), _ => !_busy);
         BalancedProfileCommand = new RelayCommand(_ => _ = RestoreBalancedAsync(), _ => !_busy);
+        BloatCommand = new RelayCommand(_ => _ = RunBloatAsync(), _ => !_busy);
     }
 
     public ICommand DiagnoseCommand { get; }
     public ICommand RefreshAppsCommand { get; }
     public ICommand GamingProfileCommand { get; }
     public ICommand BalancedProfileCommand { get; }
+    public ICommand BloatCommand { get; }
 
     public ObservableCollection<NetworkFindingViewModel> Findings { get; } = new();
     public ObservableCollection<DnsRowViewModel> DnsRows { get; } = new();
@@ -120,6 +125,9 @@ public sealed class NetworkViewModel : PageViewModel
     public string QualityColor { get => _qualityColor; private set => Set(ref _qualityColor, value); }
     public IReadOnlyList<double?> PingSeries { get => _pingValues; private set => Set(ref _pingValues, value); }
     public IReadOnlyList<double?> DownSeries { get => _downValues; private set => Set(ref _downValues, value); }
+    public string BloatText { get => _bloatText; private set { if (Set(ref _bloatText, value)) OnPropertyChanged(nameof(BloatVisibility)); } }
+    public string BloatColor { get => _bloatColor; private set => Set(ref _bloatColor, value); }
+    public Visibility BloatVisibility => string.IsNullOrEmpty(_bloatText) ? Visibility.Collapsed : Visibility.Visible;
     public string Message { get => _message; private set => Set(ref _message, value); }
     public string DiagnosisTime { get => _diagnosisTime; private set => Set(ref _diagnosisTime, value); }
     public string BusyText { get => _busyText; private set => Set(ref _busyText, value); }
@@ -186,6 +194,38 @@ public sealed class NetworkViewModel : PageViewModel
                        $"{Loc.T("Débit négocié")} : ↓ {(w.ReceiveMbps is { } r ? Mbps(r) : Na)} · ↑ {(w.TransmitMbps is { } x ? Mbps(x) : Na)}";
     }
 
+    private async Task RunBloatAsync()
+    {
+        Busy = true;
+        try
+        {
+            _net.Start();
+            BusyText = Loc.T("Ping sous charge : mesure au repos…");
+            var result = await BufferbloatTest.RunAsync(t => _ui.BeginInvoke(new Action(() => BusyText = t)), default);
+            if (result is null)
+            {
+                BloatText = Loc.T("Le test n'a pas pu s'achever : trop peu de réponses de ping. Vérifiez la connexion et réessayez.");
+                BloatColor = "#FFB454";
+                return;
+            }
+            _bloat = result;
+            BloatText = BufferbloatRules.Describe(result);
+            BloatColor = result.Grade switch { BloatGrade.None => "#3DDC97", BloatGrade.Mild => "#00E5FF", BloatGrade.Moderate => "#FFB454", _ => "#FF6B6B" };
+            if (_lastInputs is { } last)   // met à jour le diagnostic déjà affiché
+            {
+                Findings.Clear();
+                foreach (var f in NetworkDiagnosis.Analyze(last with { Bloat = result })) Findings.Add(new NetworkFindingViewModel(f));
+            }
+        }
+        catch (Exception ex)
+        {
+            App.Log("Ping sous charge : " + ex);
+            BloatText = Loc.T("Le test a échoué : ") + ex.Message;
+            BloatColor = "#FF6B6B";
+        }
+        finally { Busy = false; BusyText = ""; }
+    }
+
     private async Task LoadConnectionsAsync()
     {
         try
@@ -224,8 +264,11 @@ public sealed class NetworkViewModel : PageViewModel
             var (tcp, eee) = await Task.Run(() => (NetworkSystem.ReadTcpAutoTuning(),
                 adapter is { Kind: AdapterKind.Ethernet } ? NetworkSystem.ReadEthernetEee(adapter.Name) : null));
 
+            var transferApps = await Task.Run(() => BackgroundTransferService.FindRunning().Select(t => t.Label).ToList());
             var inputs = new NetworkInputs(adapter?.Kind ?? AdapterKind.Other, _net.Gateway.Stats(), _net.Internet.Stats(),
-                _net.Wifi?.SignalPercent, _dns, tcp, eee, _net.Throughput, adapter?.SpeedBitsPerSecond ?? 0);
+                _net.Wifi?.SignalPercent, _dns, tcp, eee, _net.Throughput, adapter?.SpeedBitsPerSecond ?? 0,
+                _bloat, transferApps, _net.Wifi?.Channel);
+            _lastInputs = inputs;
             var findings = NetworkDiagnosis.Analyze(inputs);
 
             Findings.Clear();
@@ -271,18 +314,25 @@ public sealed class NetworkViewModel : PageViewModel
             var results = await Task.Run(() => _ctx.Engine.AnalyzeAsync());
             var todo = results.Where(r => r.Optimization.Id.StartsWith("network.", StringComparison.Ordinal)
                                           && r.Result.IsRecommended && !r.Result.AlreadyApplied).Select(r => r.Optimization).ToList();
-            if (todo.Count == 0)
+            var pausable = await Task.Run(BackgroundTransferService.FindRunning);
+            if (todo.Count == 0 && pausable.Count == 0)
             {
-                Message = Loc.T("Rien à modifier : votre réseau est déjà réglé, ou aucun réglage utile n'a été trouvé. Lancez d'abord le diagnostic pour comparer les serveurs DNS.");
+                Message = Loc.T("Rien à modifier : votre réseau est déjà réglé, et aucune synchronisation ne tourne. Lancez d'abord le diagnostic pour comparer les serveurs DNS.");
                 return;
             }
-            var text = string.Join("\n\n", todo.Select(o => $"• {o.Title}\n  {o.Consequences}")) +
+            var lines = todo.Select(o => $"• {o.Title}\n  {o.Consequences}").ToList();
+            if (pausable.Count > 0)
+                lines.Add("• " + Loc.F("Mise en pause : {0}", string.Join(", ", pausable.Select(t => t.Label))) + "\n  " +
+                          Loc.T("Ces applications sont gelées (rien n'est fermé ni perdu) et reprennent avec « Balanced Network » ou à la fermeture de PULSAR."));
+            var text = string.Join("\n\n", lines) +
                        "\n\nChaque état d'origine est sauvegardé avant modification ; vous pouvez tout annuler avec « Balanced Network » ou dans Security & Recovery.";
             if (!_ctx.Confirm("Gaming Network : appliquer ces réglages ?", text)) { Message = Loc.T("Aucune modification effectuée."); return; }
 
             BusyText = Loc.T("Application des réglages…");
-            var report = await Task.Run(() => _ctx.Engine.ApplyAsync(todo, UserConfirmation.For(todo)));
-            Message = Loc.F("Gaming Network : {0} réglage(s) appliqué(s) et vérifié(s), {1} problème(s). Pour annuler : « Balanced Network ».", report.AppliedCount, report.ProblemCount);
+            var report = todo.Count > 0 ? await Task.Run(() => _ctx.Engine.ApplyAsync(todo, UserConfirmation.For(todo))) : null;
+            var paused = pausable.Count > 0 ? await Task.Run(() => BackgroundTransferService.Pause(pausable)) : 0;
+            Message = Loc.F("Gaming Network : {0} réglage(s) appliqué(s) et vérifié(s), {1} problème(s), {2} processus mis en pause. Pour annuler : « Balanced Network ».",
+                report?.AppliedCount ?? 0, report?.ProblemCount ?? 0, paused);
         }
         catch (Exception ex)
         {
@@ -299,10 +349,16 @@ public sealed class NetworkViewModel : PageViewModel
         BusyText = Loc.T("Restauration des réglages réseau…");
         try
         {
+            var resumed = await Task.Run(BackgroundTransferService.ResumeAll);
             var all = await _ctx.Journal.ReadAllAsync();
             var entries = all.Where(e => e.OptimizationId.StartsWith("network.", StringComparison.Ordinal) && _ctx.Engine.IsRestorable(e, all))
                 .OrderByDescending(e => e.Timestamp).ToList();
-            if (entries.Count == 0) { Message = Loc.T("Aucun réglage réseau de PULSAR à restaurer : votre réseau est déjà à l'état d'origine."); return; }
+            if (entries.Count == 0)
+            {
+                Message = resumed > 0 ? Loc.F("{0} processus repris. Aucun autre réglage réseau de PULSAR à restaurer.", resumed)
+                                      : Loc.T("Aucun réglage réseau de PULSAR à restaurer : votre réseau est déjà à l'état d'origine.");
+                return;
+            }
             var done = 0;
             foreach (var e in entries)
             {

@@ -72,6 +72,8 @@ public partial class App : Application
         TaskScheduler.UnobservedTaskException += (_, args) => { Log("Tâche en échec : " + args.Exception); args.SetObserved(); };
 
         base.OnStartup(e);
+        // Reprend d'éventuelles applications restées en pause après un arrêt brutal de PULSAR.
+        try { Services.BackgroundTransferService.ResumeAll(); } catch (Exception ex) { Log("Reprise des applications : " + ex.Message); }
 
         // La fenêtre est créée ici (et non par StartupUri) pour pouvoir démarrer sans l'afficher : lancement avec Windows = zone de notification seule.
         if (!diagnostic)
@@ -188,6 +190,8 @@ public partial class App : Application
         var watchdog = new Thread(() => { Thread.Sleep(4000); Environment.Exit(Environment.ExitCode); }) { IsBackground = true };
         watchdog.Start();
         IsQuitting = true;
+        // Applications mises en pause par Gaming Network : toujours reprises à la fermeture de PULSAR.
+        try { Services.BackgroundTransferService.ResumeAll(); } catch (Exception ex) { Log("Reprise des applications : " + ex.Message); }
         Tray?.Dispose();
         try { _showSignal?.Set(); _showSignal?.Dispose(); } catch (ObjectDisposedException) { }
         Context?.Dispose(); // arrêt propre de la boucle de mesure et du pilote de capteurs

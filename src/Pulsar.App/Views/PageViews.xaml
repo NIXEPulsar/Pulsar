@@ -435,6 +435,11 @@
                         <c:LTextBlock Text="{Binding BusyText}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="14,0,0,0" Visibility="{Binding BusyVisibility}" />
                         <c:LTextBlock Text="{Binding DiagnosisTime}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="14,0,0,0" />
                     </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button Content="TESTER LE PING SOUS CHARGE" Command="{Binding BloatCommand}" Style="{StaticResource GhostButton}" Padding="18,8" />
+                        <c:LTextBlock Text="Télécharge puis envoie des données de test (environ 50 Mo) pour voir si votre ping explose quand la ligne est occupée." Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" MaxWidth="480" VerticalAlignment="Center" Margin="14,0,0,0" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding BloatText}" Foreground="{Binding BloatColor}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding BloatVisibility}" />
                     <ItemsControl ItemsSource="{Binding Findings}" Margin="0,12,0,0">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -478,13 +483,13 @@
                     <Border Style="{StaticResource GlowCard}" Margin="0,0,12,12"><StackPanel>
                         <c:LTextBlock Text="Gaming Network" FontWeight="SemiBold" FontSize="16" />
                         <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,10"
-                                   Text="Applique uniquement ce qui est utile sur votre PC : économie d'énergie du Wi-Fi désactivée sur secteur et, si le diagnostic en a trouvé un nettement plus rapide, un autre serveur DNS. Vous voyez le détail avant validation ; l'ancien état est sauvegardé. Fonction Premium." />
+                                   Text="Applique uniquement ce qui est utile sur votre PC : économie d'énergie du Wi-Fi ou de la carte Ethernet désactivée, un DNS nettement plus rapide si le diagnostic en a trouvé un, fin du partage des mises à jour Windows sur Internet, et mise en pause des synchronisations et clients torrent en cours (OneDrive, Dropbox, qBittorrent…). Chaque réglage est listé avant que vous confirmiez." />
                         <Button Content="Appliquer Gaming Network" Command="{Binding GamingProfileCommand}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Padding="18,8" />
                     </StackPanel></Border>
                     <Border Style="{StaticResource GlowCard}" Margin="0,0,12,12"><StackPanel>
                         <c:LTextBlock Text="Balanced Network" FontWeight="SemiBold" FontSize="16" />
                         <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,10"
-                                   Text="Remet vos réglages réseau tels qu'ils étaient avant PULSAR : DNS d'origine (manuel ou automatique) et économie d'énergie du Wi-Fi. PULSAR ne touche jamais au pare-feu." />
+                                   Text="Remet vos réglages réseau tels qu'ils étaient avant PULSAR et reprend les applications mises en pause. PULSAR ne touche jamais au pare-feu." />
                         <Button Content="Revenir à l'état d'origine" Command="{Binding BalancedProfileCommand}" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="18,8" />
                     </StackPanel></Border>
                 </UniformGrid>

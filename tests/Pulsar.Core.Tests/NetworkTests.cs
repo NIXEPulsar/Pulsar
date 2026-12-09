@@ -513,3 +513,167 @@ public class DisplayAndGpuTests
         Assert.Equal(discrete, Pulsar.Core.Analysis.GpuClassifier.IsDiscrete(name));
     }
 }
+
+public class BufferbloatTests
+{
+    private static double[] S(params double[] v) => v;
+
+    [Theory]
+    [InlineData(0, BloatGrade.None)]
+    [InlineData(29, BloatGrade.None)]
+    [InlineData(30, BloatGrade.Mild)]
+    [InlineData(99, BloatGrade.Mild)]
+    [InlineData(100, BloatGrade.Moderate)]
+    [InlineData(199, BloatGrade.Moderate)]
+    [InlineData(200, BloatGrade.Severe)]
+    public void Grade_follows_the_extra_latency(double extra, BloatGrade expected) => Assert.Equal(expected, BufferbloatRules.Grade(extra));
+
+    [Fact]
+    public void Too_few_samples_give_no_conclusion()
+    {
+        Assert.Null(BufferbloatRules.Median(S(10, 11, 12)));
+        Assert.Null(BufferbloatRules.Evaluate(S(10, 11, 12), S(50, 60, 70, 80, 90), "x"));
+        Assert.Null(BufferbloatRules.Evaluate(S(10, 11, 12, 13, 14), S(50), "x"));
+    }
+
+    [Fact]
+    public void Median_ignores_one_stray_ping()
+    {
+        Assert.Equal(12, BufferbloatRules.Median(S(10, 11, 12, 13, 900)));
+        Assert.Equal(11.5, BufferbloatRules.Median(S(10, 11, 12, 13, 900, 8)));
+    }
+
+    [Fact]
+    public void Evaluate_and_worst_pick_the_most_loaded_direction()
+    {
+        var down = BufferbloatRules.Evaluate(S(10, 10, 10, 10, 10), S(25, 25, 25, 25, 25), "down")!;
+        var up = BufferbloatRules.Evaluate(S(10, 10, 10, 10, 10), S(250, 250, 250, 250, 250), "up")!;
+        Assert.Equal(15, down.ExtraMs);
+        Assert.Equal(BloatGrade.Severe, up.Grade);
+        Assert.Same(up, BufferbloatRules.Worst(down, up, null));
+        Assert.Null(BufferbloatRules.Worst(null, null));
+    }
+
+    [Fact]
+    public void Loaded_faster_than_idle_never_gives_a_negative_extra() =>
+        Assert.Equal(0, new BloatResult(20, 15, "x").ExtraMs);
+
+    [Fact]
+    public void Only_sync_apps_and_torrent_clients_are_pausable()
+    {
+        Assert.True(PausableApps.IsPausable("OneDrive"));
+        Assert.True(PausableApps.IsPausable("qbittorrent"));
+        foreach (var launcher in new[] { "steam", "EpicGamesLauncher", "Battle.net", "discord", "explorer", "svchost" })
+            Assert.False(PausableApps.IsPausable(launcher), launcher);
+        Assert.Equal("OneDrive", PausableApps.Friendly("onedrive"));
+    }
+
+    private static NetworkInputs Inputs(BloatResult? bloat = null, IReadOnlyList<string>? apps = null, AdapterKind kind = AdapterKind.Ethernet, int? channel = null) =>
+        new(kind, new PingStats(60, 0, 1, 1, 1, 1, 0.5), new PingStats(60, 0, 15, 15, 15, 15, 2), null, Array.Empty<DnsResult>(), "Normal", null, null,
+            1_000_000_000, bloat, apps, channel);
+
+    [Fact]
+    public void Severe_bufferbloat_is_a_problem_and_points_to_the_router()
+    {
+        var f = NetworkDiagnosis.Analyze(Inputs(new BloatResult(15, 300, "un envoi")));
+        var bloat = Assert.Single(f, x => x.Severity == FindingSeverity.Problem);
+        Assert.Contains("SQM", bloat.Advice);
+    }
+
+    [Fact]
+    public void Mild_bufferbloat_is_informational_and_none_adds_nothing()
+    {
+        Assert.Contains(NetworkDiagnosis.Analyze(Inputs(new BloatResult(15, 55, "x"))), x => x.Severity == FindingSeverity.Info);
+        var clean = NetworkDiagnosis.Analyze(Inputs(new BloatResult(15, 20, "x")));
+        Assert.Single(clean);
+        Assert.Equal(FindingSeverity.Ok, clean[0].Severity);
+    }
+
+    [Fact]
+    public void Running_sync_apps_are_listed()
+    {
+        var f = NetworkDiagnosis.Analyze(Inputs(apps: new[] { "OneDrive", "qBittorrent" }));
+        Assert.Contains(f, x => x.Title.Contains("OneDrive") && x.Title.Contains("qBittorrent"));
+    }
+
+    [Fact]
+    public void Wifi_on_2_4_ghz_is_flagged_but_5_ghz_and_ethernet_are_not()
+    {
+        Assert.Contains(NetworkDiagnosis.Analyze(Inputs(kind: AdapterKind.WiFi, channel: 6)), x => x.Title.Contains("2,4"));
+        Assert.DoesNotContain(NetworkDiagnosis.Analyze(Inputs(kind: AdapterKind.WiFi, channel: 36)), x => x.Title.Contains("2,4"));
+        Assert.DoesNotContain(NetworkDiagnosis.Analyze(Inputs(kind: AdapterKind.Ethernet, channel: 6)), x => x.Title.Contains("2,4"));
+    }
+
+    [Fact]
+    public void Only_the_performance_profile_raises_game_priority()
+    {
+        Assert.True(Pulsar.Core.Gaming.GameProfiles.RaisesPriority(Pulsar.Core.Gaming.GameProfileKind.Performance));
+        foreach (var k in new[] { Pulsar.Core.Gaming.GameProfileKind.Balanced, Pulsar.Core.Gaming.GameProfileKind.Quality, Pulsar.Core.Gaming.GameProfileKind.Custom })
+            Assert.False(Pulsar.Core.Gaming.GameProfiles.RaisesPriority(k));
+    }
+}
+
+public class FpsAdvisorExtraTests
+{
+    private static Pulsar.Core.Analysis.FpsCheckInputs Base(int? driverAge = null, bool noDriver = false, bool? hvci = null,
+        IReadOnlyList<Pulsar.Core.Analysis.DriveSpace>? drives = null, int? cpuT = null, int? cpuL = null, int? gpuT = null, int? gpuL = null) =>
+        new(null, null, null, null, null, false, false, Pulsar.Core.Analysis.PowerPlanKind.HighPerformance, false, Array.Empty<Pulsar.Core.Analysis.GameDriveInfo>(),
+            driverAge, noDriver, hvci, drives, cpuT, cpuL, gpuT, gpuL);
+
+    private static string[] Ids(Pulsar.Core.Analysis.FpsCheckInputs i) => Pulsar.Core.Analysis.FpsAdvisor.Analyze(i).Select(f => f.Id).ToArray();
+
+    [Fact]
+    public void Old_driver_is_flagged_but_a_recent_one_is_not()
+    {
+        Assert.Contains("gpu.driver", Ids(Base(driverAge: 500)));
+        Assert.Empty(Ids(Base(driverAge: 120)));
+        Assert.Empty(Ids(Base(driverAge: 364)));
+        Assert.Contains("gpu.driver", Ids(Base(driverAge: 365)));
+    }
+
+    [Fact]
+    public void Basic_display_driver_is_high_impact_and_replaces_the_age_finding()
+    {
+        var f = Pulsar.Core.Analysis.FpsAdvisor.Analyze(Base(driverAge: 900, noDriver: true)).Single();
+        Assert.Equal("gpu.nodriver", f.Id);
+        Assert.Equal(Pulsar.Core.Analysis.FpsImpact.High, f.Impact);
+    }
+
+    [Fact]
+    public void Memory_integrity_is_only_information_and_never_auto_fixed()
+    {
+        var f = Pulsar.Core.Analysis.FpsAdvisor.Analyze(Base(hvci: true)).Single();
+        Assert.Equal("security.hvci", f.Id);
+        Assert.Equal(Pulsar.Core.Analysis.FpsFixKind.Manual, f.FixKind);
+        Assert.Equal(Pulsar.Core.Analysis.FpsImpact.Low, f.Impact);
+        Assert.Empty(Ids(Base(hvci: false)));
+        Assert.Empty(Ids(Base(hvci: null)));
+    }
+
+    [Fact]
+    public void Full_disks_are_flagged_by_percent_or_by_gigabytes()
+    {
+        Assert.Contains("disk.low", Ids(Base(drives: new[] { new Pulsar.Core.Analysis.DriveSpace("C:", 5, 40, true) })));
+        Assert.Contains("disk.low", Ids(Base(drives: new[] { new Pulsar.Core.Analysis.DriveSpace("D:", 30, 15, false) })));
+        Assert.Empty(Ids(Base(drives: new[] { new Pulsar.Core.Analysis.DriveSpace("C:", 40, 200, true) })));
+    }
+
+    [Fact]
+    public void Hot_cpu_is_flagged_at_the_limit_or_when_idle_but_not_under_normal_load()
+    {
+        Assert.Contains("thermal.cpu", Ids(Base(cpuT: 96, cpuL: 100)));
+        Assert.Contains("thermal.cpu", Ids(Base(cpuT: 85, cpuL: 5)));
+        Assert.Empty(Ids(Base(cpuT: 85, cpuL: 90)));   // chaud mais en plein effort : normal
+        Assert.Empty(Ids(Base(cpuT: 45, cpuL: 3)));
+        Assert.Empty(Ids(Base(cpuT: 85)));             // charge inconnue : pas de conclusion hâtive sous 95 °C
+    }
+
+    [Fact]
+    public void Hot_gpu_is_flagged_but_normal_temperatures_are_not()
+    {
+        Assert.Contains("thermal.gpu", Ids(Base(gpuT: 92, gpuL: 99)));
+        Assert.Contains("thermal.gpu", Ids(Base(gpuT: 75, gpuL: 2)));
+        Assert.Empty(Ids(Base(gpuT: 72, gpuL: 99)));
+        Assert.Empty(Ids(Base(gpuT: 40, gpuL: 1)));
+    }
+}

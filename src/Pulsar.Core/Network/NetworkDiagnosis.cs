@@ -16,7 +16,10 @@ public sealed record NetworkInputs(
     string? TcpAutoTuning,
     bool? EthernetEee,
     Throughput? Throughput,
-    long LinkSpeedBitsPerSecond);
+    long LinkSpeedBitsPerSecond,
+    BloatResult? Bloat = null,
+    IReadOnlyList<string>? RunningTransferApps = null,
+    int? WifiChannel = null);
 
 public static class NetworkDiagnosis
 {
@@ -90,6 +93,31 @@ public static class NetworkDiagnosis
             Add(sig < 30 ? FindingSeverity.Problem : FindingSeverity.Warning, Loc.F("Signal Wi-Fi faible : {0} %", sig.ToString(Loc.Culture)),
                 Loc.T("Un signal faible augmente la latence, la gigue et les pertes."),
                 Loc.T("Rapprochez le PC de la box, ou utilisez un câble Ethernet ou un répéteur."));
+
+        // 6 bis. Bande Wi-Fi : le 2,4 GHz est partagé avec beaucoup d'appareils (micro-ondes, voisins, Bluetooth).
+        if (wifi && i.WifiChannel is { } ch && ch is >= 1 and <= 14)
+            Add(FindingSeverity.Warning, Loc.T("Wi-Fi en 2,4 GHz"),
+                Loc.T("La bande 2,4 GHz est très encombrée (voisins, Bluetooth, micro-ondes) et moins rapide : elle donne souvent plus de gigue et de pertes que la bande 5 GHz."),
+                Loc.T("Connectez-vous au réseau 5 GHz de votre box (souvent nommé avec « 5G »), ou utilisez un câble Ethernet."));
+
+        // 6 ter. Ping sous charge (bufferbloat)
+        if (i.Bloat is { } b)
+        {
+            if (b.Grade >= BloatGrade.Moderate)
+                Add(b.Grade == BloatGrade.Severe ? FindingSeverity.Problem : FindingSeverity.Warning,
+                    Loc.F("Votre ping explose quand la ligne est occupée : +{0} ms", b.ExtraMs.ToString("0", Loc.Culture)),
+                    BufferbloatRules.Describe(b) + " " + Loc.T("C'est du « bufferbloat » : la box accumule les paquets quand un téléchargement ou un envoi tourne, ce qui cause les pics de ping en jeu."),
+                    Loc.T("Ne téléchargez rien pendant vos parties (PULSAR peut mettre en pause les synchronisations avec Gaming Network). Pour le corriger vraiment, activez « SQM » ou « Smart Queue » dans les réglages de votre box ou routeur, quand il le propose."));
+            else if (b.Grade == BloatGrade.Mild)
+                Add(FindingSeverity.Info, Loc.F("Le ping monte un peu quand la ligne est occupée : +{0} ms", b.ExtraMs.ToString("0", Loc.Culture)),
+                    BufferbloatRules.Describe(b), Loc.T("C'est acceptable. Évitez malgré tout les gros téléchargements pendant une partie."));
+        }
+
+        // 6 quater. Applications de fond qui peuvent saturer la ligne
+        if (i.RunningTransferApps is { Count: > 0 } apps)
+            Add(FindingSeverity.Info, Loc.F("Applications de synchronisation actives : {0}", string.Join(", ", apps)),
+                Loc.T("Ces programmes envoient ou reçoivent des fichiers en arrière-plan et peuvent faire monter le ping en jeu."),
+                Loc.T("Le profil Gaming Network peut les mettre en pause pendant que vous jouez (reprise avec Balanced Network)."));
 
         // 7. Saturation
         if (i.Throughput is { } t && i.LinkSpeedBitsPerSecond > 0)

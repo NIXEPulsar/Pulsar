@@ -100,6 +100,8 @@ public sealed class PulsarContext : IDisposable
         Engine.Register(new WifiPowerSavingOptimization());
         Engine.Register(new DisplayRefreshOptimization());
         Engine.Register(new DnsOptimization(NetworkPlan));
+        Engine.Register(new EthernetEeeOptimization());
+        Engine.Register(new DeliveryOptimizationOptimization());
         Fps = new FpsCaptureService(dispatcher) { Allowed = () => License.IsPremium };
         Overlay = new OverlayService(this);
         Overlay.Initialize();

@@ -71,7 +71,7 @@ public sealed class GameLauncher
             _library.Data.LastLaunch[game.Id] = DateTimeOffset.Now;
             _library.Save();
 
-            _ = FollowAsync(game, optimize && flags.MeasureFps, gamingSession, flags.ShowOverlay && optimize);
+            _ = FollowAsync(game, optimize && flags.MeasureFps, gamingSession, flags.ShowOverlay && optimize, optimize && GameProfiles.RaisesPriority(profile));
             return optimize && flags.MeasureFps
                 ? "Jeu lancé. La mesure des FPS démarrera dès que le jeu affichera des images."
                 : "Jeu lancé.";
@@ -82,6 +82,20 @@ public sealed class GameLauncher
             return "Le lancement a échoué : " + ex.Message;
         }
         finally { _busy = false; }
+    }
+
+    /// <summary>Priorité « Élevée » pour le processus du jeu. Elle disparaît avec le processus : rien à restaurer. Un jeu protégé par un anti-triche peut refuser : on le note, sans insister.</summary>
+    private static void RaisePriority(int pid, string name)
+    {
+        try
+        {
+            using var p = Process.GetProcessById(pid);
+            if (p.PriorityClass is ProcessPriorityClass.High or ProcessPriorityClass.RealTime) return;
+            p.PriorityClass = ProcessPriorityClass.High;
+            App.Log($"Priorité élevée donnée à {name} (pid {pid}).");
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or ArgumentException)
+        { App.Log($"Priorité du jeu inchangée ({name}) : " + ex.Message); }
     }
 
     private static bool Start(DetectedGame g, out string error)
@@ -105,7 +119,7 @@ public sealed class GameLauncher
     }
 
     /// <summary>Attend l'apparition du jeu (3 min max), lance la mesure, puis restaure tout à sa fermeture.</summary>
-    private async Task FollowAsync(DetectedGame game, bool measure, Guid? gamingSession, bool overlayWasOurs)
+    private async Task FollowAsync(DetectedGame game, bool measure, Guid? gamingSession, bool overlayWasOurs, bool raisePriority = false)
     {
         try
         {
@@ -118,6 +132,7 @@ public sealed class GameLauncher
             }
             if (run is null) { App.Log("Lancement : le processus du jeu n'a pas été vu (le jeu a peut-être été annulé)."); return; }
             App.Log($"Lancement : jeu détecté ({run.ProcessName}, pid {run.ProcessId}).");
+            if (raisePriority) RaisePriority(run.ProcessId, run.ProcessName);
             if (measure && !_ctx.Fps.IsRunning)
             {
                 _ctx.Overlay.GameName = game.Name;

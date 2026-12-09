@@ -15,13 +15,21 @@ public enum PowerPlanKind { Unknown, PowerSaver, Balanced, HighPerformance, Ulti
 public sealed record GameDriveInfo(string GameName, bool OnHdd);
 
 /// <summary>Ce que PULSAR a lu sur le PC. Une valeur inconnue (null) ne produit jamais de constat : on ne devine pas.</summary>
+public sealed record DriveSpace(string Name, double FreePercent, double FreeGb, bool HoldsGames);
+
 public sealed record FpsCheckInputs(
     int? DisplayCurrentHz, int? DisplayMaxHz,
     int? RamConfiguredMhz, int? RamRatedMhz, int? RamModuleCount,
     bool IsLaptop, bool OnBattery,
     PowerPlanKind PowerPlan,
     bool HasIntegratedAndDiscreteGpu,
-    IReadOnlyList<GameDriveInfo> GameDrives);
+    IReadOnlyList<GameDriveInfo> GameDrives,
+    int? GpuDriverAgeDays = null,
+    bool GpuHasNoVendorDriver = false,
+    bool? MemoryIntegrityOn = null,
+    IReadOnlyList<DriveSpace>? Drives = null,
+    int? CpuTempC = null, int? CpuLoadPercent = null,
+    int? GpuTempC = null, int? GpuLoadPercent = null);
 
 /// <summary>
 /// Cherche les mauvaises configurations qui coûtent réellement des images par seconde. Logique pure (testée) :
@@ -33,6 +41,10 @@ public static class FpsAdvisor
     public const int MinRefreshGainHz = 20;
     /// <summary>En dessous de ce rapport vitesse réelle / vitesse prévue, la mémoire est considérée comme bridée.</summary>
     public const double RamBrakeRatio = 0.85;
+    /// <summary>Âge à partir duquel on parle de pilote graphique ancien.</summary>
+    public const int OldDriverDays = 365;
+    public const double LowDiskPercent = 10, LowDiskGb = 20;
+    public const int HotCpuLimitC = 95, HotCpuIdleC = 80, HotGpuLimitC = 90, HotGpuIdleC = 70;
 
     public static IReadOnlyList<FpsFinding> Analyze(FpsCheckInputs i)
     {
@@ -92,6 +104,54 @@ public static class FpsAdvisor
                 "Ce portable a une carte graphique intégrée et une carte dédiée.",
                 "Si un jeu démarre sur la carte intégrée par erreur, les FPS peuvent être divisés par plusieurs fois.",
                 "Dans l'onglet Gaming, ouvrez le jeu et utilisez « GPU hautes performances pour ce jeu… ».",
+                FpsFixKind.Manual));
+
+        if (i.GpuHasNoVendorDriver)
+            list.Add(new FpsFinding("gpu.nodriver", FpsImpact.High,
+                "Aucun vrai pilote de carte graphique installé",
+                "Windows utilise le pilote d'affichage de base (« Microsoft Basic Display Adapter »).",
+                "Sans le pilote du fabricant, la carte graphique n'est presque pas utilisée : les jeux tournent extrêmement lentement.",
+                "Téléchargez le pilote sur le site du fabricant (NVIDIA, AMD ou Intel) et installez-le. PULSAR ne télécharge pas de pilote.",
+                FpsFixKind.Manual));
+        else if (i.GpuDriverAgeDays is { } age && age >= OldDriverDays)
+            list.Add(new FpsFinding("gpu.driver", FpsImpact.Medium,
+                "Le pilote de votre carte graphique est ancien",
+                $"Le pilote date d'environ {Math.Max(1, age / 30)} mois.",
+                "Les nouveaux pilotes corrigent des bogues et optimisent les jeux sortis depuis : un pilote d'il y a plus d'un an peut coûter des FPS et causer des plantages dans les jeux récents.",
+                "Installez le dernier pilote depuis le site du fabricant (NVIDIA, AMD ou Intel). PULSAR ne télécharge ni ne modifie de pilote.",
+                FpsFixKind.Manual));
+
+        if (i.MemoryIntegrityOn == true)
+            list.Add(new FpsFinding("security.hvci", FpsImpact.Low,
+                "L'intégrité de la mémoire (sécurité Windows) est active",
+                "Cette protection fait tourner une partie de Windows dans un espace isolé.",
+                "Sur certains PC, surtout avec un processeur ancien, elle peut coûter quelques pourcents de FPS dans des jeux gourmands en processeur. Le gain à la couper est faible et variable, et elle protège contre des logiciels malveillants.",
+                "PULSAR ne la désactive pas. Si vous voulez la tester malgré tout : Sécurité Windows, Sécurité de l'appareil, Isolation du noyau. Mesurez avant et après avec Benchmark, et remettez-la si le gain est nul.",
+                FpsFixKind.Manual));
+
+        var lowDisks = (i.Drives ?? Array.Empty<DriveSpace>()).Where(d => d.FreePercent < LowDiskPercent || d.FreeGb < LowDiskGb).ToList();
+        if (lowDisks.Count > 0)
+            list.Add(new FpsFinding("disk.low", FpsImpact.Medium,
+                lowDisks.Count == 1 ? "Un disque est presque plein" : "Des disques sont presque pleins",
+                string.Join(", ", lowDisks.Select(d => $"{d.Name} : {d.FreeGb:0} Go libres ({d.FreePercent:0} %)")) + ".",
+                "Un disque presque plein ralentit Windows (fichier d'échange, mises à jour) et peut causer des saccades de chargement, surtout sur SSD.",
+                "Libérez de la place : l'Optimizer propose un nettoyage, et vous pouvez désinstaller des jeux que vous ne lancez plus.",
+                FpsFixKind.Manual));
+
+        if (i.CpuTempC is { } ct && (ct >= HotCpuLimitC || ct >= HotCpuIdleC && i.CpuLoadPercent is { } cl && cl < 25))
+            list.Add(new FpsFinding("thermal.cpu", FpsImpact.High,
+                ct >= HotCpuLimitC ? "Le processeur est à sa limite de température" : "Le processeur est très chaud alors qu'il ne fait presque rien",
+                $"Le processeur est à {ct} °C" + (i.CpuLoadPercent is { } l ? $" avec {l} % d'utilisation." : "."),
+                "Un processeur trop chaud réduit sa fréquence pour se protéger (throttling) : les FPS chutent, surtout après quelques minutes de jeu.",
+                "Nettoyez la poussière du ventirad et du boîtier, vérifiez que les ventilateurs tournent, améliorez la circulation d'air et, si le PC a plus de 3 ou 4 ans, remplacez la pâte thermique.",
+                FpsFixKind.Manual));
+
+        if (i.GpuTempC is { } gt && (gt >= HotGpuLimitC || gt >= HotGpuIdleC && i.GpuLoadPercent is { } gl && gl < 15))
+            list.Add(new FpsFinding("thermal.gpu", gt >= HotGpuLimitC ? FpsImpact.High : FpsImpact.Medium,
+                gt >= HotGpuLimitC ? "La carte graphique est à sa limite de température" : "La carte graphique est chaude alors qu'elle ne fait presque rien",
+                $"La carte graphique est à {gt} °C" + (i.GpuLoadPercent is { } g2 ? $" avec {g2} % d'utilisation." : "."),
+                "Une carte graphique trop chaude baisse ses fréquences pour se protéger : les FPS chutent en pleine partie.",
+                "Nettoyez la poussière, vérifiez que les ventilateurs de la carte tournent et que le boîtier est bien ventilé. Une courbe de ventilateur plus agressive peut aider.",
                 FpsFixKind.Manual));
 
         return list.OrderBy(f => f.Impact).ToList();

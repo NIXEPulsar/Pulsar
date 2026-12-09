@@ -57,7 +57,7 @@ public sealed class FpsCheckViewModel : ViewModelBase
         Status = Loc.T("Lecture de votre PC…");
         try
         {
-            var inputs = await FpsProbe.ReadAsync();
+            var inputs = await FpsProbe.ReadAsync(_ctx.Monitoring.Latest);
             var found = FpsAdvisor.Analyze(inputs);
             Findings.Clear();
             foreach (var f in found) Findings.Add(new FpsFindingViewModel(f, new RelayCommand(_ => _ = FixAsync(f))));
