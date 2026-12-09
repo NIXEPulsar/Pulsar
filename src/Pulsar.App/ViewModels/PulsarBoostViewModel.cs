@@ -219,7 +219,7 @@ public sealed class PulsarBoostViewModel : PageViewModel
         }
         catch (Exception ex)
         {
-            App.Log("Analyse Pulsar Boost : " + ex);
+            App.Log("Analyse Optimizer : " + ex);
             Message = "L'analyse a échoué : " + ex.Message;
             Stage = BoostStage.Ready;
         }
@@ -311,7 +311,7 @@ public sealed class PulsarBoostViewModel : PageViewModel
                 Summary.Add("Les réglages d'affichage et de souris sont pris en compte à la prochaine ouverture de session.");
             foreach (var n in notes) Summary.Add(n);
             foreach (var sk in skipped) Summary.Add(Pulsar.Core.Localization.Loc.F("« {0} » ignorée : aucun élément coché.", sk));
-            Summary.Add("Tout est annulable : onglet Security & Recovery. PULSAR ne promet aucun gain de FPS sans mesure : comparez avec Performance Test.");
+            Summary.Add("Tout est annulable : onglet Security & Recovery. PULSAR ne promet aucun gain de FPS sans mesure : comparez avec Benchmark.");
             Stage = BoostStage.Done;
         }
         catch (Exception ex)

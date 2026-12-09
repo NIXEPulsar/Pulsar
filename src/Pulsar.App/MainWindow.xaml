@@ -13,7 +13,23 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d">
 
-    <Window.Resources><BooleanToVisibilityConverter x:Key="BoolToVis" /></Window.Resources>
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <DataTemplate x:Key="NavItemTemplate" DataType="{x:Type vm:PageViewModel}">
+                            <RadioButton GroupName="Nav" Style="{StaticResource NavButton}"
+                                         Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                         CommandParameter="{Binding}"
+                                         IsChecked="{Binding IsSelected, Mode=OneWay}">
+                                <StackPanel Orientation="Horizontal">
+                                    <c:LTextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontSize="16"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                               VerticalAlignment="Center" Width="26" />
+                                    <c:LTextBlock Text="{Binding Title}" FontSize="14" VerticalAlignment="Center"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                </StackPanel>
+                            </RadioButton>
+                        </DataTemplate>
+    </Window.Resources>
 
     <Grid>
         <Grid.ColumnDefinitions>
@@ -67,24 +83,13 @@
                 <c:LTextBlock DockPanel.Dock="Bottom" Text="Take control of your performance."
                            FontSize="11" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="24,0,24,20" />
 
-                <ItemsControl ItemsSource="{Binding Pages}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate DataType="{x:Type vm:PageViewModel}">
-                            <RadioButton GroupName="Nav" Style="{StaticResource NavButton}"
-                                         Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                         CommandParameter="{Binding}"
-                                         IsChecked="{Binding IsSelected, Mode=OneWay}">
-                                <StackPanel Orientation="Horizontal">
-                                    <c:LTextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontSize="16"
-                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
-                                               VerticalAlignment="Center" Width="26" />
-                                    <c:LTextBlock Text="{Binding Title}" FontSize="14" VerticalAlignment="Center"
-                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
-                                </StackPanel>
-                            </RadioButton>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                    <StackPanel>
+                        <ItemsControl ItemsSource="{Binding MainPages}" ItemTemplate="{StaticResource NavItemTemplate}" />
+                        <c:LTextBlock Text="Plus" FontSize="11" Style="{StaticResource Muted}" Margin="24,18,24,4" />
+                        <ItemsControl ItemsSource="{Binding MorePages}" ItemTemplate="{StaticResource NavItemTemplate}" />
+                    </StackPanel>
+                </ScrollViewer>
             </DockPanel>
         </Border>
 

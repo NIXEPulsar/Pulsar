@@ -39,6 +39,8 @@ public sealed class MainViewModel : ViewModelBase
     }
 
     public IReadOnlyList<PageViewModel> Pages { get; }
+    public IReadOnlyList<PageViewModel> MainPages => Pages.Where(x => !x.IsSecondary).ToList();
+    public IReadOnlyList<PageViewModel> MorePages => Pages.Where(x => x.IsSecondary).ToList();
 
     public PageViewModel CurrentPage
     {

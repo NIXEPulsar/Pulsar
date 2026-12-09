@@ -97,7 +97,7 @@ public sealed class TrayService : IDisposable
 
     private async Task ToggleGamingModeAsync()
     {
-        // Même chaîne que dans le Gaming Center : explication et confirmation avant toute modification, restauration possible.
+        // Même chaîne que dans le Gaming : explication et confirmation avant toute modification, restauration possible.
         var message = _ctx.GamingMode.LastSession is not null
             ? await _ctx.GamingMode.UndoAsync()
             : await _ctx.GamingMode.PrepareAsync(null);

@@ -4,7 +4,7 @@ namespace Pulsar.App.Services;
 
 /// <summary>
 /// Mode Gaming : prépare Windows avant de jouer avec les réglages déjà documentés (mode Jeu, capture en arrière-plan,
-/// plan d'alimentation). Même chaîne que Pulsar Boost : confirmation explicite listant les conséquences, sauvegarde,
+/// plan d'alimentation). Même chaîne que Optimizer : confirmation explicite listant les conséquences, sauvegarde,
 /// application, vérification, journal, restauration possible dans Security &amp; Recovery. Rien n'est modifié sans validation.
 /// </summary>
 public sealed class GamingModeService

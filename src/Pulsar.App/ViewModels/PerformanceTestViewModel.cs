@@ -106,7 +106,7 @@ public sealed class PerformanceTestViewModel : PageViewModel
     public IReadOnlyList<double?>? ChartValues { get => _chartValues; private set => Set(ref _chartValues, value); }
     public ChoiceGroup ChartChoice { get => _chartChoice; private set => Set(ref _chartChoice, value); }
 
-    public string GpuNote => "Test GPU : 3 scènes de calcul graphique (compute shader Direct3D 11) chronométrées image par image sur votre carte. Un adaptateur logiciel n'est jamais noté comme un GPU. Pour les FPS d'un vrai jeu, utilisez le Gaming Center.";
+    public string GpuNote => "Test GPU : 3 scènes de calcul graphique (compute shader Direct3D 11) chronométrées image par image sur votre carte. Un adaptateur logiciel n'est jamais noté comme un GPU. Pour les FPS d'un vrai jeu, utilisez le Gaming.";
     public string AdviceNote => "Pour une comparaison avant/après fiable : fermez les autres programmes, branchez le secteur sur un portable, gardez le même plan d'alimentation, et lancez chaque test plusieurs fois. Un écart de quelques pour cent est du bruit de mesure.";
 
     // ---- Exécution ----

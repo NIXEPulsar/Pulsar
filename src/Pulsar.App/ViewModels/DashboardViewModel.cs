@@ -65,8 +65,8 @@ public sealed class DashboardViewModel : PageViewModel
         CpuFreq = MetricViewModel.CpuFreq();
         GpuFreq = MetricViewModel.GpuFreq();
         Metrics = new[] { CpuLoad, CpuTemp, GpuLoad, GpuTemp, Ram, CpuFreq, GpuFreq };
-        OpenGamingCommand = new RelayCommand(_ => _ctx.NavigateTo?.Invoke("Gaming Center"));
-        OpenBenchmarkCommand = new RelayCommand(_ => _ctx.NavigateTo?.Invoke("Performance Test"));
+        OpenGamingCommand = new RelayCommand(_ => _ctx.NavigateTo?.Invoke("Gaming"));
+        OpenBenchmarkCommand = new RelayCommand(_ => _ctx.NavigateTo?.Invoke("Benchmark"));
         OpenHistoryCommand = new RelayCommand(_ => _ctx.NavigateTo?.Invoke("Historique"));
         ctx.Fps.Updated += OnFps;
         ctx.Fps.Stopped += () => System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(ResetFps));
@@ -95,8 +95,8 @@ public sealed class DashboardViewModel : PageViewModel
     public double ScoreNumber { get => _scoreNumber; private set => Set(ref _scoreNumber, value); }
     public string ScoreRingText => HasScore ? ScoreText : "—";
 
-    // FPS en temps réel : uniquement pendant une mesure (Gaming Center / lancement d'un jeu).
-    private string _fpsNow = "N/A", _fpsAvg = "N/A", _fpsLow = "N/A", _fpsPoint1 = "N/A", _fpsNote = "Aucune mesure active : lancez un jeu depuis le Gaming Center.";
+    // FPS en temps réel : uniquement pendant une mesure (Gaming / lancement d'un jeu).
+    private string _fpsNow = "N/A", _fpsAvg = "N/A", _fpsLow = "N/A", _fpsPoint1 = "N/A", _fpsNote = "Aucune mesure active : lancez un jeu depuis le Gaming.";
     private IReadOnlyList<double?>? _fpsSeries;
     private readonly List<double?> _fpsBuffer = new();
     public string FpsNow { get => _fpsNow; private set => Set(ref _fpsNow, value); }
@@ -123,7 +123,7 @@ public sealed class DashboardViewModel : PageViewModel
     {
         _fpsBuffer.Clear(); FpsSeries = null;
         FpsNow = FpsAvg = FpsLow = FpsPoint1 = "N/A";
-        FpsNote = "Aucune mesure active : lancez un jeu depuis le Gaming Center.";
+        FpsNote = "Aucune mesure active : lancez un jeu depuis le Gaming.";
     }
 
     // Prochaines actions : constats réels de l'analyse, sinon invitation à analyser.
@@ -145,7 +145,7 @@ public sealed class DashboardViewModel : PageViewModel
     private IReadOnlyList<DetectedGame> _scanned = Array.Empty<DetectedGame>();
 
     // Le scan des jeux (disque) se fait une fois ; la liste affichée est recalculée à chaque retour sur l'accueil,
-    // pour refléter les favoris et ajouts faits entre-temps dans le Gaming Center.
+    // pour refléter les favoris et ajouts faits entre-temps dans le Gaming.
     private void BuildStrip()
     {
         var data = _ctx.Library.Data;
@@ -213,7 +213,7 @@ public sealed class DashboardViewModel : PageViewModel
     public bool HasScore { get => _hasScore; private set { if (Set(ref _hasScore, value)) OnPropertyChanged(nameof(ScoreVisibility)); } }
     public System.Windows.Visibility ScoreVisibility => _hasScore ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
 
-    /// <summary>FPS : alimenté par le Gaming Center (PresentMon). Aucune valeur n'est affichée hors session de jeu.</summary>
+    /// <summary>FPS : alimenté par le Gaming (PresentMon). Aucune valeur n'est affichée hors session de jeu.</summary>
     public string FpsText => "Aucune session de jeu détectée";
 
     /// <summary>Texte court du pourcentage de RAM pour la jauge (le détail Go figure dans la carte Mémoire).</summary>

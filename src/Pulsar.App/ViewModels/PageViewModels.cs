@@ -29,6 +29,9 @@ public class PageViewModel : ViewModelBase
     /// <summary>Fonction réservée à PULSAR Premium : la page est remplacée par sa fiche tant qu'aucune licence valide n'est active.</summary>
     public bool RequiresPremium { get; set; }
 
+    /// <summary>Page hors des 7 onglets principaux : rangée dans la section « Plus » de la barre latérale.</summary>
+    public bool IsSecondary { get; set; }
+
     /// <summary>Page actuellement affichée (reflétée dans la barre latérale).</summary>
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
 
@@ -44,19 +47,19 @@ public class PageViewModel : ViewModelBase
 
 public static class PageCatalog
 {
-    // Ordre = ordre de la barre latérale (cahier des charges §12).
+    // Ordre = ordre de la barre latérale : les 7 onglets principaux, puis la section « Plus » (IsSecondary).
     public static IReadOnlyList<PageViewModel> CreateAll(PulsarContext ctx) => new PageViewModel[]
     {
         new DashboardViewModel(ctx, "Dashboard", "", "État général du PC, utilisation, températures, stockage et analyse."),
-        new HardwareMonitorViewModel(ctx, "Hardware Monitor", "", "Une carte par composant : températures, fréquences, utilisation, consommation, historique."),
-        new PulsarBoostViewModel(ctx, "Pulsar Boost", "", "Optimisez votre PC en un clic : vous choisissez ce qui est appliqué, tout est sauvegardé, vérifié et annulable.") { RequiresPremium = true },
-        new GamingViewModel(ctx, "Gaming Center", "\uE7FC", "Jeux détectés, FPS, frametime, 1% low et profils par jeu.") { RequiresPremium = true },
+        new PulsarBoostViewModel(ctx, "Optimizer", "", "Optimisez votre PC en un clic : vous choisissez ce qui est appliqué, tout est sauvegardé, vérifié et annulable.") { RequiresPremium = true },
+        new GamingViewModel(ctx, "Gaming", "\uE7FC", "Jeux détectés, FPS, frametime, 1% low et profils par jeu.") { RequiresPremium = true },
         new NetworkViewModel(ctx, "Network", "\uE774", "Ping, gigue, pertes, débit, diagnostic expliqué, DNS et profils Gaming Network / Balanced Network."),
-        new PerformanceTestViewModel(ctx, "Performance Test", "", "Benchmarks CPU, GPU, RAM, stockage, avec comparaison avant/après.") { RequiresPremium = true },
-        new AdvancedToolsViewModel(ctx, "Advanced Tools", "", "Processus, démarrage Windows, pilotes, alimentation, réseau, disques.") { RequiresPremium = true },
-        new HistoryViewModel(ctx, "Historique", "\uE81C", "Sessions de jeu, benchmarks, optimisations appliquées : graphiques par période, rapports, export et suppression.") { RequiresPremium = true },
-        new RecoveryViewModel(ctx, "Security & Recovery", "", "Historique, sauvegardes, restauration individuelle ou par ensemble, journal."),
-        new StoreViewModel(ctx, PulsarContext.StoreTitle, "\uE719", "Version Démo ou Premium : achat, activation et statut de votre licence."),
+        new HardwareMonitorViewModel(ctx, "Monitoring", "", "Une carte par composant : températures, fréquences, utilisation, consommation, historique."),
+        new PerformanceTestViewModel(ctx, "Benchmark", "", "Benchmarks CPU, GPU, RAM, stockage, avec comparaison avant/après.") { RequiresPremium = true },
         new SettingsViewModel(ctx, "Settings", "", "Langue, démarrage, overlay, raccourcis, actualisation, notifications, thème, historique."),
+        new HistoryViewModel(ctx, "Historique", "\uE81C", "Sessions de jeu, benchmarks, optimisations appliquées : graphiques par période, rapports, export et suppression.") { RequiresPremium = true, IsSecondary = true },
+        new RecoveryViewModel(ctx, "Security & Recovery", "", "Historique, sauvegardes, restauration individuelle ou par ensemble, journal.") { IsSecondary = true },
+        new AdvancedToolsViewModel(ctx, "Advanced Tools", "", "Processus, démarrage Windows, pilotes, alimentation, réseau, disques.") { RequiresPremium = true, IsSecondary = true },
+        new StoreViewModel(ctx, PulsarContext.StoreTitle, "\uE719", "Version Démo ou Premium : achat, activation et statut de votre licence.") { IsSecondary = true },
     };
 }

@@ -361,7 +361,7 @@
         <Setter Property="Height" Value="6" />
     </Style>
 
-    <!-- Carte de composant (Hardware Monitor / Dashboard) : une mesure = libellé, valeur, courbe. -->
+    <!-- Carte de composant (Monitoring / Dashboard) : une mesure = libellé, valeur, courbe. -->
     <DataTemplate DataType="{x:Type vm:MetricViewModel}">
         <Border Background="#0A1220" BorderBrush="#17304A" BorderThickness="1" CornerRadius="10" Padding="12,8,12,10" Margin="0,0,0,10">
             <StackPanel>

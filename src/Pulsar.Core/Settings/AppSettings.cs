@@ -65,7 +65,7 @@ public sealed class AppSettings
     public string CloseBehavior { get; set; } = CloseToTray;
     /// <summary>Vrai une fois l'infobulle « PULSAR continue en arrière-plan » affichée (une seule fois).</summary>
     public bool TrayHintShown { get; set; }
-    /// <summary>Dernier profil d'optimisation choisi dans Pulsar Boost (balanced, gaming, max, custom).</summary>
+    /// <summary>Dernier profil d'optimisation choisi dans Optimizer (balanced, gaming, max, custom).</summary>
     public string OptimizationProfile { get; set; } = "custom";
     public bool NotificationsEnabled { get; set; } = true;
     /// <summary>Propose de préparer Windows (Mode Gaming) quand un jeu connu démarre. Désactivé par défaut.</summary>

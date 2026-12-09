@@ -49,7 +49,7 @@ public static class PcAnalyzer
                         ratio < CriticalDiskFreeRatio ? FindingSeverity.Critical : FindingSeverity.Warning,
                         $"Espace libre faible sur {d.Name}",
                         $"{ByteFormat.Format(free)} libres sur {ByteFormat.Format(d.TotalBytes)} ({ratio:P0}).",
-                        "Libérez de l'espace (fichiers temporaires via Pulsar Boost, programmes inutilisés). " +
+                        "Libérez de l'espace (fichiers temporaires via Optimizer, programmes inutilisés). " +
                         "Un disque presque plein ralentit Windows et les mises à jour."));
             }
             if (d.SmartStatus is { } s && (s.Contains("Avertissement") || s.Contains("Défaillant")))

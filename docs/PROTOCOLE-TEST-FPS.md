@@ -11,7 +11,7 @@ PULSAR n'injecte rien dans les jeux et ne touche pas aux anti-triche : il lit le
 
 ## Étape 0 — Préparation (2 min)
 1. Lancez PULSAR (dernière version de la page Releases). Fermez les autres outils de capture (MSI Afterburner/RTSS, overlay NVIDIA, Xbox Game Bar) : ils peuvent occuper la session ETW.
-2. Gaming Center → carte **Chaîne de mesure FPS** → **Tester la capture FPS (sans jeu)**. Acceptez la demande Windows.
+2. Gaming → carte **Chaîne de mesure FPS** → **Tester la capture FPS (sans jeu)**. Acceptez la demande Windows.
    - ✓ « La chaîne FPS fonctionne sur ce PC » : PULSAR mesure correctement une source connue. Passez à l'étape 1.
    - ✗ ou « non concluant » : cliquez **Copier le diagnostic** et envoyez-le. Inutile de tester un jeu avant.
 

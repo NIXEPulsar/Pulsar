@@ -62,7 +62,7 @@ public static class OverlayRenderer
             host.Children.Add(new Pulsar.App.Controls.LTextBlock { Text = gameName, Foreground = Brushes.Gray, FontSize = 11, Margin = new Thickness(0, 0, 0, 3) });
         foreach (var i in items) host.Children.Add(Cell(i, horiz));
         if (fps is null && (p.ShowFps || p.ShowFrametime || p.ShowOnePercentLow) && !minimal && !horiz)
-            host.Children.Add(new Pulsar.App.Controls.LTextBlock { Text = "FPS : mesure non démarrée (Gaming Center)", Foreground = Brushes.Gray, FontSize = 10.5, Margin = new Thickness(0, 2, 0, 3) });
+            host.Children.Add(new Pulsar.App.Controls.LTextBlock { Text = "FPS : mesure non démarrée (Gaming)", Foreground = Brushes.Gray, FontSize = 10.5, Margin = new Thickness(0, 2, 0, 3) });
         if (host.Children.Count == 0)
             host.Children.Add(new Pulsar.App.Controls.LTextBlock { Text = "Aucune métrique sélectionnée", Foreground = Brushes.Gray, FontSize = 12 });
         return host;

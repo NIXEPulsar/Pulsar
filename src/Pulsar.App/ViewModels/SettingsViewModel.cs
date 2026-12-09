@@ -119,7 +119,7 @@ public sealed class SettingsViewModel : PageViewModel
     public bool OverlayAvailable => true;
     private const string PremiumOnly = "Fonction réservée à PULSAR Premium : activez votre licence dans « Boutique et licence ».";
     public string OverlayNote => _ctx.License.IsPremium
-        ? "Le raccourci bascule l'overlay (configurable dans le Gaming Center). Il est pris en compte immédiatement."
+        ? "Le raccourci bascule l'overlay (configurable dans le Gaming). Il est pris en compte immédiatement."
         : "L'overlay est une fonction PULSAR Premium : activez votre licence dans « Boutique et licence » pour l'utiliser.";
 
     protected override void OnActiveChanged()
