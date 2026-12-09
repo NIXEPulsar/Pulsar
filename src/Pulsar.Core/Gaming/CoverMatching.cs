@@ -21,11 +21,18 @@ public static class CoverMatching
         return s.StartsWith("tomclancys", StringComparison.Ordinal) ? s["tomclancys".Length..] : s;
     }
 
-    /// <summary>Vrai seulement si les deux noms désignent exactement le même jeu (après normalisation).</summary>
+    // Suffixes d'édition que Steam ajoute au titre d'un même jeu (ex. « Grand Theft Auto V Legacy »).
+    private static readonly string[] EditionSuffixes = { "legacy", "enhanced", "remastered", "definitiveedition", "gameoftheyearedition", "goty", "completeedition" };
+
+    /// <summary>Vrai seulement si les deux noms désignent exactement le même jeu (après normalisation),
+    /// à une édition près (Legacy, Enhanced, Remastered…). « Minecraft » ne correspond donc jamais à « Minecraft Dungeons ».</summary>
     public static bool IsSameGame(string? wanted, string? candidate)
     {
         var a = Normalize(wanted);
-        return a.Length >= 3 && a == Normalize(candidate);
+        if (a.Length < 3) return false;
+        var b = Normalize(candidate);
+        if (a == b) return true;
+        return b.StartsWith(a, StringComparison.Ordinal) && EditionSuffixes.Contains(b[a.Length..]);
     }
 
     /// <summary>Terme à chercher sur Steam : les noms regroupés de la bibliothèque sont remplacés par le titre officiel.</summary>

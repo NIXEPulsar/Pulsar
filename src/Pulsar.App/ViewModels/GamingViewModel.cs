@@ -130,6 +130,7 @@ public sealed class GamingViewModel : PageViewModel
         ScanCommand = new RelayCommand(_ => _ = ScanAsync(), _ => !_scanning);
         OpenGameCommand = new RelayCommand(p => { if (p is GameItemViewModel g) { SelectedGame = g; IsDetailOpen = true; } });
         BackCommand = new RelayCommand(_ => IsDetailOpen = false);
+        ChooseCoverCommand = new RelayCommand(_ => _ = ChooseCoverAsync(), _ => SelectedGame is not null);
         SelectProfileCommand = new RelayCommand(p => { if (p is ProfileCardViewModel c) _gameProfileChoice.Select(c.Kind); });
         ToggleFavoriteCommand = new RelayCommand(p => ToggleFavorite(p as GameItemViewModel ?? SelectedGame));
         RemoveGameCommand = new RelayCommand(_ => RemoveSelected(), _ => SelectedGame is not null);
@@ -175,6 +176,17 @@ public sealed class GamingViewModel : PageViewModel
     public ICommand ToggleFavoriteCommand { get; }
     public ICommand OpenGameCommand { get; }
     public ICommand BackCommand { get; }
+    public ICommand ChooseCoverCommand { get; }
+
+    private async Task ChooseCoverAsync()
+    {
+        if (SelectedGame is not { } g) return;
+        var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Choisir une image pour ce jeu", Filter = "Image (*.png;*.jpg;*.jpeg;*.bmp)|*.png;*.jpg;*.jpeg;*.bmp" };
+        if (dlg.ShowDialog() != true) return;
+        if (!GameLibraryService.SetCustomCover(g.Game.Id, dlg.FileName)) { Message = "Image refusée : choisissez un fichier PNG, JPG ou BMP de moins de 20 Mo."; return; }
+        await g.LoadCoverAsync();
+        Message = $"Image de « {g.Name} » mise à jour.";
+    }
     public ICommand SelectProfileCommand { get; }
     public ObservableCollection<ProfileCardViewModel> ProfileCards { get; } = new();
 

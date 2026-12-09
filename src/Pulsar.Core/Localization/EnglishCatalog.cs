@@ -1028,5 +1028,9 @@ public static class EnglishCatalog
         ("Jeu", "Game"),
         ("1 jeu", "1 game"),
         ("{0} jeux", "{0} games"),
+        ("Choisir une image…", "Choose an image…"),
+        ("Choisir une image pour ce jeu", "Choose an image for this game"),
+        ("Image refusée : choisissez un fichier PNG, JPG ou BMP de moins de 20 Mo.", "Image refused: choose a PNG, JPG or BMP file under 20 MB."),
+        ("Image de « {0} » mise à jour.", "Image of “{0}” updated."),
     };
 }

@@ -375,6 +375,7 @@
                                     <Button Style="{StaticResource PrimaryButton}" Content="LANCER" Command="{Binding LaunchCommand}" Margin="0,0,10,8" />
                                     <Button Style="{StaticResource GhostButton}" Content="Lancer sans optimisation" Command="{Binding LaunchDirectCommand}" Margin="0,0,10,8" />
                                     <Button Style="{StaticResource GhostButton}" Content="{Binding SelectedGame.Star}" Command="{Binding ToggleFavoriteCommand}" Margin="0,0,10,8" />
+                                    <Button Style="{StaticResource GhostButton}" Content="Choisir une image…" Command="{Binding ChooseCoverCommand}" Margin="0,0,10,8" />
                                 </WrapPanel>
                                 <c:LTextBlock Text="{Binding LaunchText}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
                                 <ItemsControl ItemsSource="{Binding LaunchSteps}">

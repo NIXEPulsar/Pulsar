@@ -65,12 +65,51 @@ public sealed class GameLibraryService
                 }
                 catch (HttpRequestException) { /* image absente chez Steam : on essaie la suivante */ }
             }
+            // Jeux Steam récents : les images sont dans un dossier à empreinte que seule l'API de la boutique indique.
+            if (appId is not null && await SteamHeaderFromDetailsAsync(appId).ConfigureAwait(false) is { } hashed)
+            {
+                try
+                {
+                    var bytes = await Http.GetByteArrayAsync(hashed).ConfigureAwait(false);
+                    if (bytes.Length >= 1000)
+                    {
+                        var f = Path.Combine(CoverDir, Sanitize(id) + ".jpg");
+                        await File.WriteAllBytesAsync(f, bytes).ConfigureAwait(false);
+                        return f;
+                    }
+                }
+                catch (HttpRequestException) { }
+            }
             return null;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
             return null;
         }
+    }
+
+    private static async Task<string?> SteamHeaderFromDetailsAsync(string appId)
+    {
+        var json = await Http.GetStringAsync("https://store.steampowered.com/api/appdetails?filters=basic&appids=" + Uri.EscapeDataString(appId)).ConfigureAwait(false);
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        if (!doc.RootElement.TryGetProperty(appId, out var app) || !app.TryGetProperty("data", out var data)) return null;
+        var url = data.TryGetProperty("header_image", out var h) ? h.GetString() : null;
+        return url is not null && url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? url : null;
+    }
+
+    /// <summary>Image choisie par l'utilisateur pour un jeu : copiée dans le cache des jaquettes, jamais remplacée automatiquement.</summary>
+    public static bool SetCustomCover(string id, string sourcePath)
+    {
+        try
+        {
+            var info = new FileInfo(sourcePath);
+            var ext = info.Extension.ToLowerInvariant();
+            if (!info.Exists || info.Length is 0 or > 20_000_000 || ext is not (".png" or ".jpg" or ".jpeg" or ".bmp")) return false;
+            Directory.CreateDirectory(CoverDir);
+            File.Copy(sourcePath, Path.Combine(CoverDir, Sanitize(id) + ".jpg"), true);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { App.Log("Image du jeu : copie impossible : " + ex.Message); return false; }
     }
 
     /// <summary>Cherche le jeu dans le catalogue public de Steam ; ne retient qu'un résultat portant exactement le même nom.</summary>

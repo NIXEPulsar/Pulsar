@@ -386,6 +386,9 @@ public class CoverMatchingTests
     [InlineData("Fortnite", "Fortnite Festival", false)]
     [InlineData("", "Rocket League", false)]
     [InlineData("GT", "GT", false)]
+    [InlineData("Grand Theft Auto V", "Grand Theft Auto V Legacy", true)]
+    [InlineData("Grand Theft Auto V", "Grand Theft Auto V Enhanced", true)]
+    [InlineData("Grand Theft Auto V", "Grand Theft Auto VI", false)]
     public void Strict_matching(string wanted, string candidate, bool expected) =>
         Assert.Equal(expected, Pulsar.Core.Gaming.CoverMatching.IsSameGame(wanted, candidate));
 
