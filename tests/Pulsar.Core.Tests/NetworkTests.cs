@@ -1,0 +1,378 @@
+using System.Net;
+using Pulsar.Core.Localization;
+using Pulsar.Core.Network;
+using Xunit;
+
+namespace Pulsar.Core.Tests;
+
+public class PingWindowTests
+{
+    [Fact]
+    public void Empty_window_has_no_values()
+    {
+        var s = new PingWindow().Stats();
+        Assert.False(s.HasData);
+        Assert.Null(s.AvgMs);
+        Assert.Null(s.JitterMs);
+    }
+
+    [Fact]
+    public void Average_min_max_and_jitter_come_from_real_samples()
+    {
+        var w = new PingWindow();
+        foreach (var v in new double[] { 10, 20, 10, 20 }) w.Add(v);
+        var s = w.Stats();
+        Assert.Equal(15, s.AvgMs!.Value, 6);
+        Assert.Equal(10, s.MinMs);
+        Assert.Equal(20, s.MaxMs);
+        Assert.Equal(10, s.JitterMs!.Value, 6);   // |20-10| trois fois, moyenne = 10
+        Assert.Equal(0, s.LossPercent);
+        Assert.Equal(20, s.LastMs);
+    }
+
+    [Fact]
+    public void Lost_pings_count_as_loss_and_never_as_zero_latency()
+    {
+        var w = new PingWindow();
+        w.Add(10); w.Add(null); w.Add(30); w.Add(null);
+        var s = w.Stats();
+        Assert.Equal(4, s.Sent);
+        Assert.Equal(2, s.Lost);
+        Assert.Equal(50, s.LossPercent);
+        Assert.Equal(20, s.AvgMs!.Value, 6);
+        Assert.Equal(20, s.JitterMs!.Value, 6);
+    }
+
+    [Fact]
+    public void All_lost_is_unreachable_with_no_latency()
+    {
+        var w = new PingWindow();
+        w.Add(null); w.Add(null);
+        var s = w.Stats();
+        Assert.True(s.Unreachable);
+        Assert.Null(s.AvgMs);
+    }
+
+    [Fact]
+    public void Window_keeps_only_the_most_recent_samples()
+    {
+        var w = new PingWindow(3);
+        for (var i = 1; i <= 5; i++) w.Add(i);
+        Assert.Equal(new double?[] { 3, 4, 5 }, w.Samples());
+    }
+
+    [Theory]
+    [InlineData(-5.0)]
+    [InlineData(double.NaN)]
+    public void Invalid_values_are_treated_as_lost(double v)
+    {
+        var w = new PingWindow();
+        w.Add(v);
+        Assert.Equal(1, w.Stats().Lost);
+    }
+
+    [Fact]
+    public void Quality_follows_documented_thresholds()
+    {
+        PingStats S(double avg, double jitter, int sent = 100, int lost = 0) => new(sent, lost, avg, avg, avg, avg, jitter);
+        Assert.Equal(NetworkQuality.Unknown, NetworkQualityRules.Classify(PingStats.Empty));
+        Assert.Equal(NetworkQuality.Excellent, NetworkQualityRules.Classify(S(15, 2)));
+        Assert.Equal(NetworkQuality.Good, NetworkQualityRules.Classify(S(50, 3)));
+        Assert.Equal(NetworkQuality.Fair, NetworkQualityRules.Classify(S(20, 25)));
+        Assert.Equal(NetworkQuality.Fair, NetworkQualityRules.Classify(S(20, 2, lost: 2)));
+        Assert.Equal(NetworkQuality.Poor, NetworkQualityRules.Classify(S(20, 2, lost: 6)));
+        Assert.Equal(NetworkQuality.Poor, NetworkQualityRules.Classify(S(200, 2)));
+        Assert.Equal(NetworkQuality.Poor, NetworkQualityRules.Classify(new PingStats(10, 10, null, null, null, null, null)));
+    }
+}
+
+public class ThroughputTests
+{
+    [Fact]
+    public void One_megabyte_per_second_is_eight_megabits()
+    {
+        var t = ThroughputCalculator.Compute(new TransferSample(0, 0, 1000), new TransferSample(1_000_000, 250_000, 2000));
+        Assert.NotNull(t);
+        Assert.Equal(8, t!.Value.DownMbps, 6);
+        Assert.Equal(2, t.Value.UpMbps, 6);
+    }
+
+    [Fact]
+    public void Counter_reset_or_zero_interval_gives_no_value()
+    {
+        Assert.Null(ThroughputCalculator.Compute(new TransferSample(500, 500, 1000), new TransferSample(100, 600, 2000)));
+        Assert.Null(ThroughputCalculator.Compute(new TransferSample(0, 0, 1000), new TransferSample(10, 10, 1000)));
+    }
+}
+
+public class DnsProbeTests
+{
+    [Fact]
+    public void Query_packet_has_the_expected_layout()
+    {
+        var q = DnsProbe.BuildQuery(0x1234, "www.example.com");
+        Assert.Equal(0x12, q[0]); Assert.Equal(0x34, q[1]);
+        Assert.Equal(0x01, q[2]); Assert.Equal(0x00, q[3]);   // récursion demandée
+        Assert.Equal(1, q[5]);                                // une question
+        Assert.Equal(3, q[12]);                               // « www »
+        Assert.Equal((byte)'w', q[13]);
+        Assert.Equal(0, q[^5]);                               // fin du nom
+        Assert.Equal(1, q[^3]); Assert.Equal(1, q[^1]);       // type A, classe IN
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("a..b")]
+    public void Invalid_names_are_refused(string host) =>
+        Assert.Throws<ArgumentException>(() => DnsProbe.BuildQuery(1, host));
+
+    [Fact]
+    public void Response_is_recognized_only_for_the_right_id()
+    {
+        var resp = new byte[] { 0x12, 0x34, 0x81, 0x80, 0, 1, 0, 2, 0, 0, 0, 0 };
+        Assert.True(DnsProbe.TryParseResponse(resp, resp.Length, 0x1234, out var rcode, out var answers));
+        Assert.Equal(0, rcode);
+        Assert.Equal(2, answers);
+        Assert.False(DnsProbe.TryParseResponse(resp, resp.Length, 0x9999, out _, out _));
+        var query = new byte[] { 0x12, 0x34, 0x01, 0x00, 0, 1, 0, 0, 0, 0, 0, 0 };
+        Assert.False(DnsProbe.TryParseResponse(query, query.Length, 0x1234, out _, out _));   // une requête n'est pas une réponse
+        Assert.False(DnsProbe.TryParseResponse(new byte[4], 4, 0, out _, out _));
+    }
+
+    [Fact]
+    public void Error_response_reports_its_code()
+    {
+        var resp = new byte[] { 0, 7, 0x81, 0x83, 0, 1, 0, 0, 0, 0, 0, 0 };   // NXDOMAIN
+        Assert.True(DnsProbe.TryParseResponse(resp, resp.Length, 7, out var rcode, out _));
+        Assert.Equal(3, rcode);
+    }
+
+    [Fact]
+    public void Median_ignores_missing_values()
+    {
+        Assert.Equal(20, DnsProbe.Median(new double?[] { 10, null, 30, 20 }));
+        Assert.Equal(15, DnsProbe.Median(new double?[] { 10, 20 }));
+        Assert.Null(DnsProbe.Median(new double?[] { null, null }));
+    }
+
+    [Fact]
+    public async Task Unreachable_server_gives_no_value_instead_of_a_fake_number()
+    {
+        // Documentation (RFC 5737) : adresse non routable, aucune réponse possible.
+        var t = await DnsProbe.MeasureAsync(IPAddress.Parse("192.0.2.1"), "example.com", TimeSpan.FromMilliseconds(300));
+        Assert.Null(t);
+    }
+}
+
+public class WifiParserTests
+{
+    private const string French = @"
+Il y a 1 interface sur le système :
+
+    Nom                    : Wi-Fi
+    Description            : Intel(R) Wi-Fi 6 AX201 160MHz
+    État                   : connecté
+    SSID                   : MaBox-5G
+    BSSID                  : aa:bb:cc:dd:ee:ff
+    Type de réseau         : Infrastructure
+    Type de radio          : 802.11ax
+    Authentification       : WPA2-Personnel
+    Canal                  : 36
+    Vitesse de réception (Mbits/s)  : 866,7
+    Vitesse de transmission (Mbits/s) : 780
+    Signal                 : 91%
+";
+
+    private const string English = @"
+    Name                   : Wi-Fi
+    State                  : connected
+    SSID                   : HomeNet
+    BSSID                  : 11:22:33:44:55:66
+    Radio type             : 802.11ac
+    Channel                : 6
+    Receive rate (Mbps)    : 300
+    Transmit rate (Mbps)   : 270.5
+    Signal                 : 72%
+";
+
+    [Fact]
+    public void French_output_is_parsed()
+    {
+        var w = WifiParser.Parse(French);
+        Assert.NotNull(w);
+        Assert.Equal("MaBox-5G", w!.Ssid);   // pas le BSSID
+        Assert.Equal(91, w.SignalPercent);
+        Assert.Equal("802.11ax", w.RadioType);
+        Assert.Equal(36, w.Channel);
+        Assert.Equal(866.7, w.ReceiveMbps!.Value, 6);
+        Assert.Equal(780, w.TransmitMbps!.Value, 6);
+    }
+
+    [Fact]
+    public void English_output_is_parsed()
+    {
+        var w = WifiParser.Parse(English);
+        Assert.NotNull(w);
+        Assert.Equal("HomeNet", w!.Ssid);
+        Assert.Equal(72, w.SignalPercent);
+        Assert.Equal(6, w.Channel);
+        Assert.Equal(270.5, w.TransmitMbps!.Value, 6);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("Le service de configuration automatique de réseau local sans fil n'est pas en cours d'exécution.")]
+    public void No_wifi_gives_null(string? text) => Assert.Null(WifiParser.Parse(text));
+}
+
+public class NetworkAdaptersTests
+{
+    private static AdapterInfo A(string name, AdapterKind kind, long speed, string? gw = "192.168.1.1", bool up = true, string desc = "") =>
+        new(name, name, desc.Length > 0 ? desc : name, kind, speed, "192.168.1.20", gw, new[] { "192.168.1.1" }, up);
+
+    [Fact]
+    public void Primary_adapter_is_the_physical_one_with_a_gateway()
+    {
+        var list = new[]
+        {
+            A("vEthernet (Default Switch)", AdapterKind.Ethernet, 10_000_000_000),
+            A("Wi-Fi", AdapterKind.WiFi, 866_000_000),
+            A("Ethernet", AdapterKind.Ethernet, 1_000_000_000),
+            A("Ethernet 2", AdapterKind.Ethernet, 1_000_000_000, gw: null),
+        };
+        Assert.Equal("Ethernet", NetworkAdapters.PickPrimary(list)!.Name);
+    }
+
+    [Fact]
+    public void Down_adapters_and_missing_gateways_are_ignored()
+    {
+        Assert.Null(NetworkAdapters.PickPrimary(new[] { A("Ethernet", AdapterKind.Ethernet, 1_000_000_000, up: false) }));
+        Assert.Null(NetworkAdapters.PickPrimary(Array.Empty<AdapterInfo>()));
+    }
+}
+
+public class NetworkDiagnosisTests
+{
+    private static PingStats Stats(double avg, double jitter, int sent = 60, int lost = 0) => new(sent, lost, avg, avg, avg, avg, jitter);
+
+    private static NetworkInputs Inputs(AdapterKind kind = AdapterKind.Ethernet, PingStats? gw = null, PingStats? net = null,
+        int? wifi = null, IReadOnlyList<DnsResult>? dns = null, string? tcp = "Normal", bool? eee = null, Throughput? thr = null, long link = 1_000_000_000) =>
+        new(kind, gw ?? Stats(1, 0.5), net ?? Stats(15, 2), wifi, dns ?? Array.Empty<DnsResult>(), tcp, eee, thr, link);
+
+    [Fact]
+    public void Healthy_connection_reports_no_problem()
+    {
+        var f = NetworkDiagnosis.Analyze(Inputs());
+        Assert.Single(f);
+        Assert.Equal(FindingSeverity.Ok, f[0].Severity);
+    }
+
+    [Fact]
+    public void No_measure_yet_is_said_plainly()
+    {
+        var f = NetworkDiagnosis.Analyze(Inputs(net: PingStats.Empty));
+        Assert.Equal(FindingSeverity.Info, f.Single().Severity);
+    }
+
+    [Fact]
+    public void Internet_down_but_box_up_blames_provider_not_local_link()
+    {
+        var f = NetworkDiagnosis.Analyze(Inputs(net: new PingStats(10, 10, null, null, null, null, null)));
+        var p = Assert.Single(f);
+        Assert.Equal(FindingSeverity.Problem, p.Severity);
+        Assert.Contains("box", p.Title);
+        Assert.Contains("opérateur", p.Explanation);
+    }
+
+    [Fact]
+    public void Loss_toward_the_box_is_a_local_problem()
+    {
+        var f = NetworkDiagnosis.Analyze(Inputs(AdapterKind.WiFi, gw: Stats(3, 1, lost: 3), net: Stats(20, 3, lost: 3)));
+        Assert.Contains(f, x => x.Severity == FindingSeverity.Problem && x.Explanation.Contains("local"));
+        Assert.DoesNotContain(f, x => x.Title.Contains("vers Internet"));   // pas de double alerte
+    }
+
+    [Fact]
+    public void Loss_only_beyond_the_box_is_attributed_to_the_line()
+    {
+        var f = NetworkDiagnosis.Analyze(Inputs(net: Stats(20, 3, lost: 6)));
+        var p = Assert.Single(f);
+        Assert.Equal(FindingSeverity.Problem, p.Severity);
+        Assert.Contains("après elle", p.Explanation);
+    }
+
+    [Fact]
+    public void High_jitter_is_reported_with_cause()
+    {
+        var f = NetworkDiagnosis.Analyze(Inputs(net: Stats(30, 45)));
+        Assert.Contains(f, x => x.Severity == FindingSeverity.Problem && x.Title.StartsWith("Gigue"));
+    }
+
+    [Fact]
+    public void Weak_wifi_signal_is_reported()
+    {
+        var f = NetworkDiagnosis.Analyze(Inputs(AdapterKind.WiFi, wifi: 25));
+        Assert.Contains(f, x => x.Severity == FindingSeverity.Problem && x.Title.Contains("Wi-Fi"));
+        Assert.Empty(NetworkDiagnosis.Analyze(Inputs(AdapterKind.Ethernet, wifi: 25)).Where(x => x.Title.Contains("Wi-Fi")));
+    }
+
+    [Fact]
+    public void Saturated_link_is_reported_only_above_the_threshold()
+    {
+        Assert.Contains(NetworkDiagnosis.Analyze(Inputs(thr: new Throughput(900, 5))), x => x.Title.Contains("saturée"));
+        Assert.DoesNotContain(NetworkDiagnosis.Analyze(Inputs(thr: new Throughput(300, 5))), x => x.Title.Contains("saturée"));
+        Assert.DoesNotContain(NetworkDiagnosis.Analyze(Inputs(thr: new Throughput(12, 1), link: 10_000_000)), x => x.Title.Contains("saturée")); // sous 20 Mbit/s : bruit
+    }
+
+    [Fact]
+    public void Faster_dns_is_suggested_only_when_the_gain_is_real()
+    {
+        DnsResult D(string n, double ms, bool cur = false) => new(n, "1.1.1.1", ms, 6, 6, cur);
+        var big = NetworkDiagnosis.Analyze(Inputs(dns: new[] { D("Box", 80, true), D("Cloudflare", 12) }));
+        Assert.Contains(big, x => x.Title.Contains("DNS plus rapide") && x.Title.Contains("Cloudflare"));
+        var small = NetworkDiagnosis.Analyze(Inputs(dns: new[] { D("Box", 20, true), D("Cloudflare", 12) }));
+        Assert.DoesNotContain(small, x => x.Title.Contains("DNS"));
+    }
+
+    [Fact]
+    public void Dead_current_dns_is_a_problem()
+    {
+        var dns = new[] { new DnsResult("Box", "192.168.1.1", null, 0, 6, true), new DnsResult("Cloudflare", "1.1.1.1", 15, 6, 6, false) };
+        var f = NetworkDiagnosis.Analyze(Inputs(dns: dns));
+        Assert.Contains(f, x => x.Severity == FindingSeverity.Problem && x.Title.Contains("DNS"));
+    }
+
+    [Fact]
+    public void Disabled_tcp_autotuning_and_eee_are_flagged_but_never_changed()
+    {
+        var f = NetworkDiagnosis.Analyze(Inputs(tcp: "Disabled", eee: true));
+        Assert.Contains(f, x => x.Severity == FindingSeverity.Warning && x.Title.Contains("TCP"));
+        Assert.Contains(f, x => x.Severity == FindingSeverity.Info && x.Title.Contains("EEE"));
+    }
+
+    [Fact]
+    public void English_diagnosis_contains_no_french_leftovers()
+    {
+        Loc.SetLanguage("en");
+        try
+        {
+            var dns = new[] { new DnsResult("Box", "192.168.1.1", 80, 6, 6, true), new DnsResult("Cloudflare", "1.1.1.1", 12, 6, 6, false) };
+            var scenarios = new[]
+            {
+                Inputs(AdapterKind.WiFi, gw: Stats(30, 25, lost: 3), net: Stats(170, 45, lost: 6), wifi: 25, dns: dns, tcp: "Disabled", eee: true, thr: new Throughput(900, 5)),
+                Inputs(net: new PingStats(10, 10, null, null, null, null, null)),
+                Inputs(AdapterKind.WiFi, gw: new PingStats(10, 10, null, null, null, null, null), net: new PingStats(10, 10, null, null, null, null, null)),
+                Inputs(AdapterKind.Ethernet, gw: Stats(40, 1), net: Stats(90, 25), dns: new[] { new DnsResult("Box", "x", null, 0, 6, true), new DnsResult("CF", "1.1.1.1", 15, 6, 6, false) }),
+                Inputs(AdapterKind.Ethernet, dns: new[] { new DnsResult("Box", "x", 90, 6, 6, true), new DnsResult("CF", "1.1.1.1", 95, 6, 6, false) }),
+                Inputs(net: PingStats.Empty),
+                Inputs(),
+            };
+            foreach (var s in scenarios)
+                foreach (var f in NetworkDiagnosis.Analyze(s))
+                    foreach (var text in new[] { f.Title, f.Explanation, f.Advice })
+                        Assert.DoesNotMatch("[éèêàùçôîï]|votre |Votre |vers |Pertes|Gigue|Latence|Rapprochez|Vérifiez", text);
+        }
+        finally { Loc.SetLanguage("fr"); }
+    }
+}
