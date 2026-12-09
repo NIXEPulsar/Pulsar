@@ -50,7 +50,7 @@ public sealed class GameItemViewModel : ViewModelBase
     {
         try
         {
-            var f = GameLibraryService.CachedCover(Game.Id) ?? await GameLibraryService.FetchCoverAsync(Game.Id, Game.CoverUrl);
+            var f = GameLibraryService.CachedCover(Game.Id) ?? await GameLibraryService.FetchCoverAsync(Game.Id, Game.CoverUrl, Game.Name);
             if (f is null) return;
             var bi = new System.Windows.Media.Imaging.BitmapImage();
             bi.BeginInit();

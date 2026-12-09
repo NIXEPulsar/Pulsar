@@ -318,7 +318,13 @@
                                         Command="{Binding DataContext.OpenGameCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
                                     <StackPanel>
                                         <Grid Height="232">
-                                            <Rectangle RadiusX="12" RadiusY="12" Fill="#13243A" />
+                                            <Rectangle RadiusX="12" RadiusY="12">
+                                                <Rectangle.Fill>
+                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                        <GradientStop Color="#16405A" Offset="0" /><GradientStop Color="#0D1B33" Offset="0.6" /><GradientStop Color="#0A1426" Offset="1" />
+                                                    </LinearGradientBrush>
+                                                </Rectangle.Fill>
+                                            </Rectangle>
                                             <TextBlock Text="{Binding Initial}" FontSize="46" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding NoCover, Converter={StaticResource BoolToVis}}" />
                                             <Rectangle RadiusX="12" RadiusY="12" Visibility="{Binding HasCover, Converter={StaticResource BoolToVis}}">

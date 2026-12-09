@@ -376,3 +376,28 @@ public class NetworkDiagnosisTests
         finally { Loc.SetLanguage("fr"); }
     }
 }
+
+public class CoverMatchingTests
+{
+    [Theory]
+    [InlineData("Rocket League®", "Rocket League", true)]
+    [InlineData("Ghost Recon Breakpoint", "Tom Clancy's Ghost Recon® Breakpoint", true)]
+    [InlineData("Minecraft", "Minecraft Dungeons", false)]
+    [InlineData("Fortnite", "Fortnite Festival", false)]
+    [InlineData("", "Rocket League", false)]
+    [InlineData("GTA", "GTA", false)]
+    public void Strict_matching(string wanted, string candidate, bool expected) =>
+        Assert.Equal(expected, Pulsar.Core.Gaming.CoverMatching.IsSameGame(wanted, candidate));
+
+    [Fact]
+    public void Gta_is_searched_by_its_official_title() =>
+        Assert.Equal("Grand Theft Auto V", Pulsar.Core.Gaming.CoverMatching.SearchTerm("gta5", "GTA V / GTA RP"));
+
+    [Fact]
+    public void Steam_app_id_is_read_from_cdn_url()
+    {
+        Assert.Equal("1234", Pulsar.Core.Gaming.CoverMatching.SteamAppIdFromUrl("https://cdn.cloudflare.steamstatic.com/steam/apps/1234/library_600x900.jpg"));
+        Assert.Null(Pulsar.Core.Gaming.CoverMatching.SteamAppIdFromUrl("https://example.com/x.jpg"));
+        Assert.Null(Pulsar.Core.Gaming.CoverMatching.SteamAppIdFromUrl(null));
+    }
+}
