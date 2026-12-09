@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using Pulsar.Core.Network;
+using Pulsar.Core.Settings;
 
 namespace Pulsar.App.Services;
 
