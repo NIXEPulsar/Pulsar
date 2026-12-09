@@ -399,6 +399,47 @@
         </Setter>
     </Style>
 
+    <!-- Vignette de jeu de la bibliothèque (cliquable) : léger halo au survol. -->
+    <Style x:Key="GameTile" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Root" CornerRadius="16" Padding="6" BorderThickness="1" BorderBrush="Transparent" Background="Transparent">
+                        <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="#0F1B2E" />
+                            <Setter TargetName="Root" Property="BorderBrush" Value="#2AA6C4" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Root" Property="Opacity" Value="0.85" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Carte d'option de performance (le contenu dessine lui-même son cadre). -->
+    <Style x:Key="ProfileCard" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <ContentPresenter x:Name="Cp" />
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Cp" Property="Opacity" Value="0.9" /></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Cp" Property="Opacity" Value="0.75" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style TargetType="TextBox">
         <Setter Property="Background" Value="{StaticResource CardHoverBrush}" />
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />

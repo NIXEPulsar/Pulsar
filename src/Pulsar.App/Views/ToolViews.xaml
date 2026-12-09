@@ -286,10 +286,10 @@
                 <c:LTextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,6" />
                 <c:LTextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
 
-                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12" Visibility="{Binding IsLibraryOpen, Converter={StaticResource BoolToVis}}"><StackPanel>
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Actualiser" Command="{Binding ScanCommand}" />
-                        <c:LTextBlock Text="Jeux" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><c:LTextBlock Text="Ma bibliothèque" FontWeight="SemiBold" FontSize="18" /><c:LTextBlock Text="{Binding LibraryCountText}" Style="{StaticResource Muted}" FontSize="12" VerticalAlignment="Bottom" Margin="10,0,0,2" /></StackPanel>
                     </DockPanel>
                     <c:LTextBlock Text="{Binding ScanNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8" />
                     <DockPanel Margin="0,0,0,8">
@@ -310,61 +310,132 @@
                         <ContentControl Content="{Binding FilterChoice}" Margin="0,0,16,0" />
                         <ContentControl Content="{Binding SortChoice}" />
                     </WrapPanel>
-                    <ListBox ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame, Mode=TwoWay}" Background="Transparent" BorderThickness="0"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" MaxHeight="420">
-                        <ListBox.ItemContainerStyle>
-                            <Style TargetType="ListBoxItem">
-                                <Setter Property="Padding" Value="0" />
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="ListBoxItem">
-                                            <Border x:Name="Bd" BorderThickness="1" BorderBrush="Transparent" CornerRadius="9">
-                                                <ContentPresenter />
+                    <ItemsControl ItemsSource="{Binding Games}" Margin="0,6,0,0">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource GameTile}" Width="172" Margin="0,0,12,12"
+                                        Command="{Binding DataContext.OpenGameCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                    <StackPanel>
+                                        <Grid Height="232">
+                                            <Rectangle RadiusX="12" RadiusY="12" Fill="#13243A" />
+                                            <TextBlock Text="{Binding Initial}" FontSize="46" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding NoCover, Converter={StaticResource BoolToVis}}" />
+                                            <Rectangle RadiusX="12" RadiusY="12" Visibility="{Binding HasCover, Converter={StaticResource BoolToVis}}">
+                                                <Rectangle.Fill><ImageBrush ImageSource="{Binding Cover}" Stretch="UniformToFill" /></Rectangle.Fill>
+                                            </Rectangle>
+                                            <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8" Style="{StaticResource Chip}" Background="#CC07101C">
+                                                <c:LTextBlock Text="{Binding StatusText}" FontSize="11" Foreground="{StaticResource AccentBrush}" />
                                             </Border>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsSelected" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" /></Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
-                            </Style>
-                        </ListBox.ItemContainerStyle>
-                    </ListBox>
-                </StackPanel></Border>
-
-                <Border Style="{StaticResource Card}" Margin="0,0,0,12" Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}"><StackPanel>
-                    <c:LTextBlock Text="{Binding SelectedGame.Name}" FontWeight="SemiBold" FontSize="16" />
-                    <c:LTextBlock Text="{Binding SelectedGame.Advice}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,10" />
-                    <c:LTextBlock Text="Profil de performances" FontWeight="SemiBold" Margin="0,0,0,4" />
-                    <ContentControl Content="{Binding GameProfileChoice}" />
-                    <c:LTextBlock Text="{Binding GameProfileHelp}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,6" />
-                    <StackPanel Visibility="{Binding CustomVisible, Converter={StaticResource BoolToVis}}" Margin="0,0,0,8">
-                        <CheckBox Content="Préparer Windows (Mode Gaming, avec confirmation)" IsChecked="{Binding CustomPrepare}" Foreground="White" Margin="0,2" />
-                        <CheckBox Content="Afficher l'overlay" IsChecked="{Binding CustomOverlay}" Foreground="White" Margin="0,2" />
-                        <CheckBox Content="Mesurer les FPS" IsChecked="{Binding CustomFps}" Foreground="White" Margin="0,2" />
-                    </StackPanel>
-                    <TextBlock Text="{Binding SelectedGame.LastLaunchText}" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,2" />
-                    <TextBlock Text="{Binding PcStatusText, Mode=OneWay}" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,10" />
-                    <WrapPanel Margin="0,0,0,6">
-                        <Button Style="{StaticResource PrimaryButton}" Content="LANCER" Command="{Binding LaunchCommand}" Margin="0,0,10,8" />
-                        <Button Style="{StaticResource GhostButton}" Content="Lancer sans optimisation" Command="{Binding LaunchDirectCommand}" Margin="0,0,10,8" />
-                        <Button Style="{StaticResource GhostButton}" Content="Retirer de la bibliothèque" Command="{Binding RemoveGameCommand}" Margin="0,0,10,8" />
-                    </WrapPanel>
-                    <c:LTextBlock Text="{Binding LaunchText}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                    <ItemsControl ItemsSource="{Binding LaunchSteps}" Margin="0,0,0,10">
-                        <ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,1" /></DataTemplate></ItemsControl.ItemTemplate>
+                                            <Button Content="{Binding Star}" FontSize="18" Padding="6,2" Background="#99050A12" BorderThickness="0" Foreground="{StaticResource AccentBrush}"
+                                                    Cursor="Hand" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6"
+                                                    Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                        </Grid>
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" Margin="2,8,2,0" />
+                                        <c:LTextBlock Text="{Binding SourceText}" Style="{StaticResource Muted}" FontSize="11" Margin="2,0,2,2" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <WrapPanel>
-                        <Button Style="{StaticResource PrimaryButton}" Content="MESURER LES FPS" Command="{Binding MeasureCommand}" Margin="0,0,10,8" />
-                        <Button Style="{StaticResource GhostButton}" Content="Arrêter la mesure" Command="{Binding StopCommand}" Margin="0,0,10,8" />
-                        <Button Style="{StaticResource GhostButton}" Content="GPU hautes performances pour ce jeu…" Command="{Binding GpuPreferenceCommand}" Margin="0,0,10,8" />
-                    </WrapPanel>
-                    <c:LTextBlock Text="Le jeu doit être lancé pour être mesuré. Aucun fichier du jeu n'est modifié." Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,8" />
-                    <c:LTextBlock Text="Profil d'overlay de ce jeu" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,4" />
-                    <ContentControl Content="{Binding GameOverlayChoice}" />
+                    <c:LTextBlock Text="Aucun jeu trouvé. Cliquez sur Actualiser, ou ajoutez un jeu à la main." Style="{StaticResource Muted}" FontSize="12" Margin="0,8,0,0"
+                                  Visibility="{Binding HasNoGames, Converter={StaticResource BoolToVis}}" />
+
                 </StackPanel></Border>
 
-                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                <StackPanel Visibility="{Binding IsDetailOpen, Converter={StaticResource BoolToVis}}">
+                    <Button Style="{StaticResource GhostButton}" Content="← Bibliothèque" Command="{Binding BackCommand}" HorizontalAlignment="Left" Margin="0,0,0,12" />
+                    <Border Style="{StaticResource GlowCard}" Margin="0,0,0,16" Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                            <Grid Width="150" Height="225" Margin="0,0,20,0" VerticalAlignment="Top">
+                                <Rectangle RadiusX="12" RadiusY="12" Fill="#13243A" />
+                                <TextBlock Text="{Binding SelectedGame.Initial}" FontSize="52" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding SelectedGame.NoCover, Converter={StaticResource BoolToVis}}" />
+                                <Rectangle RadiusX="12" RadiusY="12" Visibility="{Binding SelectedGame.HasCover, Converter={StaticResource BoolToVis}}">
+                                    <Rectangle.Fill><ImageBrush ImageSource="{Binding SelectedGame.Cover}" Stretch="UniformToFill" /></Rectangle.Fill>
+                                </Rectangle>
+                            </Grid>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="{Binding SelectedGame.Name}" FontSize="26" FontWeight="Bold" TextWrapping="Wrap" />
+                                <WrapPanel Margin="0,6,0,8">
+                                    <Border Style="{StaticResource Chip}" Margin="0,0,8,0"><c:LTextBlock Text="{Binding SelectedGame.StatusText}" FontSize="12" Foreground="{StaticResource AccentBrush}" /></Border>
+                                    <c:LTextBlock Text="{Binding SelectedGame.SourceText}" Style="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" />
+                                </WrapPanel>
+                                <c:LTextBlock Text="{Binding SelectedGame.Advice}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                <TextBlock Text="{Binding SelectedGame.LastLaunchText}" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,2" />
+                                <TextBlock Text="{Binding PcStatusText, Mode=OneWay}" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,12" />
+                                <WrapPanel>
+                                    <Button Style="{StaticResource PrimaryButton}" Content="LANCER" Command="{Binding LaunchCommand}" Margin="0,0,10,8" />
+                                    <Button Style="{StaticResource GhostButton}" Content="Lancer sans optimisation" Command="{Binding LaunchDirectCommand}" Margin="0,0,10,8" />
+                                    <Button Style="{StaticResource GhostButton}" Content="{Binding SelectedGame.Star}" Command="{Binding ToggleFavoriteCommand}" Margin="0,0,10,8" />
+                                </WrapPanel>
+                                <c:LTextBlock Text="{Binding LaunchText}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                <ItemsControl ItemsSource="{Binding LaunchSteps}">
+                                    <ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,1" /></DataTemplate></ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <c:LTextBlock Text="Options de performance" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,2" />
+                    <c:LTextBlock Text="Choisissez ce que PULSAR fait à chaque lancement de ce jeu. Tout est confirmé avant modification et annulable." Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10" />
+                    <ItemsControl ItemsSource="{Binding ProfileCards}" Margin="0,0,0,4">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource ProfileCard}" Width="236" Margin="0,0,12,12"
+                                        Command="{Binding DataContext.SelectProfileCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                    <Border CornerRadius="14" BorderThickness="1.5" Padding="16,14">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="BorderBrush" Value="#1F3A52" />
+                                                <Setter Property="Background" Value="#0D1626" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                        <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                                        <Setter Property="Background" Value="#0F2733" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <TextBlock DockPanel.Dock="Right" Text="●" Foreground="{StaticResource AccentBrush}" Visibility="{Binding IsSelected, Converter={StaticResource BoolToVis}}" />
+                                                <c:LTextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" />
+                                            </DockPanel>
+                                            <c:LTextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,8" />
+                                            <ItemsControl ItemsSource="{Binding Lines}">
+                                                <ItemsControl.ItemTemplate><DataTemplate><c:LTextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap" Margin="0,1" /></DataTemplate></ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel Visibility="{Binding CustomVisible, Converter={StaticResource BoolToVis}}" Margin="0,0,0,12">
+                        <CheckBox Content="Préparer Windows (Mode Gaming, avec confirmation)" IsChecked="{Binding CustomPrepare}" Margin="0,2" />
+                        <CheckBox Content="Afficher l'overlay" IsChecked="{Binding CustomOverlay}" Margin="0,2" />
+                        <CheckBox Content="Mesurer les FPS" IsChecked="{Binding CustomFps}" Margin="0,2" />
+                    </StackPanel>
+
+                    <Border Style="{StaticResource Card}" Margin="0,4,0,12"><StackPanel>
+                        <c:LTextBlock Text="Mesure et overlay" FontWeight="SemiBold" />
+                        <WrapPanel Margin="0,8,0,0">
+                            <Button Style="{StaticResource PrimaryButton}" Content="MESURER LES FPS" Command="{Binding MeasureCommand}" Margin="0,0,10,8" />
+                            <Button Style="{StaticResource GhostButton}" Content="Arrêter la mesure" Command="{Binding StopCommand}" Margin="0,0,10,8" />
+                            <Button Style="{StaticResource GhostButton}" Content="GPU hautes performances pour ce jeu…" Command="{Binding GpuPreferenceCommand}" Margin="0,0,10,8" />
+                        </WrapPanel>
+                        <c:LTextBlock Text="Le jeu doit être lancé pour être mesuré. Aucun fichier du jeu n'est modifié." Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,8" />
+                        <c:LTextBlock Text="Profil d'overlay de ce jeu" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,4" />
+                        <ContentControl Content="{Binding GameOverlayChoice}" />
+                    </StackPanel></Border>
+                    <Button Style="{StaticResource GhostButton}" Content="Retirer de la bibliothèque" Command="{Binding RemoveGameCommand}" HorizontalAlignment="Left" Margin="0,0,0,12" />
+                </StackPanel>
+
+                
+<Border Style="{StaticResource Card}" Margin="0,0,0,12" Visibility="{Binding IsLibraryOpen, Converter={StaticResource BoolToVis}}"><StackPanel>
                     <c:LTextBlock Text="Mesurer un autre programme" FontWeight="SemiBold" />
                     <c:LTextBlock Text="Pour un jeu non reconnu, un émulateur ou n'importe quelle application ouverte : lancez-la, actualisez la liste, choisissez-la." Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8" />
                     <WrapPanel Margin="0,0,0,8">
@@ -375,7 +446,7 @@
                     <c:LTextBlock Text="{Binding OtherNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0" />
                 </StackPanel></Border>
 
-                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12" Visibility="{Binding IsLibraryOpen, Converter={StaticResource BoolToVis}}"><StackPanel>
                     <c:LTextBlock Text="Chaîne de mesure FPS" FontWeight="SemiBold" />
                     <c:LTextBlock Text="{Binding DiagHeadline}" FontSize="15" TextWrapping="Wrap" Margin="0,4,0,2" />
                     <c:LTextBlock Text="{Binding DiagDetail}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10" />
@@ -417,7 +488,7 @@
                     <c:LTextBlock Text="{Binding PresentMonNote}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0" />
                 </StackPanel></Border>
 
-                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12" Visibility="{Binding IsLibraryOpen, Converter={StaticResource BoolToVis}}"><StackPanel>
                     <c:LTextBlock Text="Mode Gaming" FontWeight="SemiBold" />
                     <c:LTextBlock Text="{Binding GamingModeNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,10" />
                     <WrapPanel>
@@ -426,7 +497,7 @@
                     </WrapPanel>
                 </StackPanel></Border>
 
-                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12" Visibility="{Binding IsLibraryOpen, Converter={StaticResource BoolToVis}}"><StackPanel>
                     <c:LTextBlock Text="{Binding AdviceTitle}" FontWeight="SemiBold" />
                     <c:LTextBlock Text="Réglages à faire dans le jeu : PULSAR ne modifie aucun fichier de jeu et ne promet aucun gain sans mesure." Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8" />
                     <ItemsControl ItemsSource="{Binding AdviceLines}">
@@ -441,7 +512,7 @@
                     </ItemsControl>
                 </StackPanel></Border>
 
-                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12" Visibility="{Binding IsLibraryOpen, Converter={StaticResource BoolToVis}}"><StackPanel>
                     <c:LTextBlock Text="Détecteur de goulot d'étranglement" FontWeight="SemiBold" />
                     <c:LTextBlock Text="{Binding BottleneckNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,10" />
                     <Button Style="{StaticResource GhostButton}" Content="Analyser" Command="{Binding BottleneckCommand}" HorizontalAlignment="Left" Margin="0,0,0,8" />
@@ -461,7 +532,7 @@
                     </ItemsControl>
                 </StackPanel></Border>
 
-                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12" Visibility="{Binding IsLibraryOpen, Converter={StaticResource BoolToVis}}"><StackPanel>
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Vider l'historique" Command="{Binding ClearSessionsCommand}" />
                         <c:LTextBlock Text="Historique des sessions de jeu" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -474,7 +545,7 @@
                     </ItemsControl>
                 </StackPanel></Border>
 
-                <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12" Visibility="{Binding IsLibraryOpen, Converter={StaticResource BoolToVis}}"><StackPanel>
                     <c:LTextBlock Text="Overlay" FontWeight="SemiBold" />
                     <c:LTextBlock Text="{Binding HotkeyStatus}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,2" />
                     <c:LTextBlock Text="{Binding OverlayLimitNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10" />

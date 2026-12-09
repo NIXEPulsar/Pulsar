@@ -55,7 +55,7 @@ public sealed class GameItemViewModel : ViewModelBase
             var bi = new System.Windows.Media.Imaging.BitmapImage();
             bi.BeginInit();
             bi.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
-            bi.DecodePixelWidth = 120;
+            bi.DecodePixelWidth = 340;
             bi.UriSource = new Uri(f);
             bi.EndInit();
             bi.Freeze();
@@ -79,6 +79,19 @@ public sealed class GameItemViewModel : ViewModelBase
     public string SourceText => Game.Installed ? Game.Source : "Profil PULSAR";
     public string Advice => KnownGames.All.FirstOrDefault(k => k.Id == Game.Id)?.Advice
                             ?? "Profil générique : PULSAR mesure ce jeu sans aucune modification de ses fichiers.";
+}
+
+/// <summary>Une carte « option de performance » de la page d'un jeu : ce que PULSAR fera à chaque lancement.</summary>
+public sealed class ProfileCardViewModel : ViewModelBase
+{
+    private bool _selected;
+    public ProfileCardViewModel(GameProfileKind kind, string title, string description, IReadOnlyList<string> lines, bool selected)
+    { Kind = kind; Title = title; Description = description; Lines = lines; _selected = selected; }
+    public GameProfileKind Kind { get; }
+    public string Title { get; }
+    public string Description { get; }
+    public IReadOnlyList<string> Lines { get; }
+    public bool IsSelected { get => _selected; set => Set(ref _selected, value); }
 }
 
 public sealed class GamingViewModel : PageViewModel
@@ -115,6 +128,9 @@ public sealed class GamingViewModel : PageViewModel
         RefreshOtherCommand = new RelayCommand(_ => _ = RefreshOtherAsync());
         MeasureOtherCommand = new RelayCommand(_ => _ = MeasureOtherAsync(), _ => _otherChoice.SelectedValue is string && !_busy);
         ScanCommand = new RelayCommand(_ => _ = ScanAsync(), _ => !_scanning);
+        OpenGameCommand = new RelayCommand(p => { if (p is GameItemViewModel g) { SelectedGame = g; IsDetailOpen = true; } });
+        BackCommand = new RelayCommand(_ => IsDetailOpen = false);
+        SelectProfileCommand = new RelayCommand(p => { if (p is ProfileCardViewModel c) _gameProfileChoice.Select(c.Kind); });
         ToggleFavoriteCommand = new RelayCommand(p => ToggleFavorite(p as GameItemViewModel ?? SelectedGame));
         RemoveGameCommand = new RelayCommand(_ => RemoveSelected(), _ => SelectedGame is not null);
         AddManualCommand = new RelayCommand(_ => AddManual());
@@ -157,6 +173,17 @@ public sealed class GamingViewModel : PageViewModel
     public ObservableCollection<GameItemViewModel> Games { get; } = new();
     public ObservableCollection<string> LaunchSteps { get; } = new();
     public ICommand ToggleFavoriteCommand { get; }
+    public ICommand OpenGameCommand { get; }
+    public ICommand BackCommand { get; }
+    public ICommand SelectProfileCommand { get; }
+    public ObservableCollection<ProfileCardViewModel> ProfileCards { get; } = new();
+
+    private bool _detailOpen;
+    /// <summary>Vrai : la page d'un jeu est ouverte ; faux : la bibliothèque (grille de jaquettes) est affichée.</summary>
+    public bool IsDetailOpen { get => _detailOpen; set { if (Set(ref _detailOpen, value)) OnPropertyChanged(nameof(IsLibraryOpen)); } }
+    public bool IsLibraryOpen => !_detailOpen;
+    public bool HasNoGames => Games.Count == 0;
+    public string LibraryCountText => Games.Count == 1 ? Pulsar.Core.Localization.Loc.T("1 jeu") : Pulsar.Core.Localization.Loc.F("{0} jeux", Games.Count);
     public ICommand RemoveGameCommand { get; }
     public ICommand AddManualCommand { get; }
     public ICommand LaunchCommand { get; }
@@ -193,6 +220,8 @@ public sealed class GamingViewModel : PageViewModel
             else { var n = new GameItemViewModel(g, data); Games.Add(n); _ = n.LoadCoverAsync(); }
         }
         SelectedGame = Games.FirstOrDefault(g => g.Game.Id == keep) ?? Games.FirstOrDefault(g => g.Game.Installed) ?? Games.FirstOrDefault();
+        if (_detailOpen && (keep is null || SelectedGame?.Game.Id != keep)) IsDetailOpen = false;
+        OnPropertyChanged(nameof(HasNoGames)); OnPropertyChanged(nameof(LibraryCountText));
         RefreshRunning();
     }
 
@@ -214,6 +243,7 @@ public sealed class GamingViewModel : PageViewModel
         _ctx.Library.Data.Hidden.Add(g.Game.Id);
         _ctx.Library.Data.Manual.RemoveAll(m => LibraryUserData.ManualId(m.ExePath) == g.Game.Id);
         _ctx.Library.Save();
+        IsDetailOpen = false;
         ApplyView();
         Message = $"« {g.Name} » retiré de la bibliothèque (le jeu reste installé).";
     }
@@ -247,11 +277,30 @@ public sealed class GamingViewModel : PageViewModel
             _ctx.Library.Data.Profiles[sel.Game.Id] = k;
             _ctx.Library.Save();
             sel.SyncFrom(_ctx.Library.Data);
+            foreach (var c in ProfileCards) c.IsSelected = c.Kind == k;
             OnPropertyChanged(nameof(GameProfileHelp));
             OnPropertyChanged(nameof(CustomVisible));
         };
+        RebuildProfileCards(current);
         OnPropertyChanged(nameof(GameProfileChoice)); OnPropertyChanged(nameof(GameProfileHelp)); OnPropertyChanged(nameof(CustomVisible));
         OnPropertyChanged(nameof(CustomPrepare)); OnPropertyChanged(nameof(CustomOverlay)); OnPropertyChanged(nameof(CustomFps));
+    }
+
+    private void RebuildProfileCards(GameProfileKind current)
+    {
+        static string Line(bool on, string what) => (on ? "✓ " : "– ") + what;
+        IReadOnlyList<string> Lines(GameProfileKind k)
+        {
+            if (k == GameProfileKind.Custom) return new[] { "Vous choisissez chaque option ci-dessous" };
+            var f = GameProfiles.For(k, null);
+            return new[] { Line(f.PrepareWindows, f.PrepareWindows ? "Mode Gaming (confirmé, annulable)" : "Windows reste inchangé"),
+                           Line(f.ShowOverlay, f.ShowOverlay ? "Overlay affiché" : "Pas d'overlay"),
+                           Line(f.MeasureFps, f.MeasureFps ? "Mesure des FPS" : "Pas de mesure des FPS") };
+        }
+        ProfileCards.Clear();
+        foreach (var (k, title) in new[] { (GameProfileKind.Performance, "Performance maximale"), (GameProfileKind.Balanced, "Équilibré"),
+                                           (GameProfileKind.Quality, "Qualité graphique"), (GameProfileKind.Custom, "Personnalisé") })
+            ProfileCards.Add(new ProfileCardViewModel(k, title, GameProfiles.Describe(k), Lines(k), k == current));
     }
 
     public bool CustomVisible => SelectedGame is { } g && _ctx.Library.Data.ProfileOf(g.Game.Id) == GameProfileKind.Custom;
