@@ -59,6 +59,9 @@ public static class PowerPlans
     }
 
     /// <summary>Vrai si le PC possède une batterie (portable) : un plan « performances » y réduit l'autonomie.</summary>
+    /// <summary>Vrai si le PC fonctionne actuellement sur batterie (non branché).</summary>
+    public static bool IsOnBattery() => GetSystemPowerStatus(out var s) && s.AcLineStatus == 0;
+
     public static bool HasBattery() => GetSystemPowerStatus(out var s) && (s.BatteryFlag & 128) == 0 && s.BatteryFlag != 255;
 
     private static string FriendlyName(Guid id)

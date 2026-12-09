@@ -98,6 +98,7 @@ public sealed class PulsarBoostViewModel : PageViewModel
         : base(title, icon, description, ImplementationState.Implemented)
     {
         _ctx = ctx;
+        Fps = new FpsCheckViewModel(ctx);
         Profile = new ChoiceGroup(Pulsar.Core.Optimization.OptimizationProfiles.All.Select(p => (p.Name, (object)p.Key)),
             Pulsar.Core.Optimization.OptimizationProfiles.Get(ctx.Settings.Current.OptimizationProfile).Key);
         Profile.Changed += v =>
@@ -112,6 +113,9 @@ public sealed class PulsarBoostViewModel : PageViewModel
         SelectNoneCommand = new RelayCommand(_ => { foreach (var i in Items) i.IsSelected = false; });
         NewAnalysisCommand = new RelayCommand(_ => _ = AnalyzeAsync(), _ => !_isBusy);
     }
+
+    /// <summary>Vérification FPS : ce qui, sur ce PC, coûte réellement des images par seconde.</summary>
+    public FpsCheckViewModel Fps { get; }
 
     public ObservableCollection<OptimizationItemViewModel> Items { get; } = new();
 
@@ -169,7 +173,7 @@ public sealed class PulsarBoostViewModel : PageViewModel
     protected override void OnActiveChanged()
     {
         // Analyse automatique à la première visite : l'utilisateur n'a rien à cliquer avant d'optimiser.
-        if (IsActive && !_analyzedOnce && !_isBusy) _ = AnalyzeAsync();
+        if (IsActive && !_analyzedOnce && !_isBusy) { _ = AnalyzeAsync(); _ = Fps.CheckAsync(); }
     }
 
     private void RecountSelection()
@@ -190,7 +194,7 @@ public sealed class PulsarBoostViewModel : PageViewModel
             var (results, choices) = await Task.Run(async () =>
             {
                 // Les réglages réseau (« network.* ») se proposent dans la page Network, pas ici.
-                var res = (await _ctx.Engine.AnalyzeAsync()).Where(r => !r.Optimization.Id.StartsWith("network.", StringComparison.Ordinal)).ToList();
+                var res = (await _ctx.Engine.AnalyzeAsync()).Where(r => !r.Optimization.Id.StartsWith("network.", StringComparison.Ordinal) && !r.Optimization.Id.StartsWith("display.", StringComparison.Ordinal)).ToList();
                 var ch = new Dictionary<string, IReadOnlyList<OptionChoice>>();
                 foreach (var (o, _) in res)
                     if (o is IChoiceOptimization c) { try { ch[o.Id] = c.GetChoices(); } catch (Exception ex) { App.Log("Choix " + o.Id + " : " + ex.Message); } }

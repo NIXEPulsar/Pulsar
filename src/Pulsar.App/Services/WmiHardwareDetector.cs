@@ -34,7 +34,7 @@ public sealed class WmiHardwareDetector : IHardwareDetector
 
     // ---------- Utilitaires WMI ----------
 
-    private static List<ManagementBaseObject> Query(string wql, string scope = @"root\cimv2")
+    internal static List<ManagementBaseObject> Query(string wql, string scope = @"root\cimv2")
     {
         var list = new List<ManagementBaseObject>();
         try

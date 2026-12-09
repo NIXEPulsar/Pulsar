@@ -404,3 +404,112 @@ public class CoverMatchingTests
         Assert.Null(Pulsar.Core.Gaming.CoverMatching.SteamAppIdFromUrl(null));
     }
 }
+
+public class FpsAdvisorTests
+{
+    private static Pulsar.Core.Analysis.FpsCheckInputs Inputs(int? cur = null, int? max = null, int? cfg = null, int? rated = null, int? mods = null,
+        bool laptop = false, bool battery = false, Pulsar.Core.Analysis.PowerPlanKind plan = Pulsar.Core.Analysis.PowerPlanKind.HighPerformance,
+        bool dual = false, params Pulsar.Core.Analysis.GameDriveInfo[] drives) =>
+        new(cur, max, cfg, rated, mods, laptop, battery, plan, dual, drives);
+
+    private static string[] Ids(Pulsar.Core.Analysis.FpsCheckInputs i) => Pulsar.Core.Analysis.FpsAdvisor.Analyze(i).Select(f => f.Id).ToArray();
+
+    [Fact]
+    public void Nothing_is_invented_when_nothing_is_known() => Assert.Empty(Ids(Inputs()));
+
+    [Fact]
+    public void Well_configured_pc_gets_no_finding() =>
+        Assert.Empty(Ids(Inputs(cur: 144, max: 144, cfg: 3200, rated: 3200, mods: 2)));
+
+    [Fact]
+    public void Display_below_its_maximum_is_high_impact_and_fixable()
+    {
+        var f = Pulsar.Core.Analysis.FpsAdvisor.Analyze(Inputs(cur: 60, max: 144)).Single();
+        Assert.Equal("display.refresh", f.Id);
+        Assert.Equal(Pulsar.Core.Analysis.FpsImpact.High, f.Impact);
+        Assert.Equal(Pulsar.Core.Analysis.FpsFixKind.Auto, f.FixKind);
+        Assert.Equal("display.refresh-rate", f.FixOptimizationId);
+        Assert.Contains("60 Hz", f.Found); Assert.Contains("144 Hz", f.Found);
+    }
+
+    [Fact]
+    public void Small_refresh_difference_is_not_worth_reporting() => Assert.Empty(Ids(Inputs(cur: 60, max: 75)));
+
+    [Fact]
+    public void Ram_running_below_rated_speed_is_reported_as_manual_bios_change()
+    {
+        var f = Pulsar.Core.Analysis.FpsAdvisor.Analyze(Inputs(cfg: 2133, rated: 3200)).Single();
+        Assert.Equal("ram.profile", f.Id);
+        Assert.Equal(Pulsar.Core.Analysis.FpsFixKind.Manual, f.FixKind);
+        Assert.Null(f.FixOptimizationId);
+    }
+
+    [Fact]
+    public void Ram_close_to_rated_speed_is_fine() => Assert.Empty(Ids(Inputs(cfg: 3000, rated: 3200)));
+
+    [Fact]
+    public void Single_module_only_matters_on_a_desktop()
+    {
+        Assert.Contains("ram.single", Ids(Inputs(mods: 1)));
+        Assert.DoesNotContain("ram.single", Ids(Inputs(mods: 1, laptop: true)));
+    }
+
+    [Fact]
+    public void Power_saver_plugged_in_is_high_impact_but_not_on_battery()
+    {
+        Assert.Contains("power.saver", Ids(Inputs(plan: Pulsar.Core.Analysis.PowerPlanKind.PowerSaver)));
+        Assert.Empty(Ids(Inputs(plan: Pulsar.Core.Analysis.PowerPlanKind.PowerSaver, battery: true)));
+    }
+
+    [Fact]
+    public void Balanced_plan_is_only_a_low_impact_suggestion()
+    {
+        var f = Pulsar.Core.Analysis.FpsAdvisor.Analyze(Inputs(plan: Pulsar.Core.Analysis.PowerPlanKind.Balanced)).Single();
+        Assert.Equal(Pulsar.Core.Analysis.FpsImpact.Low, f.Impact);
+        Assert.Equal("power.high-performance", f.FixOptimizationId);
+    }
+
+    [Fact]
+    public void Games_on_hdd_and_dual_gpu_laptop_are_listed_most_important_first()
+    {
+        var i = Inputs(cur: 60, max: 144, laptop: true, dual: true, drives: new Pulsar.Core.Analysis.GameDriveInfo("Forza", true));
+        var ids = Ids(i);
+        Assert.Equal(new[] { "display.refresh", "storage.hdd", "gpu.dual" }, ids);
+    }
+
+    [Fact]
+    public void Games_on_ssd_are_not_reported() =>
+        Assert.Empty(Ids(Inputs(drives: new Pulsar.Core.Analysis.GameDriveInfo("Forza", false))));
+}
+
+public class DisplayAndGpuTests
+{
+    private static Pulsar.Core.Analysis.DisplayMode M(int w, int h, int hz, int bpp = 32, bool il = false) => new(w, h, bpp, hz, il);
+
+    [Fact]
+    public void Max_refresh_is_taken_at_the_current_resolution_only()
+    {
+        var cur = M(1920, 1080, 60);
+        var modes = new[] { M(1920, 1080, 60), M(1920, 1080, 144), M(1920, 1080, 120), M(2560, 1440, 240), M(1920, 1080, 165, 16), M(1920, 1080, 200, 32, true) };
+        Assert.Equal(144, Pulsar.Core.Analysis.DisplayModes.MaxHzFor(cur, modes));
+    }
+
+    [Fact]
+    public void Default_hardware_frequency_value_is_ignored() =>
+        Assert.Null(Pulsar.Core.Analysis.DisplayModes.MaxHzFor(M(1920, 1080, 60), new[] { M(1920, 1080, 0), M(1920, 1080, 1) }));
+
+    [Theory]
+    [InlineData("Intel(R) UHD Graphics 630", true, false)]
+    [InlineData("Intel(R) Iris(R) Xe Graphics", true, false)]
+    [InlineData("AMD Radeon(TM) Graphics", true, false)]
+    [InlineData("NVIDIA GeForce RTX 4060 Laptop GPU", false, true)]
+    [InlineData("AMD Radeon RX 7800 XT", false, true)]
+    [InlineData("Intel(R) Arc(TM) A770 Graphics", false, true)]
+    [InlineData("Microsoft Basic Display Adapter", false, false)]
+    [InlineData("", false, false)]
+    public void Gpus_are_classified(string name, bool integrated, bool discrete)
+    {
+        Assert.Equal(integrated, Pulsar.Core.Analysis.GpuClassifier.IsIntegrated(name));
+        Assert.Equal(discrete, Pulsar.Core.Analysis.GpuClassifier.IsDiscrete(name));
+    }
+}
