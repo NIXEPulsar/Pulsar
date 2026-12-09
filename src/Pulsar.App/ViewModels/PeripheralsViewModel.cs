@@ -34,7 +34,8 @@ public sealed class AudioRowViewModel : ViewModelBase, IDisposable
     public string VolumeText => ((int)Math.Round(_volume)).ToString(Loc.Culture) + " %";
     public bool Muted { get => _muted; set { if (Set(ref _muted, value) && !_loading) _ep.Muted = value; } }
     public double Level { get => _level; private set => Set(ref _level, value); }
-    public void UpdateLevel() => Level = _muted ? 0 : _ep.Level();
+    // Échelle d'affichage : le pic réel est linéaire, la racine rend la barre lisible à voix normale (comme un vumètre de console).
+    public void UpdateLevel() => Level = _muted ? 0 : Math.Sqrt(Math.Clamp(_ep.Level(), 0, 100) / 100.0) * 100.0;
     public void Dispose() => _ep.Dispose();
 }
 
@@ -191,11 +192,25 @@ public sealed class PeripheralsViewModel : PageViewModel
         Microphones.Clear(); Speakers.Clear();
     }
 
+    private static T Safe<T>(string what, Func<T> read, T fallback, List<string> errors)
+    {
+        try { return read(); }
+        catch (Exception ex) { App.Log($"Périphériques : lecture « {what} » : {ex}"); errors.Add($"{what} ({ex.GetType().Name} : {ex.Message})"); return fallback; }
+    }
+
     private async Task RefreshAsync()
     {
         try
         {
-            var (mics, outs, pads, devices) = await Task.Run(() => (AudioEndpoint.List(true), AudioEndpoint.List(false), Gamepads.Read(), PeripheralList.Read()));
+            var (mics, outs, pads, devices, errors) = await Task.Run(() =>
+            {
+                var errs = new List<string>();
+                return (Safe("micros", () => AudioEndpoint.List(true), new List<AudioEndpoint>(), errs),
+                        Safe("sorties audio", () => AudioEndpoint.List(false), new List<AudioEndpoint>(), errs),
+                        Safe("manettes", () => Gamepads.Read(), (IReadOnlyList<Gamepads.Slot>)new List<Gamepads.Slot>(), errs),
+                        Safe("appareils", () => PeripheralList.Read(), (IReadOnlyList<PeripheralEntry>)new List<PeripheralEntry>(), errs),
+                        errs);
+            });
             DisposeAudio();
             foreach (var m in mics) Microphones.Add(new AudioRowViewModel(m));
             foreach (var o in outs) Speakers.Add(new AudioRowViewModel(o));
@@ -205,6 +220,7 @@ public sealed class PeripheralsViewModel : PageViewModel
             foreach (var d in devices) Devices.Add(new DeviceRowViewModel(d));
             OnPropertyChanged(nameof(NoMicrophones)); OnPropertyChanged(nameof(NoSpeakers)); OnPropertyChanged(nameof(NoPads));
             RefreshUsb();
+            if (errors.Count > 0) Message = Loc.T("Lecture partielle : ") + string.Join(" · ", errors);
         }
         catch (Exception ex)
         {

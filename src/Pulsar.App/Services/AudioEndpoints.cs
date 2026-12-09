@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using NAudio.CoreAudioApi;
+using Pulsar.Core.Localization;
 
 namespace Pulsar.App.Services;
 
@@ -14,7 +15,15 @@ public sealed class AudioEndpoint : IDisposable
         IsInput = isInput;
         IsDefault = isDefault;
         Id = device.ID;
-        Name = device.FriendlyName;
+        Name = SafeName(device);
+    }
+
+    // Certains pilotes (cartes son virtuelles, mélangeurs) renvoient un nom illisible : on ne laisse jamais cela bloquer la liste.
+    private static string SafeName(MMDevice d)
+    {
+        try { var n = d.FriendlyName; if (!string.IsNullOrWhiteSpace(n)) return n; } catch (Exception) { /* pilote : nom illisible */ }
+        try { var n = d.DeviceFriendlyName; if (!string.IsNullOrWhiteSpace(n)) return n; } catch (Exception) { /* idem */ }
+        return Loc.T("Périphérique audio");
     }
 
     public string Id { get; }
@@ -41,7 +50,8 @@ public sealed class AudioEndpoint : IDisposable
         try { return (int)Math.Round(_device.AudioMeterInformation.MasterPeakValue * 100); } catch (Exception ex) when (IsGone(ex)) { return 0; }
     }
 
-    private static bool IsGone(Exception ex) => ex is COMException or InvalidOperationException or ObjectDisposedException;
+    // Un périphérique débranché ou un pilote qui répond mal ne doit jamais faire planter l'écran.
+    private static bool IsGone(Exception ex) => ex is not (OutOfMemoryException or StackOverflowException);
 
     public void Dispose() { try { _device.Dispose(); } catch (Exception ex) when (IsGone(ex)) { } }
 
@@ -55,11 +65,14 @@ public sealed class AudioEndpoint : IDisposable
             var flow = inputs ? DataFlow.Capture : DataFlow.Render;
             string? defaultId = null;
             try { using var d = enumerator.GetDefaultAudioEndpoint(flow, Role.Multimedia); defaultId = d.ID; }
-            catch (COMException) { /* aucun périphérique par défaut */ }
+            catch (Exception) { /* aucun périphérique par défaut */ }
             foreach (var d in enumerator.EnumerateAudioEndPoints(flow, DeviceState.Active))
-                result.Add(new AudioEndpoint(d, inputs, d.ID == defaultId));
+            {
+                try { result.Add(new AudioEndpoint(d, inputs, d.ID == defaultId)); }
+                catch (Exception ex) { App.Log("Audio : un périphérique est ignoré : " + ex.Message); try { d.Dispose(); } catch (Exception) { /* déjà libéré */ } }
+            }
         }
-        catch (Exception ex) when (ex is COMException or InvalidOperationException)
+        catch (Exception ex)
         {
             App.Log("Audio : lecture des périphériques impossible : " + ex.Message);
         }

@@ -1136,5 +1136,11 @@ public static class EnglishCatalog
         ("Choisir une image pour ce jeu", "Choose an image for this game"),
         ("Image refusée : choisissez un fichier PNG, JPG ou BMP de moins de 20 Mo.", "Image refused: choose a PNG, JPG or BMP file under 20 MB."),
         ("Image de « {0} » mise à jour.", "Image of “{0}” updated."),
+        ("Périphérique audio", "Audio device"),
+        ("Lecture partielle : ", "Partial reading: "),
+        ("Console audio", "Audio console"),
+        ("ENTRÉES · MICROS", "INPUTS · MICROPHONES"),
+        ("SORTIES · HAUT-PARLEURS ET CASQUES", "OUTPUTS · SPEAKERS AND HEADSETS"),
+        ("Faites glisser le curseur pour régler le volume ; la barre à gauche montre le niveau en direct.", "Drag the fader to set the volume; the bar on its left shows the live level."),
     };
 }

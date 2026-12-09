@@ -373,22 +373,20 @@
 
     <!-- NETWORK -->
     <!-- Périphériques : audio, souris, clavier, manettes, appareils -->
-    <DataTemplate x:Key="AudioRowTemplate">
-        <Grid Margin="0,0,0,12">
-            <Grid.RowDefinitions><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
-            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                <TextBlock Text="{Binding DefaultText}" Foreground="{StaticResource AccentBrush}" FontSize="11" Margin="8,2,0,0" VerticalAlignment="Center" />
+    <!-- Console audio : une tranche par micro ou par sortie (vumètre, curseur vertical, bouton Muet), comme un mélangeur -->
+    <DataTemplate x:Key="AudioStripTemplate">
+        <Border Width="132" Margin="0,0,12,12" Padding="10,10,10,12" CornerRadius="14" Background="#14FFFFFF" BorderBrush="#26FFFFFF" BorderThickness="1">
+            <StackPanel>
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Height="34" ToolTip="{Binding Name}" />
+                <TextBlock Text="{Binding DefaultText}" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="SemiBold" Height="16" Margin="0,2,0,6" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Height="210">
+                    <c:LevelMeter Value="{Binding Level}" Width="14" Margin="0,0,10,0" />
+                    <Slider Style="{StaticResource FaderSlider}" Minimum="0" Maximum="100" Value="{Binding Volume}" />
+                </StackPanel>
+                <TextBlock Text="{Binding VolumeText}" HorizontalAlignment="Center" FontWeight="Bold" Margin="0,8,0,6" />
+                <ToggleButton Style="{StaticResource MuteToggle}" IsChecked="{Binding Muted}"><c:LTextBlock Text="Muet" FontWeight="SemiBold" FontSize="12" /></ToggleButton>
             </StackPanel>
-            <CheckBox Grid.Column="1" Content="Muet" IsChecked="{Binding Muted}" />
-            <Grid Grid.Row="1" Grid.ColumnSpan="2" Margin="0,6,0,0">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="52" /><ColumnDefinition Width="150" /></Grid.ColumnDefinitions>
-                <Slider Minimum="0" Maximum="100" Value="{Binding Volume}" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="1" Text="{Binding VolumeText}" Style="{StaticResource Muted}" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                <ProgressBar Grid.Column="2" Minimum="0" Maximum="100" Value="{Binding Level}" Height="8" Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource GlowProgress}" />
-            </Grid>
-        </Grid>
+        </Border>
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type vm:PeripheralsViewModel}">
@@ -401,17 +399,24 @@
                 <c:LTextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,2,0,12" />
                 <TextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" MinHeight="20" Margin="0,0,0,10" />
 
-                <Border Style="{StaticResource Card}" Margin="0,0,0,14"><StackPanel>
-                    <c:LTextBlock Text="Micros" FontWeight="SemiBold" FontSize="16" />
-                    <c:LTextBlock Text="Volume, coupure du son et niveau en direct : parlez pour voir la barre bouger." Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,10" />
-                    <ItemsControl ItemsSource="{Binding Microphones}" ItemTemplate="{StaticResource AudioRowTemplate}" />
-                    <c:LTextBlock Text="Aucun micro actif détecté." Style="{StaticResource Muted}" Visibility="{Binding NoMicrophones, Converter={StaticResource BoolToVis}}" />
-                    <c:LTextBlock Text="Haut-parleurs et casques" FontWeight="SemiBold" FontSize="16" Margin="0,14,0,0" />
-                    <c:LTextBlock Text="Volume, coupure du son et niveau du son en cours de lecture." Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,10" />
-                    <ItemsControl ItemsSource="{Binding Speakers}" ItemTemplate="{StaticResource AudioRowTemplate}" />
-                    <c:LTextBlock Text="Aucune sortie audio active détectée." Style="{StaticResource Muted}" Visibility="{Binding NoSpeakers, Converter={StaticResource BoolToVis}}" />
+                <Border Style="{StaticResource GlowCard}" Margin="0,0,0,14" Padding="18,14,10,4"><StackPanel>
+                    <c:LTextBlock Text="Console audio" FontWeight="SemiBold" FontSize="16" />
+                    <c:LTextBlock Text="Faites glisser le curseur pour régler le volume ; la barre à gauche montre le niveau en direct." Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,12" />
+                    <c:LTextBlock Text="ENTRÉES · MICROS" Foreground="{StaticResource AccentBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,8" />
+                    <ItemsControl ItemsSource="{Binding Microphones}" ItemTemplate="{StaticResource AudioStripTemplate}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                    <c:LTextBlock Text="Aucun micro actif détecté." Style="{StaticResource Muted}" Margin="0,0,0,12" Visibility="{Binding NoMicrophones, Converter={StaticResource BoolToVis}}" />
+                    <c:LTextBlock Text="SORTIES · HAUT-PARLEURS ET CASQUES" Foreground="{StaticResource AccentBrush}" FontSize="11" FontWeight="Bold" Margin="0,6,0,8" />
+                    <ItemsControl ItemsSource="{Binding Speakers}" ItemTemplate="{StaticResource AudioStripTemplate}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                    <c:LTextBlock Text="Aucune sortie audio active détectée." Style="{StaticResource Muted}" Margin="0,0,0,12" Visibility="{Binding NoSpeakers, Converter={StaticResource BoolToVis}}" />
                 </StackPanel></Border>
 
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,7,0">
                 <Border Style="{StaticResource Card}" Margin="0,0,0,14"><StackPanel>
                     <c:LTextBlock Text="Souris" FontWeight="SemiBold" FontSize="16" />
                     <c:LTextBlock Text="Ce sont les réglages de Windows (comme dans le Panneau de configuration) : ils s'appliquent tout de suite. La résolution DPI se règle dans le logiciel de votre souris." Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,10" />
@@ -424,22 +429,6 @@
                     <c:LTextBlock Text="Fréquence d'envoi de la souris" FontWeight="SemiBold" Margin="0,0,0,6" />
                     <c:PollingTestBox />
                 </StackPanel></Border>
-
-                <Border Style="{StaticResource Card}" Margin="0,0,0,14"><StackPanel>
-                    <c:LTextBlock Text="Clavier" FontWeight="SemiBold" FontSize="16" />
-                    <TextBlock Text="{Binding KeyText}" Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,10" />
-                    <c:LTextBlock Text="Délai avant la répétition d'une touche (de court à long)" />
-                    <Slider Minimum="0" Maximum="3" Value="{Binding KeyDelay}" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,4,0,10" />
-                    <c:LTextBlock Text="Vitesse de répétition (de lente à rapide)" />
-                    <Slider Minimum="0" Maximum="31" Value="{Binding KeyRate}" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,4,0,10" />
-                    <TextBlock Text="{Binding HotkeysText}" TextWrapping="Wrap" Margin="0,0,0,6" />
-                    <Button Content="Désactiver ces fenêtres surprises" Command="{Binding DisableHotkeysCommand}" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="16,6"
-                            Visibility="{Binding HotkeysActive, Converter={StaticResource BoolToVis}}" Margin="0,0,0,12" />
-                    <c:LTextBlock Text="Test du clavier" FontWeight="SemiBold" Margin="0,0,0,6" />
-                    <c:KeyTestBox />
-                    <Button Content="Rétablir les réglages souris et clavier" Command="{Binding ResetInputCommand}" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="16,6" Margin="0,14,0,0" />
-                </StackPanel></Border>
-
                 <Border Style="{StaticResource Card}" Margin="0,0,0,14"><StackPanel>
                     <c:LTextBlock Text="Manettes" FontWeight="SemiBold" FontSize="16" />
                     <c:LTextBlock Text="Manettes compatibles XInput (Xbox et la plupart des manettes PC) : présence, batterie et test de vibration." Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,10" />
@@ -456,13 +445,30 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel></Border>
-
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="7,0,0,0">
+                <Border Style="{StaticResource Card}" Margin="0,0,0,14"><StackPanel>
+                    <c:LTextBlock Text="Clavier" FontWeight="SemiBold" FontSize="16" />
+                    <TextBlock Text="{Binding KeyText}" Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,10" />
+                    <c:LTextBlock Text="Délai avant la répétition d'une touche (de court à long)" />
+                    <Slider Minimum="0" Maximum="3" Value="{Binding KeyDelay}" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,4,0,10" />
+                    <c:LTextBlock Text="Vitesse de répétition (de lente à rapide)" />
+                    <Slider Minimum="0" Maximum="31" Value="{Binding KeyRate}" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,4,0,10" />
+                    <TextBlock Text="{Binding HotkeysText}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                    <Button Content="Désactiver ces fenêtres surprises" Command="{Binding DisableHotkeysCommand}" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="16,6"
+                            Visibility="{Binding HotkeysActive, Converter={StaticResource BoolToVis}}" Margin="0,0,0,12" />
+                    <c:LTextBlock Text="Test du clavier" FontWeight="SemiBold" Margin="0,0,0,6" />
+                    <c:KeyTestBox />
+                    <Button Content="Rétablir les réglages souris et clavier" Command="{Binding ResetInputCommand}" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="16,6" Margin="0,14,0,0" />
+                </StackPanel></Border>
                 <Border Style="{StaticResource Card}" Margin="0,0,0,14"><StackPanel>
                     <c:LTextBlock Text="Ports USB" FontWeight="SemiBold" FontSize="16" />
                     <TextBlock Text="{Binding UsbText}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,10" />
                     <Button Content="{Binding UsbButton}" Command="{Binding UsbCommand}" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="16,6"
                             Visibility="{Binding UsbButtonVisible}" />
                 </StackPanel></Border>
+                    </StackPanel>
+                </Grid>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,14"><StackPanel>
                     <c:LTextBlock Text="Appareils branchés" FontWeight="SemiBold" FontSize="16" />
@@ -480,7 +486,6 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel></Border>
-
                 <c:LTextBlock Text="Résolution DPI, éclairage RGB, macros et boutons programmables dépendent du logiciel de la marque de votre périphérique (G HUB, Synapse, iCUE…) : PULSAR ne les pilote pas." Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,16" />
             </StackPanel>
         </ScrollViewer>
