@@ -51,6 +51,7 @@ public static class PageCatalog
         new HardwareMonitorViewModel(ctx, "Hardware Monitor", "", "Une carte par composant : températures, fréquences, utilisation, consommation, historique."),
         new PulsarBoostViewModel(ctx, "Pulsar Boost", "", "Optimisez votre PC en un clic : vous choisissez ce qui est appliqué, tout est sauvegardé, vérifié et annulable.") { RequiresPremium = true },
         new GamingViewModel(ctx, "Gaming Center", "\uE7FC", "Jeux détectés, FPS, frametime, 1% low et profils par jeu.") { RequiresPremium = true },
+        new NetworkViewModel(ctx, "Network", "\uE774", "Ping, gigue, pertes, débit, diagnostic expliqué, DNS et profils Gaming Network / Balanced Network."),
         new PerformanceTestViewModel(ctx, "Performance Test", "", "Benchmarks CPU, GPU, RAM, stockage, avec comparaison avant/après.") { RequiresPremium = true },
         new AdvancedToolsViewModel(ctx, "Advanced Tools", "", "Processus, démarrage Windows, pilotes, alimentation, réseau, disques.") { RequiresPremium = true },
         new HistoryViewModel(ctx, "Historique", "\uE81C", "Sessions de jeu, benchmarks, optimisations appliquées : graphiques par période, rapports, export et suppression.") { RequiresPremium = true },

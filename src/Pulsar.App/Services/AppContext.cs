@@ -20,6 +20,9 @@ public sealed class PulsarContext : IDisposable
     public IJournalStore Journal { get; }
     public OptimizationEngine Engine { get; }
     public FpsCaptureService Fps { get; }
+    /// <summary>Choix du profil Gaming Network (DNS à essayer) et mesures réseau en direct.</summary>
+    public NetworkPlan NetworkPlan { get; } = new();
+    public NetworkMonitorService Network { get; } = new();
     public OverlayService Overlay { get; }
     public GamingModeService GamingMode { get; }
     public GameWatcher Watcher { get; }
@@ -94,6 +97,8 @@ public sealed class PulsarContext : IDisposable
         Journal = new JsonFileJournalStore(Path.Combine(dataDir, "journal.jsonl"));
         Engine = new OptimizationEngine(
             OptimizationCatalog.Create(new CurrentUserRegistryStore(), () => BackupDirectory), Journal, App.Log);
+        Engine.Register(new WifiPowerSavingOptimization());
+        Engine.Register(new DnsOptimization(NetworkPlan));
         Fps = new FpsCaptureService(dispatcher) { Allowed = () => License.IsPremium };
         Overlay = new OverlayService(this);
         Overlay.Initialize();
@@ -153,6 +158,7 @@ public sealed class PulsarContext : IDisposable
         // Chaque arrêt est isolé : l'échec de l'un ne doit jamais empêcher l'arrêt de la mesure FPS (assistant et PresentMon).
         void Safe(string name, Action a) { try { a(); } catch (Exception ex) { App.Log($"Fermeture ({name}) : {ex.Message}"); } }
         Safe("licence", () => _licenseTimer?.Dispose());
+        Safe("mesures réseau", Network.Dispose);
         Safe("mesure FPS", Fps.Dispose);
         Safe("surveillance des jeux", Watcher.Dispose);
         Safe("overlay", Overlay.Dispose);

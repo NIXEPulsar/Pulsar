@@ -1,0 +1,323 @@
+using System.Collections.ObjectModel;
+using System.Net;
+using System.Windows;
+using System.Windows.Input;
+using Pulsar.App.Services;
+using Pulsar.Core.Localization;
+using Pulsar.Core.Models;
+using Pulsar.Core.Network;
+using Pulsar.Core.Optimization;
+
+namespace Pulsar.App.ViewModels;
+
+public sealed class FindingViewModel
+{
+    public FindingViewModel(NetworkFinding f)
+    {
+        Title = f.Title; Explanation = f.Explanation; Advice = f.Advice;
+        switch (f.Severity)
+        {
+            case FindingSeverity.Ok: Glyph = "\uE73E"; Color = "#3DDC97"; break;
+            case FindingSeverity.Info: Glyph = "\uE946"; Color = "#00E5FF"; break;
+            case FindingSeverity.Warning: Glyph = "\uE7BA"; Color = "#FFB454"; break;
+            default: Glyph = "\uEA39"; Color = "#FF6B6B"; break;
+        }
+    }
+    public string Title { get; }
+    public string Explanation { get; }
+    public string Advice { get; }
+    public string Glyph { get; }
+    public string Color { get; }
+}
+
+public sealed class DnsRowViewModel
+{
+    public DnsRowViewModel(DnsResult r, bool best)
+    {
+        Name = r.Name + (r.IsCurrent ? " " + Loc.T("(actuel)") : "");
+        Address = r.Address;
+        Median = r.MedianMs is { } m ? m.ToString("0", Loc.Culture) + " ms" : Loc.T("Pas de réponse");
+        Answered = $"{r.Answered}/{r.Asked}";
+        Badge = best ? Loc.T("Le plus rapide") : "";
+    }
+    public string Name { get; }
+    public string Address { get; }
+    public string Median { get; }
+    public string Answered { get; }
+    public string Badge { get; }
+}
+
+public sealed class ConnectionRowViewModel
+{
+    public ConnectionRowViewModel(NetworkSystem.ProcessConnections c)
+    {
+        Name = c.Name;
+        Count = c.Connections.ToString();
+        Note = c.KnownTransferApp ? Loc.T("Synchronisation ou téléchargement connu") : "";
+    }
+    public string Name { get; }
+    public string Count { get; }
+    public string Note { get; }
+}
+
+/// <summary>Page Network : mesures en direct, diagnostic expliqué, DNS, profils Gaming Network / Balanced Network.</summary>
+public sealed class NetworkViewModel : PageViewModel
+{
+    private static readonly string[] ProbeHosts = { "www.microsoft.com", "www.wikipedia.org", "www.cloudflare.com" };
+    private static readonly (string Name, string Primary, string Secondary)[] PublicDns =
+    {
+        ("Cloudflare", "1.1.1.1", "1.0.0.1"), ("Google", "8.8.8.8", "8.8.4.4"), ("Quad9", "9.9.9.9", "149.112.112.112"),
+    };
+    private const string PremiumOnly = "Fonction réservée à PULSAR Premium : activez votre licence dans « Boutique et licence ».";
+
+    private readonly PulsarContext _ctx;
+    private readonly NetworkMonitorService _net;
+    private readonly System.Windows.Threading.Dispatcher _ui;
+    private readonly List<double?> _pingSeries = new(), _downSeries = new();
+    private IReadOnlyList<DnsResult> _dns = Array.Empty<DnsResult>();
+    private string _internetPing = Na, _gatewayPing = Na, _jitter = Na, _loss = Na, _down = Na, _up = Na;
+    private string _connection = Loc.T("Détection de la carte réseau…"), _adapterDetail = "", _wifi = "", _quality = Loc.T("Mesure en cours…"), _qualityColor = "#9AA7B5";
+    private string _message = "", _diagnosisTime = "", _busyText = "";
+    private bool _busy;
+    private IReadOnlyList<double?> _pingValues = Array.Empty<double?>(), _downValues = Array.Empty<double?>();
+    private bool _wifiVisible;
+
+    private static string Na => SensorValue.UnavailableText;
+
+    public NetworkViewModel(PulsarContext ctx, string title, string icon, string description)
+        : base(title, icon, description, ImplementationState.Implemented)
+    {
+        _ctx = ctx;
+        _net = ctx.Network;
+        _ui = System.Windows.Application.Current.Dispatcher;
+        _net.Updated += () => { if (IsActive) _ui.BeginInvoke(new Action(Refresh)); };
+        DiagnoseCommand = new RelayCommand(_ => _ = DiagnoseAsync(), _ => !_busy);
+        RefreshAppsCommand = new RelayCommand(_ => _ = LoadConnectionsAsync());
+        GamingProfileCommand = new RelayCommand(_ => _ = ApplyGamingProfileAsync(), _ => !_busy);
+        BalancedProfileCommand = new RelayCommand(_ => _ = RestoreBalancedAsync(), _ => !_busy);
+    }
+
+    public ICommand DiagnoseCommand { get; }
+    public ICommand RefreshAppsCommand { get; }
+    public ICommand GamingProfileCommand { get; }
+    public ICommand BalancedProfileCommand { get; }
+
+    public ObservableCollection<FindingViewModel> Findings { get; } = new();
+    public ObservableCollection<DnsRowViewModel> DnsRows { get; } = new();
+    public ObservableCollection<ConnectionRowViewModel> Connections { get; } = new();
+
+    public string InternetPing { get => _internetPing; private set => Set(ref _internetPing, value); }
+    public string GatewayPing { get => _gatewayPing; private set => Set(ref _gatewayPing, value); }
+    public string Jitter { get => _jitter; private set => Set(ref _jitter, value); }
+    public string Loss { get => _loss; private set => Set(ref _loss, value); }
+    public string Down { get => _down; private set => Set(ref _down, value); }
+    public string Up { get => _up; private set => Set(ref _up, value); }
+    public string Connection { get => _connection; private set => Set(ref _connection, value); }
+    public string AdapterDetail { get => _adapterDetail; private set => Set(ref _adapterDetail, value); }
+    public string WifiText { get => _wifi; private set => Set(ref _wifi, value); }
+    public Visibility WifiVisibility => _wifiVisible ? Visibility.Visible : Visibility.Collapsed;
+    public string Quality { get => _quality; private set => Set(ref _quality, value); }
+    public string QualityColor { get => _qualityColor; private set => Set(ref _qualityColor, value); }
+    public IReadOnlyList<double?> PingSeries { get => _pingValues; private set => Set(ref _pingValues, value); }
+    public IReadOnlyList<double?> DownSeries { get => _downValues; private set => Set(ref _downValues, value); }
+    public string Message { get => _message; private set => Set(ref _message, value); }
+    public string DiagnosisTime { get => _diagnosisTime; private set => Set(ref _diagnosisTime, value); }
+    public string BusyText { get => _busyText; private set => Set(ref _busyText, value); }
+    public bool Busy
+    {
+        get => _busy;
+        private set { if (Set(ref _busy, value)) { OnPropertyChanged(nameof(BusyVisibility)); CommandManager.InvalidateRequerySuggested(); } }
+    }
+    public Visibility BusyVisibility => Busy ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility DnsVisibility => DnsRows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility ConnectionsVisibility => Connections.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public string TargetNote => Loc.F("Référence « Internet » : {0} (Cloudflare), un serveur public stable. Ce n'est pas le serveur de votre jeu.", NetworkMonitorService.InternetTarget.ToString());
+
+    protected override void OnActiveChanged()
+    {
+        if (IsActive) { _net.Start(); _ = LoadConnectionsAsync(); }
+        else _net.Stop();
+    }
+
+    private static string Ms(double? v, string format = "0") => v is { } x ? x.ToString(format, Loc.Culture) + " ms" : Na;
+    private static string Mbps(double v) => v.ToString(v < 10 ? "0.0" : "0", Loc.Culture) + " Mbit/s";
+
+    private void Refresh()
+    {
+        var net = _net.Internet.Stats();
+        var gw = _net.Gateway.Stats();
+        InternetPing = Ms(net.LastMs);
+        GatewayPing = gw.HasData ? Ms(gw.LastMs) : Na;
+        Jitter = Ms(net.JitterMs, "0.#");
+        Loss = net.HasData ? net.LossPercent.ToString("0.#", Loc.Culture) + " %" : Na;
+        Down = _net.Throughput is { } t ? Mbps(t.DownMbps) : Na;
+        Up = _net.Throughput is { } t2 ? Mbps(t2.UpMbps) : Na;
+
+        _pingSeries.Clear(); _pingSeries.AddRange(_net.Internet.Samples());
+        PingSeries = _pingSeries.ToList();
+        _downSeries.Add(_net.Throughput?.DownMbps);
+        if (_downSeries.Count > 60) _downSeries.RemoveAt(0);
+        DownSeries = _downSeries.ToList();
+
+        (Quality, QualityColor) = NetworkQualityRules.Classify(net) switch
+        {
+            NetworkQuality.Excellent => (Loc.T("Excellente"), "#3DDC97"),
+            NetworkQuality.Good => (Loc.T("Bonne"), "#3DDC97"),
+            NetworkQuality.Fair => (Loc.T("Moyenne"), "#FFB454"),
+            NetworkQuality.Poor => (Loc.T("Mauvaise"), "#FF6B6B"),
+            _ => (Loc.T("Mesure en cours…"), "#9AA7B5"),
+        };
+
+        if (_net.Adapter is { } a)
+        {
+            var kind = a.Kind switch { AdapterKind.Ethernet => "Ethernet", AdapterKind.WiFi => "Wi-Fi", _ => Loc.T("Autre") };
+            var speed = a.SpeedBitsPerSecond > 0 ? " · " + Mbps(a.SpeedBitsPerSecond / 1_000_000.0) : "";
+            Connection = $"{kind}{speed}";
+            AdapterDetail = $"{a.Description}\n" +
+                            $"IPv4 : {a.IPv4 ?? Na} · {Loc.T("Passerelle")} : {a.Gateway ?? Na}\n" +
+                            $"DNS : {(a.DnsServers.Count == 0 ? Na : string.Join(", ", a.DnsServers))}";
+        }
+        else { Connection = Loc.T("Aucune connexion active détectée"); AdapterDetail = ""; }
+
+        _wifiVisible = _net.Adapter?.Kind == AdapterKind.WiFi && _net.Wifi is not null;
+        OnPropertyChanged(nameof(WifiVisibility));
+        if (_net.Wifi is { } w)
+            WifiText = $"{w.Ssid ?? Na} · {Loc.T("Signal")} : {(w.SignalPercent is { } s ? s + " %" : Na)} · {Loc.T("Canal")} : {(w.Channel?.ToString() ?? Na)} · {w.RadioType ?? Na}\n" +
+                       $"{Loc.T("Débit négocié")} : ↓ {(w.ReceiveMbps is { } r ? Mbps(r) : Na)} · ↑ {(w.TransmitMbps is { } x ? Mbps(x) : Na)}";
+    }
+
+    private async Task LoadConnectionsAsync()
+    {
+        try
+        {
+            var list = await Task.Run(NetworkSystem.ReadConnectionsByProcess);
+            Connections.Clear();
+            foreach (var c in list.Take(8)) Connections.Add(new ConnectionRowViewModel(c));
+            OnPropertyChanged(nameof(ConnectionsVisibility));
+        }
+        catch (Exception ex) { App.Log("Connexions : " + ex.Message); }
+    }
+
+    private async Task DiagnoseAsync()
+    {
+        Busy = true;
+        try
+        {
+            _net.Start();
+            BusyText = Loc.T("Mesure des pings…");
+            for (var i = 0; i < 10 && _net.Internet.Stats().Sent < 8; i++) await Task.Delay(1000);   // quelques secondes de pings réels d'abord
+
+            BusyText = Loc.T("Mesure des serveurs DNS…");
+            var adapter = _net.Adapter;
+            var servers = new List<(string Name, IPAddress Ip, bool Current)>();
+            foreach (var d in adapter?.DnsServers ?? Array.Empty<string>())
+                if (IPAddress.TryParse(d, out var ip)) servers.Add((Loc.T("DNS actuel") + " (" + d + ")", ip, true));
+            foreach (var (name, primary, _) in PublicDns)
+                if (!servers.Any(s => s.Ip.ToString() == primary)) servers.Add((name, IPAddress.Parse(primary), false));
+            var results = await Task.WhenAll(servers.Select(s =>
+                DnsProbe.MeasureServerAsync(s.Name, s.Ip, s.Current, ProbeHosts, 2, TimeSpan.FromMilliseconds(1000))));
+            // Plusieurs DNS actuels (ex. principal + secondaire) : on retient le plus rapide comme « actuel » pour la comparaison.
+            var current = results.Where(r => r.IsCurrent).OrderBy(r => r.MedianMs ?? double.MaxValue).FirstOrDefault();
+            _dns = results.Where(r => !r.IsCurrent || r == current).ToList();
+
+            BusyText = Loc.T("Lecture des réglages Windows…");
+            var (tcp, eee) = await Task.Run(() => (NetworkSystem.ReadTcpAutoTuning(),
+                adapter is { Kind: AdapterKind.Ethernet } ? NetworkSystem.ReadEthernetEee(adapter.Name) : null));
+
+            var inputs = new NetworkInputs(adapter?.Kind ?? AdapterKind.Other, _net.Gateway.Stats(), _net.Internet.Stats(),
+                _net.Wifi?.SignalPercent, _dns, tcp, eee, _net.Throughput, adapter?.SpeedBitsPerSecond ?? 0);
+            var findings = NetworkDiagnosis.Analyze(inputs);
+
+            Findings.Clear();
+            foreach (var f in findings) Findings.Add(new FindingViewModel(f));
+            var best = _dns.Where(d => !d.IsCurrent && d.MedianMs.HasValue).OrderBy(d => d.MedianMs).FirstOrDefault();
+            DnsRows.Clear();
+            foreach (var d in _dns.OrderBy(d => d.MedianMs ?? double.MaxValue)) DnsRows.Add(new DnsRowViewModel(d, d == best));
+            OnPropertyChanged(nameof(DnsVisibility));
+            PrepareDnsTarget(adapter, best, current);
+            DiagnosisTime = Loc.T("Dernier diagnostic") + " : " + DateTime.Now.ToString("t", Loc.Culture);
+            await LoadConnectionsAsync();
+            Message = "";
+        }
+        catch (Exception ex)
+        {
+            App.Log("Diagnostic réseau : " + ex);
+            Message = Loc.T("Le diagnostic a échoué : ") + ex.Message;
+        }
+        finally { Busy = false; BusyText = ""; }
+    }
+
+    /// <summary>Un DNS n'est proposé au profil Gaming Network que si son gain est réel (mêmes seuils que le diagnostic).</summary>
+    private void PrepareDnsTarget(AdapterInfo? adapter, DnsResult? best, DnsResult? current)
+    {
+        _ctx.NetworkPlan.Dns = null;
+        if (adapter is null || best?.MedianMs is not { } bm) return;
+        var worthIt = current?.MedianMs is { } cm
+            ? cm - bm >= NetworkDiagnosis.DnsGainMs && bm <= cm * NetworkDiagnosis.DnsGainRatio
+            : current is { Answered: 0 };
+        if (!worthIt) return;
+        var entry = PublicDns.FirstOrDefault(p => p.Primary == best.Address);
+        if (entry.Primary is null) return;
+        _ctx.NetworkPlan.Dns = new NetworkPlan.DnsTarget(adapter.Id, adapter.Name, entry.Name, new[] { entry.Primary, entry.Secondary });
+    }
+
+    private async Task ApplyGamingProfileAsync()
+    {
+        if (!_ctx.License.IsPremium) { Message = Loc.T(PremiumOnly); _ctx.NavigateTo?.Invoke(PulsarContext.StoreTitle); return; }
+        Busy = true;
+        BusyText = Loc.T("Analyse des réglages réseau…");
+        try
+        {
+            var results = await Task.Run(() => _ctx.Engine.AnalyzeAsync());
+            var todo = results.Where(r => r.Optimization.Id.StartsWith("network.", StringComparison.Ordinal)
+                                          && r.Result.IsRecommended && !r.Result.AlreadyApplied).Select(r => r.Optimization).ToList();
+            if (todo.Count == 0)
+            {
+                Message = Loc.T("Rien à modifier : votre réseau est déjà réglé, ou aucun réglage utile n'a été trouvé. Lancez d'abord le diagnostic pour comparer les serveurs DNS.");
+                return;
+            }
+            var text = string.Join("\n\n", todo.Select(o => $"• {o.Title}\n  {o.Consequences}")) +
+                       "\n\nChaque état d'origine est sauvegardé avant modification ; vous pouvez tout annuler avec « Balanced Network » ou dans Security & Recovery.";
+            if (!_ctx.Confirm("Gaming Network : appliquer ces réglages ?", text)) { Message = Loc.T("Aucune modification effectuée."); return; }
+
+            BusyText = Loc.T("Application des réglages…");
+            var report = await Task.Run(() => _ctx.Engine.ApplyAsync(todo, UserConfirmation.For(todo)));
+            Message = Loc.F("Gaming Network : {0} réglage(s) appliqué(s) et vérifié(s), {1} problème(s). Pour annuler : « Balanced Network ».", report.AppliedCount, report.ProblemCount);
+        }
+        catch (Exception ex)
+        {
+            App.Log("Gaming Network : " + ex);
+            Message = Loc.T("Gaming Network a échoué : ") + ex.Message;
+        }
+        finally { Busy = false; BusyText = ""; }
+    }
+
+    /// <summary>« Balanced Network » : restaure les réglages d'origine sauvegardés par Gaming Network (même après un redémarrage de PULSAR).</summary>
+    private async Task RestoreBalancedAsync()
+    {
+        Busy = true;
+        BusyText = Loc.T("Restauration des réglages réseau…");
+        try
+        {
+            var all = await _ctx.Journal.ReadAllAsync();
+            var entries = all.Where(e => e.OptimizationId.StartsWith("network.", StringComparison.Ordinal) && _ctx.Engine.IsRestorable(e, all))
+                .OrderByDescending(e => e.Timestamp).ToList();
+            if (entries.Count == 0) { Message = Loc.T("Aucun réglage réseau de PULSAR à restaurer : votre réseau est déjà à l'état d'origine."); return; }
+            var done = 0;
+            foreach (var e in entries)
+            {
+                try { await _ctx.Engine.RestoreAsync(e); done++; }
+                catch (Exception ex) { App.Log("Restauration réseau : " + ex.Message); }
+            }
+            Message = done == entries.Count
+                ? Loc.F("Balanced Network : {0} réglage(s) restauré(s) à leur état d'origine.", done)
+                : Loc.F("Balanced Network : {0} réglage(s) restauré(s) sur {1}. Détails dans Security & Recovery.", done, entries.Count);
+        }
+        catch (Exception ex)
+        {
+            App.Log("Balanced Network : " + ex);
+            Message = Loc.T("La restauration a échoué : ") + ex.Message;
+        }
+        finally { Busy = false; BusyText = ""; }
+    }
+}

@@ -371,6 +371,149 @@
         </ScrollViewer>
     </DataTemplate>
 
+    <!-- NETWORK -->
+    <DataTemplate DataType="{x:Type vm:NetworkViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,12,0">
+                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
+                <c:LTextBlock Text="Mesures réelles en direct, diagnostic expliqué et réglages réversibles. PULSAR ne promet aucune baisse de ping." Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,14" />
+
+                <Border Style="{StaticResource GlowCard}" Margin="0,0,0,14" Padding="24,18">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="20,0,0,0" MinWidth="150">
+                            <c:LTextBlock Text="Qualité de la connexion" Style="{StaticResource Muted}" FontSize="12" />
+                            <TextBlock Text="{Binding Quality}" FontSize="26" FontWeight="Bold" Foreground="{Binding QualityColor}" />
+                        </StackPanel>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Connection}" FontSize="18" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding AdapterDetail}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding WifiText}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="{Binding WifiVisibility}" />
+                            <TextBlock Text="{Binding TargetNote}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <UniformGrid Columns="3" Margin="0,0,-12,0">
+                    <Border Style="{StaticResource GlowCard}" Margin="0,0,12,12"><StackPanel>
+                        <c:LTextBlock Text="Ping Internet" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding InternetPing}" FontSize="28" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,6,0,0" />
+                        <c:Sparkline Values="{Binding PingSeries}" MinValue="0" Height="38" Margin="0,8,0,0" />
+                    </StackPanel></Border>
+                    <Border Style="{StaticResource GlowCard}" Margin="0,0,12,12"><StackPanel>
+                        <c:LTextBlock Text="Ping vers votre box" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding GatewayPing}" FontSize="28" FontWeight="Bold" Margin="0,6,0,0" />
+                        <c:LTextBlock Text="Réseau local : doit rester très bas." Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0" />
+                    </StackPanel></Border>
+                    <Border Style="{StaticResource GlowCard}" Margin="0,0,12,12"><StackPanel>
+                        <c:LTextBlock Text="Gigue (jitter)" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Jitter}" FontSize="28" FontWeight="Bold" Margin="0,6,0,0" />
+                        <c:LTextBlock Text="Irrégularité du ping sur les 60 dernières mesures." Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0" />
+                    </StackPanel></Border>
+                    <Border Style="{StaticResource GlowCard}" Margin="0,0,12,12"><StackPanel>
+                        <c:LTextBlock Text="Pertes de paquets" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Loss}" FontSize="28" FontWeight="Bold" Margin="0,6,0,0" />
+                        <c:LTextBlock Text="Pings sans réponse sur les 60 dernières mesures." Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0" />
+                    </StackPanel></Border>
+                    <Border Style="{StaticResource GlowCard}" Margin="0,0,12,12"><StackPanel>
+                        <c:LTextBlock Text="Débit descendant" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Down}" FontSize="28" FontWeight="Bold" Margin="0,6,0,0" />
+                        <c:Sparkline Values="{Binding DownSeries}" MinValue="0" Height="38" Margin="0,8,0,0" />
+                    </StackPanel></Border>
+                    <Border Style="{StaticResource GlowCard}" Margin="0,0,12,12"><StackPanel>
+                        <c:LTextBlock Text="Débit montant" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Up}" FontSize="28" FontWeight="Bold" Margin="0,6,0,0" />
+                        <c:LTextBlock Text="Trafic réel de la carte réseau, toutes applications confondues." Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0" />
+                    </StackPanel></Border>
+                </UniformGrid>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,14"><StackPanel>
+                    <c:LTextBlock Text="Diagnostic réseau" FontWeight="SemiBold" FontSize="16" />
+                    <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,10"
+                               Text="Analyse les pings, la gigue, les pertes, le Wi-Fi, les serveurs DNS et deux réglages Windows. Chaque constat dit ce qui est mesuré, pourquoi c'est important et quoi faire. Rien n'est modifié." />
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="LANCER LE DIAGNOSTIC" Command="{Binding DiagnoseCommand}" Style="{StaticResource PrimaryButton}" Padding="22,10" />
+                        <c:LTextBlock Text="{Binding BusyText}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="14,0,0,0" Visibility="{Binding BusyVisibility}" />
+                        <c:LTextBlock Text="{Binding DiagnosisTime}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="14,0,0,0" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding Findings}" Margin="0,12,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="30" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}" FontSize="18" Foreground="{Binding Color}" VerticalAlignment="Top" Margin="0,1,0,0" />
+                                    <StackPanel Grid.Column="1">
+                                        <c:LTextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <c:LTextBlock Text="{Binding Explanation}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                        <c:LTextBlock Text="{Binding Advice}" Foreground="{StaticResource AccentBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel></Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,14" Visibility="{Binding DnsVisibility}"><StackPanel>
+                    <c:LTextBlock Text="Serveurs DNS comparés" FontWeight="SemiBold" FontSize="16" />
+                    <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,10"
+                               Text="Temps de réponse médian de vraies requêtes DNS (6 par serveur). Le DNS accélère l'ouverture des pages et la connexion initiale aux serveurs, pas le ping pendant la partie." />
+                    <ItemsControl ItemsSource="{Binding DnsRows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" /><ColumnDefinition Width="130" /><ColumnDefinition Width="90" /><ColumnDefinition Width="60" /><ColumnDefinition Width="120" />
+                                    </Grid.ColumnDefinitions>
+                                    <c:LTextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Address}" Style="{StaticResource Muted}" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Median}" FontWeight="SemiBold" />
+                                    <TextBlock Grid.Column="3" Text="{Binding Answered}" Style="{StaticResource Muted}" />
+                                    <c:LTextBlock Grid.Column="4" Text="{Binding Badge}" Foreground="{StaticResource AccentBrush}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel></Border>
+
+                <UniformGrid Columns="2" Margin="0,0,-12,0">
+                    <Border Style="{StaticResource GlowCard}" Margin="0,0,12,12"><StackPanel>
+                        <c:LTextBlock Text="Gaming Network" FontWeight="SemiBold" FontSize="16" />
+                        <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,10"
+                                   Text="Applique uniquement ce qui est utile sur votre PC : économie d'énergie du Wi-Fi désactivée sur secteur et, si le diagnostic en a trouvé un nettement plus rapide, un autre serveur DNS. Vous voyez le détail avant validation ; l'ancien état est sauvegardé. Fonction Premium." />
+                        <Button Content="Appliquer Gaming Network" Command="{Binding GamingProfileCommand}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Padding="18,8" />
+                    </StackPanel></Border>
+                    <Border Style="{StaticResource GlowCard}" Margin="0,0,12,12"><StackPanel>
+                        <c:LTextBlock Text="Balanced Network" FontWeight="SemiBold" FontSize="16" />
+                        <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,10"
+                                   Text="Remet vos réglages réseau tels qu'ils étaient avant PULSAR : DNS d'origine (manuel ou automatique) et économie d'énergie du Wi-Fi. PULSAR ne touche jamais au pare-feu." />
+                        <Button Content="Revenir à l'état d'origine" Command="{Binding BalancedProfileCommand}" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="18,8" />
+                    </StackPanel></Border>
+                </UniformGrid>
+                <c:LTextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" MinHeight="20" Margin="0,0,0,12" />
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16"><StackPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Actualiser" Command="{Binding RefreshAppsCommand}" Style="{StaticResource PillButton}" />
+                        <c:LTextBlock Text="Applications connectées" FontWeight="SemiBold" FontSize="16" />
+                    </DockPanel>
+                    <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,10"
+                               Text="Nombre de connexions ouvertes par application. Ce n'est pas un débit : Windows ne donne le débit par application qu'avec les droits administrateur. Si votre débit est élevé pendant que vous jouez, fermez en priorité les synchronisations et téléchargements." />
+                    <ItemsControl ItemsSource="{Binding Connections}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="220" /><ColumnDefinition Width="60" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Name}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Count}" FontWeight="SemiBold" />
+                                    <c:LTextBlock Grid.Column="2" Text="{Binding Note}" Foreground="#FFB454" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel></Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
     <!-- SETTINGS -->
     <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
