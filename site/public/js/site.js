@@ -28,16 +28,26 @@
     if (d && d.user) { navAcc.textContent = 'Mon compte'; navAcc.href = '/compte'; }
   }).catch(() => {});
 
+  // Page d'achat : le bouton annonce s'il faut d'abord se connecter.
+  const who = document.getElementById('buy-who');
+  if (who) fetch('/api/account/me').then((r) => r.ok ? r.json() : null).then((d) => {
+    const btn = document.querySelector('[data-buy]');
+    if (d && d.user) {
+      who.textContent = 'Connecté : ' + d.user.email + '. La licence sera ajoutée à ce compte dès le paiement.';
+      if (btn) btn.textContent = 'Acheter PULSAR PREMIUM';
+    }
+  }).catch(() => {});
+
   // Boutons d'achat : la session de paiement est créée par le serveur, jamais dans le navigateur.
   document.querySelectorAll('[data-buy]').forEach((btn) => btn.addEventListener('click', async (ev) => {
     ev.preventDefault();
     const out = document.getElementById('buy-msg');
-    const email = (document.getElementById('buy-email') || {}).value || '';
     const label = btn.textContent; btn.disabled = true; btn.textContent = 'Redirection vers le paiement…';
     try {
-      const res = await fetch('/api/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email }) });
+      const res = await fetch('/api/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.url) { location.href = data.url; return; }
+      if (res.status === 401) { location.href = '/connexion?next=achat'; return; }
       throw new Error(data.message || 'Le paiement est momentanément indisponible.');
     } catch (e) {
       if (out) { out.textContent = e.message; out.className = 'msg err show'; }

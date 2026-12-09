@@ -14,8 +14,13 @@
 
   // ---------- Connexion / inscription ----------
   if ($('form-login')) {
-    const err = new URLSearchParams(location.search).get('erreur');
+    const qs = new URLSearchParams(location.search);
+    const toBuy = qs.get('next') === 'achat';
+    const after = toBuy ? '/acheter-premium' : '/compte';
+    const err = qs.get('erreur');
     if (err) say($('auth-msg'), 'err', err);
+    else if (toBuy) say($('auth-msg'), 'wait', 'Connectez-vous ou créez un compte pour acheter PULSAR Premium : votre licence restera attachée à votre compte.');
+    if (toBuy) { $('oauth-google').href += '?next=achat'; $('oauth-discord').href += '?next=achat'; }
     const tab = (reg) => {
       $('form-login').hidden = reg; $('form-register').hidden = !reg;
       $('tab-login').setAttribute('aria-selected', String(!reg)); $('tab-register').setAttribute('aria-selected', String(reg));
@@ -23,7 +28,7 @@
     $('tab-login').addEventListener('click', () => tab(false));
     $('tab-register').addEventListener('click', () => tab(true));
     fetch('/api/account/me').then((r) => r.json()).then((d) => {
-      if (d.user) { location.replace('/compte'); return; }
+      if (d.user) { location.replace(after); return; }
       const a = d.available || {};
       if (!a.google) $('oauth-google').hidden = true;
       if (!a.discord) $('oauth-discord').hidden = true;
@@ -31,7 +36,7 @@
     }).catch(() => {});
     const go = async (action, body, btn) => {
       btn.disabled = true;
-      try { await api(action, body); location.href = '/compte'; }
+      try { await api(action, body); location.href = after; }
       catch (e) { say($('auth-msg'), 'err', e.message); btn.disabled = false; }
     };
     $('form-login').addEventListener('submit', (e) => { e.preventDefault(); go('login', { email: $('l-email').value, password: $('l-pass').value }, e.submitter || e.target.querySelector('button')); });

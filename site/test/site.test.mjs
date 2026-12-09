@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeEnv, post } from './helpers.mjs';
+import { makeEnv, post, cookieOf } from './helpers.mjs';
+import { onRequest as account } from '../functions/api/account/[action].js';
 import { onRequestPost as checkout } from '../functions/api/checkout.js';
 import { onRequest as admin } from '../functions/api/admin/[[path]].js';
 import { onRequestGet as release } from '../functions/api/release.js';
@@ -18,13 +19,26 @@ const login = async (env) => {
   return r.headers.get('set-cookie').split(';')[0];
 };
 
-test('checkout : session Stripe créée côté serveur, clé secrète jamais renvoyée, CGV exigées', async () => {
+test('checkout : réservé aux comptes connectés, session Stripe créée côté serveur, clé secrète jamais renvoyée', async () => {
   const env = await makeEnv();
-  let sent;
+  // Sans compte : refus, et Stripe n'est jamais appelé.
   const realFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; return new Response('{}', { status: 200 }); };
+  try {
+    const anon = await checkout({ request: post('/api/checkout', { email: 'a@b.fr' }), env });
+    assert.equal(anon.status, 401);
+    assert.equal((await anon.json()).error, 'login_required');
+    assert.equal(calls, 0);
+  } finally { globalThis.fetch = realFetch; }
+
+  const reg = await account({ request: post('/api/account/register', { email: 'Client@Exemple.fr', password: 'longmotdepasse' }), env, params: { action: 'register' } });
+  const cookie = cookieOf(reg);
+  let sent;
   globalThis.fetch = async (url, init) => { sent = { url, init }; return new Response(JSON.stringify({ url: 'https://checkout.stripe.com/c/pay/cs_test_1' }), { status: 200 }); };
   try {
-    const res = await checkout({ request: post('/api/checkout', { email: 'a@b.fr' }), env });
+    // L'e-mail envoyé dans la requête est ignoré : seul celui du compte compte.
+    const res = await checkout({ request: post('/api/checkout', { email: 'autre@exemple.fr' }, { cookie }), env });
     const text = await res.text();
     assert.equal(res.status, 200);
     assert.equal(JSON.parse(text).url, 'https://checkout.stripe.com/c/pay/cs_test_1');
@@ -35,14 +49,14 @@ test('checkout : session Stripe créée côté serveur, clé secrète jamais ren
     assert.equal(p.get('mode'), 'payment');
     assert.equal(p.get('line_items[0][price]'), 'price_123');
     assert.equal(p.get('consent_collection[terms_of_service]'), 'required');
-    assert.equal(p.get('customer_email'), 'a@b.fr');
+    assert.equal(p.get('customer_email'), 'client@exemple.fr');
+    assert.ok(p.get('client_reference_id'), 'la commande est rattachée au compte');
     assert.match(p.get('success_url'), /^https:\/\/pulsar\.test\/merci\?session_id=\{CHECKOUT_SESSION_ID\}$/);
     assert.equal(p.get('automatic_tax[enabled]'), null);
-    const bad = await checkout({ request: post('/api/checkout', { email: 'pas-un-mail' }), env });
-    assert.equal(bad.status, 400);
   } finally { globalThis.fetch = realFetch; }
   const env2 = await makeEnv({ STRIPE_SECRET_KEY: undefined });
-  assert.equal((await checkout({ request: post('/api/checkout', {}), env: env2 })).status, 503);
+  const reg2 = await account({ request: post('/api/account/register', { email: 'x@exemple.fr', password: 'longmotdepasse' }), env: env2, params: { action: 'register' } });
+  assert.equal((await checkout({ request: post('/api/checkout', {}, { cookie: cookieOf(reg2) }), env: env2 })).status, 503);
 });
 
 test('administration : refus sans session, jeton incorrect, cookie sécurisé, origine contrôlée', async () => {
