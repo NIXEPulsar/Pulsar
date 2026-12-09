@@ -5,6 +5,18 @@ public static class EnglishCatalog
 {
     public static readonly (string Fr, string En)[] Entries =
     {
+        ("Gaming", "Gaming"),
+        ("Performance maximale", "Maximum performance"),
+        ("Réglages sûrs, sans contrepartie notable : mode Jeu, applications Store en arrière-plan (Windows 10), nettoyage des fichiers temporaires et des rapports de plantage. Pour l'usage de tous les jours.", "Safe settings with no notable trade-off: Game Mode, Store apps in the background (Windows 10), cleanup of temporary files and crash reports. For everyday use."),
+        ("Aucune gêne au quotidien.", "No inconvenience in daily use."),
+        ("Équilibré, plus : capture vidéo en arrière-plan désactivée, plan d'alimentation hautes performances et pointeur sans accélération.", "Balanced, plus: background video capture turned off, high-performance power plan and a pointer without acceleration."),
+        ("Plan hautes performances : plus de consommation et de chaleur (autonomie réduite sur portable). Plus de clips automatiques de la Game Bar. La souris perd l'accélération de Windows.", "High-performance plan: more power use and heat (shorter battery life on a laptop). No more automatic Game Bar clips. The mouse loses Windows acceleration."),
+        ("Gaming, plus : effets visuels de Windows réduits, transparence et suggestions désactivées, menus plus rapides. Ces réglages allègent surtout le bureau : le gain en jeu reste modeste.", "Gaming, plus: reduced Windows visual effects, transparency and suggestions turned off, faster menus. These settings mostly lighten the desktop: the in-game gain stays modest."),
+        ("Windows est moins animé et sans transparence ; les suggestions et astuces disparaissent. Réversible à tout moment.", "Windows is less animated and has no transparency; suggestions and tips disappear. Reversible at any time."),
+        ("Vous cochez vous-même chaque réglage ci-dessous. Les applications à fermer et les programmes au démarrage se choisissent toujours à la main.", "You check each setting below yourself. Apps to close and startup programs are always chosen by hand."),
+        ("Selon vos choix.", "Depending on your choices."),
+        ("Profil d'optimisation", "Optimization profile"),
+        ("Un profil présélectionne seulement des cases. Les cases ci-dessous font foi : vous pouvez les modifier avant d'optimiser. Chaque réglage est sauvegardé et réversible.", "A profile only preselects checkboxes. The checkboxes below are what counts: you can change them before optimizing. Each setting is backed up and reversible."),
         ("(actuel)", "(current)"),
         ("Pas de réponse", "No response"),
         ("Le plus rapide", "Fastest"),

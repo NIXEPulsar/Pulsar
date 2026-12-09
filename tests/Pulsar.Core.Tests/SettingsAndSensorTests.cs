@@ -62,6 +62,17 @@ public sealed class SettingsAndSensorTests : IDisposable
     }
 
     [Fact]
+    public void Settings_OptimizationProfile_InvalidValuesFallBackToCustom()
+    {
+        var path = Path.Combine(_dir, "settings.json");
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(path, "{ \"OptimizationProfile\": \"turbo\" }");
+        Assert.Equal("custom", new SettingsService(path).Load().OptimizationProfile);
+        File.WriteAllText(path, "{ \"OptimizationProfile\": \"gaming\" }");
+        Assert.Equal("gaming", new SettingsService(path).Load().OptimizationProfile);
+    }
+
+    [Fact]
     public void Settings_CloseBehavior_RoundTrips()
     {
         var path = Path.Combine(_dir, "settings.json");

@@ -175,3 +175,38 @@ public sealed class RestorableTests
         finally { File.Delete(path); }
     }
 }
+
+public class OptimizationProfileTests
+{
+    [Fact]
+    public void Profiles_are_nested_and_custom_selects_nothing()
+    {
+        var all = Pulsar.Core.Optimization.OptimizationProfiles.All;
+        Assert.Equal(new[] { "balanced", "gaming", "max", "custom" }, all.Select(p => p.Key));
+        static HashSet<string> Ids(Pulsar.Core.Optimization.OptimizationProfile p) => p.RecommendedIds.Concat(p.ForcedIds).ToHashSet();
+        var balanced = Ids(all[0]); var gaming = Ids(all[1]); var max = Ids(all[2]);
+        Assert.True(balanced.IsSubsetOf(gaming));
+        Assert.True(gaming.IsSubsetOf(max));
+        Assert.True(max.Count > gaming.Count && gaming.Count > balanced.Count);
+        Assert.Empty(Ids(all[3]));
+    }
+
+    [Fact]
+    public void Recommended_ids_need_the_analysis_to_agree_but_forced_ids_do_not()
+    {
+        var gaming = Pulsar.Core.Optimization.OptimizationProfiles.Get("gaming");
+        Assert.True(gaming.Includes("gaming.game-mode", recommendedByAnalysis: true));
+        Assert.False(gaming.Includes("gaming.game-mode", recommendedByAnalysis: false));
+        Assert.True(gaming.Includes("input.mouse-precision", recommendedByAnalysis: false));
+        Assert.False(gaming.Includes("visual.transparency", recommendedByAnalysis: true));
+    }
+
+    [Fact]
+    public void Unknown_key_falls_back_to_custom_and_nothing_risky_is_in_balanced()
+    {
+        Assert.Equal("custom", Pulsar.Core.Optimization.OptimizationProfiles.Get("n'importe quoi").Key);
+        var balanced = Pulsar.Core.Optimization.OptimizationProfiles.Get("balanced");
+        Assert.DoesNotContain("power.high-performance", balanced.RecommendedIds.Concat(balanced.ForcedIds));
+        Assert.DoesNotContain("input.mouse-precision", balanced.RecommendedIds.Concat(balanced.ForcedIds));
+    }
+}

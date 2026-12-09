@@ -98,6 +98,15 @@ public sealed class PulsarBoostViewModel : PageViewModel
         : base(title, icon, description, ImplementationState.Implemented)
     {
         _ctx = ctx;
+        Profile = new ChoiceGroup(Pulsar.Core.Optimization.OptimizationProfiles.All.Select(p => (p.Name, (object)p.Key)),
+            Pulsar.Core.Optimization.OptimizationProfiles.Get(ctx.Settings.Current.OptimizationProfile).Key);
+        Profile.Changed += v =>
+        {
+            ctx.Settings.Current.OptimizationProfile = (string)v;
+            try { ctx.Settings.Save(); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { App.Log("Réglages : " + ex.Message); }
+            OnPropertyChanged(nameof(ProfileSummary)); OnPropertyChanged(nameof(ProfileTradeoffs));
+            ApplyProfileSelection();
+        };
         OptimizeCommand = new RelayCommand(_ => _ = OptimizeAsync(), _ => _stage == BoostStage.Ready && !_isBusy && _selectedCount > 0);
         SelectRecommendedCommand = new RelayCommand(_ => { foreach (var i in Items) i.IsSelected = i.CanSelect && i.IsRecommended && !i.HasChoices; });
         SelectNoneCommand = new RelayCommand(_ => { foreach (var i in Items) i.IsSelected = false; });
@@ -105,6 +114,21 @@ public sealed class PulsarBoostViewModel : PageViewModel
     }
 
     public ObservableCollection<OptimizationItemViewModel> Items { get; } = new();
+
+    /// <summary>Équilibré, Gaming, Performance maximale ou Personnalisé : une présélection de cases, jamais une application automatique.</summary>
+    public ChoiceGroup Profile { get; }
+    private Pulsar.Core.Optimization.OptimizationProfile CurrentProfile => Pulsar.Core.Optimization.OptimizationProfiles.Get((string?)Profile.SelectedValue);
+    public string ProfileSummary => CurrentProfile.Summary;
+    public string ProfileTradeoffs => CurrentProfile.Tradeoffs;
+
+    /// <summary>Coche les réglages du profil (hors réglages à choix, qui restent à la main). « Personnalisé » ne touche à rien.</summary>
+    private void ApplyProfileSelection()
+    {
+        var profile = CurrentProfile;
+        if (profile.Key == Pulsar.Core.Optimization.OptimizationProfiles.Custom) return;
+        foreach (var i in Items)
+            i.IsSelected = i.CanSelect && !i.HasChoices && profile.Includes(i.Optimization.Id, i.IsRecommended);
+    }
     public ObservableCollection<ReportEntryViewModel> Report { get; } = new();
     public ObservableCollection<string> Summary { get; } = new();
 
@@ -183,6 +207,7 @@ public sealed class PulsarBoostViewModel : PageViewModel
                 foreach (var c in item.Choices) c.PropertyChanged += OnItemChanged;
                 Items.Add(item);
             }
+            ApplyProfileSelection();   // « Personnalisé » (par défaut) garde la présélection recommandée ci-dessus
             RecountSelection();
             var recommended = Items.Count(i => i.IsRecommended);
             Message = recommended == 0

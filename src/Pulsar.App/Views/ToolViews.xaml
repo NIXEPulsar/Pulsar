@@ -130,6 +130,17 @@
                         </StackPanel>
                     </Border>
 
+                    <Border Style="{StaticResource GlowCard}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <c:LTextBlock Text="Profil d'optimisation" FontWeight="SemiBold" FontSize="16" />
+                            <ContentControl Content="{Binding Profile}" Margin="0,8,0,0" />
+                            <c:LTextBlock Text="{Binding ProfileSummary}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0" />
+                            <c:LTextBlock Text="{Binding ProfileTradeoffs}" Foreground="#FFB454" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <c:LTextBlock Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0"
+                                       Text="Un profil présélectionne seulement des cases. Les cases ci-dessous font foi : vous pouvez les modifier avant d'optimiser. Chaque réglage est sauvegardé et réversible." />
+                        </StackPanel>
+                    </Border>
+
                     <DockPanel Margin="0,0,0,10">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                             <Button Style="{StaticResource GhostButton}" Content="Recommandé" Command="{Binding SelectRecommendedCommand}" Margin="0,0,8,0" />
