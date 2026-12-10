@@ -21,18 +21,20 @@ test('avis : connexion obligatoire, validation avant publication, prénom seulem
   assert.equal((await sendReview({ request: post('/api/reviews', { rating: 5, body: 'Très bien, merci <b>!</b>' }, { cookie }), env })).status, 200);
 
   let d = await get(env, cookie);
-  assert.equal(d.reviews.length, 0); assert.equal(d.mine.status, 'pending'); assert.equal(d.loggedIn, true);
-
-  const ac = (await adm(env, 'POST', 'login', { token: env.ADMIN_TOKEN })).headers.get('set-cookie').split(';')[0];
-  const id = (await (await adm(env, 'GET', 'reviews', null, ac)).json()).reviews[0].id;
-  assert.equal((await adm(env, 'PUT', `reviews/${id}`, { status: 'approved' })).status, 401);
-  assert.equal((await adm(env, 'PUT', `reviews/${id}`, { status: 'approved' }, ac)).status, 200);
-
-  d = await get(env);
-  assert.equal(d.reviews.length, 1); assert.equal(d.reviews[0].author, 'Anto'); assert.equal(d.average, 5);
+  assert.equal(d.reviews.length, 1); assert.equal(d.mine.status, 'approved'); assert.equal(d.loggedIn, true);
+  assert.equal(d.reviews[0].author, 'Anto'); assert.equal(d.average, 5);
   assert.ok(!JSON.stringify(d).includes('exemple.fr')); assert.ok(!d.reviews[0].body.includes('<'));
 
-  // modifier son avis le remet en relecture
-  await sendReview({ request: post('/api/reviews', { rating: 4, body: 'Avis modifié, toujours bien.' }, { cookie }), env });
+  // l'administrateur peut masquer puis republier
+  const ac = (await adm(env, 'POST', 'login', { token: env.ADMIN_TOKEN })).headers.get('set-cookie').split(';')[0];
+  const id = (await (await adm(env, 'GET', 'reviews', null, ac)).json()).reviews[0].id;
+  assert.equal((await adm(env, 'PUT', `reviews/${id}`, { status: 'hidden' })).status, 401);
+  assert.equal((await adm(env, 'PUT', `reviews/${id}`, { status: 'hidden' }, ac)).status, 200);
   assert.equal((await get(env)).reviews.length, 0);
+  assert.equal((await adm(env, 'PUT', `reviews/${id}`, { status: 'approved' }, ac)).status, 200);
+  assert.equal((await get(env)).reviews.length, 1);
+
+  // modifier son avis le met à jour
+  await sendReview({ request: post('/api/reviews', { rating: 4, body: 'Avis modifié, toujours bien.' }, { cookie }), env });
+  d = await get(env); assert.equal(d.reviews.length, 1); assert.equal(d.reviews[0].rating, 4);
 });

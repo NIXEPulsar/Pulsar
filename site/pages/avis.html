@@ -1,17 +1,18 @@
 <!--meta {"title":"Avis","description":"Les avis des utilisateurs de PULSAR. Donnez le vôtre après avoir essayé le logiciel.","path":"/avis","script":"reviews.js"} -->
 <section class="page"><div class="narrow">
   <span class="eyebrow">Avis</span><h1>Ce que les joueurs <span class="grad">en pensent</span></h1>
-  <p class="lead">Les avis sont écrits par des utilisateurs connectés et publiés après relecture. Aucun avis n'est inventé ni acheté.</p>
+  <p class="lead">Les avis sont écrits par des utilisateurs avec un compte PULSAR et publiés tout de suite. Aucun avis n'est inventé ni acheté.</p>
   <div id="rv-summary" class="rv-summary" hidden></div>
   <div id="rv-list" class="rv-grid" aria-live="polite"><p class="muted">Chargement…</p></div>
   <form id="rv-form" class="glass card mt28" novalidate>
     <h3 class="mt0">Donner mon avis</h3>
-    <p id="rv-login" class="muted" hidden>Connectez-vous pour laisser un avis. <a href="/connexion">Connexion</a></p>
+    <p id="rv-login" class="muted" hidden>Pour laisser un avis, connectez-vous ou créez un compte gratuit (30 secondes).</p>
+    <p id="rv-login-btn" hidden><a class="btn small" href="/connexion">Se connecter / créer un compte</a></p>
     <div id="rv-fields">
       <div class="field"><label>Votre note</label><div id="rv-stars" class="stars" role="radiogroup" aria-label="Note de 1 à 5"></div></div>
       <div class="field"><label for="rv-body">Votre avis (10 à 600 caractères)</label><textarea id="rv-body" rows="4" maxlength="600" placeholder="Ce que vous avez aimé, ce qui peut être amélioré…"></textarea></div>
       <p><button class="btn small" id="rv-send" type="submit">Envoyer mon avis</button></p>
-      <p class="muted small-print">Votre prénom ou pseudo de compte sera affiché, jamais votre adresse e-mail. Vous pouvez modifier votre avis à tout moment (il repasse alors en relecture).</p>
+      <p class="muted small-print">Votre prénom ou pseudo de compte sera affiché, jamais votre adresse e-mail. Vous pouvez modifier ou supprimer votre avis à tout moment.</p>
     </div>
     <div id="rv-msg" class="msg" role="status"></div>
   </form>

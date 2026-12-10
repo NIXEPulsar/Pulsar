@@ -33,8 +33,8 @@
         const who = document.createElement('div'); who.className = 'muted small-print'; who.textContent = r.author + ' · ' + new Date(r.at * 1000).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
         a.append(st, p, who); list.append(a);
       });
-      $('rv-login').hidden = d.loggedIn; $('rv-fields').hidden = !d.loggedIn;
-      if (d.mine) { paint(d.mine.rating); $('rv-body').value = d.mine.body; if (d.mine.status === 'pending') msg('ok', 'Votre avis est en attente de relecture.'); }
+      $('rv-login').hidden = d.loggedIn; $('rv-login-btn').hidden = d.loggedIn; $('rv-fields').hidden = !d.loggedIn;
+      if (d.mine) { paint(d.mine.rating); $('rv-body').value = d.mine.body;  }
     }).catch(() => { list.replaceChildren(); const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Impossible de charger les avis pour le moment.'; list.append(p); });
   }
   $('rv-form').addEventListener('submit', async (e) => {
@@ -43,7 +43,7 @@
     try {
       const r = await fetch('/api/reviews', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ rating, body: $('rv-body').value }) });
       const d = await r.json(); if (!r.ok) throw new Error(d.message || 'Erreur');
-      msg('ok', 'Merci ! Votre avis sera publié après relecture.');
+      msg('ok', 'Merci ! Votre avis est publié.'); load();
     } catch (er) { msg('err', er.message); }
   });
   load();

@@ -1,4 +1,4 @@
-// Avis : lecture publique des avis validés ; écriture réservée aux comptes connectés (un avis par compte, validé par l'administrateur).
+// Avis : lecture publique des avis validés ; écriture réservée aux comptes connectés (un avis par compte, publié immédiatement ; l'administrateur peut le masquer ou le supprimer).
 import { handle, json, readJson, clientIp, HttpError, nowSec } from '../_lib/util.js';
 import { all, first, run, rateLimit } from '../_lib/db.js';
 import { currentUser, requireUser, cleanName } from '../_lib/account.js';
@@ -25,10 +25,10 @@ export const onRequestPost = handle(async ({ request, env }) => {
   const author = cleanName(u.name).split(/\s+/)[0] || 'Joueur PULSAR'; // prénom/pseudo seulement : jamais l'adresse e-mail
   const now = nowSec();
   await run(env,
-    "INSERT INTO reviews(user_id, author, rating, body, status, created_at, updated_at) VALUES(?,?,?,?, 'pending', ?, ?) " +
-    "ON CONFLICT(user_id) DO UPDATE SET author = excluded.author, rating = excluded.rating, body = excluded.body, status = 'pending', updated_at = excluded.updated_at",
+    "INSERT INTO reviews(user_id, author, rating, body, status, created_at, updated_at) VALUES(?,?,?,?, 'approved', ?, ?) " +
+    "ON CONFLICT(user_id) DO UPDATE SET author = excluded.author, rating = excluded.rating, body = excluded.body, status = 'approved', updated_at = excluded.updated_at",
     u.id, author, rating, body, now, now);
-  return json({ ok: true, status: 'pending' });
+  return json({ ok: true, status: 'approved' });
 });
 
 export const onRequestDelete = handle(async ({ request, env }) => {
