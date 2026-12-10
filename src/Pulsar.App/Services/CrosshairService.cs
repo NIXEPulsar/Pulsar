@@ -19,7 +19,7 @@ public sealed class CrosshairService
     [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
     [DllImport("user32.dll")] private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
 
-    private static string FilePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Pulsar", "crosshair.json");
+    private static string FilePath => System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Pulsar", "crosshair.json");
     private Window? _window;
 
     public CrosshairSettings Settings { get; private set; } = Load();
@@ -35,7 +35,7 @@ public sealed class CrosshairService
     public void Apply(CrosshairSettings s)
     {
         Settings = s with { Size = Math.Clamp(s.Size, 6, 120), Thickness = Math.Clamp(s.Thickness, 1, 10), Gap = Math.Clamp(s.Gap, 0, 40), Opacity = Math.Clamp(s.Opacity, 0.2, 1) };
-        try { Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!); File.WriteAllText(FilePath, JsonSerializer.Serialize(Settings)); }
+        try { Directory.CreateDirectory(System.IO.Path.GetDirectoryName(FilePath)!); File.WriteAllText(FilePath, JsonSerializer.Serialize(Settings)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { App.Log("Viseur : réglages non enregistrés : " + ex.Message); }
         if (Settings.Enabled) Show(); else Hide();
     }
