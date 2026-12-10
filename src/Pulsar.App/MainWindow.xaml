@@ -16,12 +16,16 @@
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <DataTemplate x:Key="NavItemTemplate" DataType="{x:Type vm:PageViewModel}">
-            <RadioButton GroupName="Nav" Style="{StaticResource RailButton}" ToolTip="{Binding Title}"
+            <RadioButton GroupName="Nav" Style="{StaticResource RailButton}" 
                          Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                          CommandParameter="{Binding}"
                          IsChecked="{Binding IsSelected, Mode=OneWay}">
-                <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontSize="20"
-                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                <StackPanel Orientation="Horizontal" Margin="13,0,0,0">
+                    <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontSize="20" Width="22" TextAlignment="Center" VerticalAlignment="Center"
+                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                    <c:LTextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Margin="16,0,0,0" VerticalAlignment="Center" TextWrapping="NoWrap"
+                                  Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                </StackPanel>
             </RadioButton>
         </DataTemplate>
     </Window.Resources>
@@ -43,7 +47,23 @@
         </Grid>
 
         <!-- Barre latérale -->
-        <Border Grid.Column="0" BorderBrush="#161C23" BorderThickness="0,0,1,0">
+        <Border x:Name="Sidebar" Grid.Column="0" Width="76" HorizontalAlignment="Left" Panel.ZIndex="10" ClipToBounds="True" BorderBrush="#1F2A35" BorderThickness="0,0,1,0">
+            <Border.Triggers>
+                <EventTrigger RoutedEvent="UIElement.MouseEnter">
+                    <BeginStoryboard><Storyboard>
+                        <DoubleAnimation Storyboard.TargetName="Sidebar" Storyboard.TargetProperty="Width" To="236" Duration="0:0:0.16">
+                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                        </DoubleAnimation>
+                    </Storyboard></BeginStoryboard>
+                </EventTrigger>
+                <EventTrigger RoutedEvent="UIElement.MouseLeave">
+                    <BeginStoryboard><Storyboard>
+                        <DoubleAnimation Storyboard.TargetName="Sidebar" Storyboard.TargetProperty="Width" To="76" Duration="0:0:0.14">
+                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                        </DoubleAnimation>
+                    </Storyboard></BeginStoryboard>
+                </EventTrigger>
+            </Border.Triggers>
             <Border.Background>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                     <GradientStop Color="#0D1218" Offset="0" />
@@ -51,10 +71,10 @@
                 </LinearGradientBrush>
             </Border.Background>
             <DockPanel>
-                <Image DockPanel.Dock="Top" Source="pack://application:,,,/Resources/pulsar.png" Width="36" Height="36" Margin="0,18,0,18" ToolTip="PULSAR" />
+                <Image DockPanel.Dock="Top" Source="pack://application:,,,/Resources/pulsar.png" Width="36" Height="36" Margin="20,18,0,18" HorizontalAlignment="Left" ToolTip="PULSAR" />
 
                 <!-- Compte : initiale, nom et formule ; un clic ouvre « Boutique et licence ». -->
-                <Button DockPanel.Dock="Bottom" Command="{Binding OpenStoreCommand}" ToolTip="{Binding AccountTip}" Margin="0,0,0,16" Cursor="Hand" Width="44" Height="44" HorizontalAlignment="Center">
+                <Button DockPanel.Dock="Bottom" Command="{Binding OpenStoreCommand}" ToolTip="{Binding AccountTip}" Margin="16,0,0,16" Cursor="Hand" Width="44" Height="44" HorizontalAlignment="Left">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
                             <Grid>
@@ -66,11 +86,11 @@
                 </Button>
 
                 <!-- Mode Gaming : interrupteur compact (prépare Windows, avec confirmation, quand un jeu est détecté). -->
-                <CheckBox DockPanel.Dock="Bottom" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding GamingModeAuto, Mode=TwoWay}" HorizontalAlignment="Center" Margin="0,0,0,18"
+                <CheckBox DockPanel.Dock="Bottom" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding GamingModeAuto, Mode=TwoWay}" HorizontalAlignment="Left" Margin="16,0,0,18"
                           ToolTip="{Binding GamingModeText}" />
 
                 <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                    <StackPanel HorizontalAlignment="Center">
+                    <StackPanel HorizontalAlignment="Stretch">
                         <ItemsControl ItemsSource="{Binding MainPages}" ItemTemplate="{StaticResource NavItemTemplate}" />
                         <Border Height="1" Background="#1F3A52" Margin="8,10" />
                         <ItemsControl ItemsSource="{Binding MorePages}" ItemTemplate="{StaticResource NavItemTemplate}" />
