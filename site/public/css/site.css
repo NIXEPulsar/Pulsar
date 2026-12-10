@@ -150,3 +150,12 @@ footer{border-top:1px solid var(--line);background:rgba(3,6,11,.8);padding:56px 
 .halo.h1{animation:float1 16s ease-in-out infinite alternate}.halo.h2{animation:float2 20s ease-in-out infinite alternate}.halo.h3{animation:float1 24s ease-in-out infinite alternate-reverse}
 @keyframes float1{to{transform:translate(60px,40px) scale(1.12)}}@keyframes float2{to{transform:translate(-70px,50px) scale(.92)}}
 .plan.featured{animation:glowpulse 3.2s ease-in-out infinite}@keyframes glowpulse{50%{box-shadow:0 0 0 1px rgba(0,229,255,.5),0 0 60px -6px rgba(0,229,255,.45)}}
+
+/* Cartes de jeux : portrait, image de fond si fournie, inclinaison 3D et reflet au survol */
+.game-grid{perspective:1100px;gap:18px}
+.game-card{min-height:0;aspect-ratio:3/4;padding:18px;border-radius:20px;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transform-style:preserve-3d;transition:transform .18s ease-out,border-color .25s,box-shadow .25s;will-change:transform;background:linear-gradient(170deg,hsl(var(--h) 70% 24%),rgba(6,10,16,.96) 78%)}
+.game-card.has-img{background:linear-gradient(180deg,transparent 40%,rgba(3,6,11,.92)),var(--img) center/cover no-repeat}.game-card.has-img .game-art{display:none}
+.game-card:hover{transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-8px) scale(1.03);box-shadow:0 30px 60px -20px rgba(0,0,0,.9),0 0 40px -8px hsl(var(--h) 90% 55% / .55)}
+.game-card b{font-size:1.05rem;transform:translateZ(40px)}.game-card small{transform:translateZ(28px)}.game-art{font-size:9rem;transform:translateZ(18px)}
+.game-shine{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.28),transparent 55%)}.game-card:hover .game-shine{opacity:1}
+@media(max-width:980px){.game-card{aspect-ratio:4/3}}

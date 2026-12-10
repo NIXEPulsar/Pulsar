@@ -43,7 +43,13 @@
     GAMES.forEach((g) => {
       const c = text('button', 'game-card'); c.type = 'button'; c.dataset.id = g.id; c.setAttribute('role', 'tab');
       c.style.setProperty('--h', String(g.hue));
-      c.append(text('span', 'game-art', g.name[0]), text('b', '', g.name), text('small', '', g.tag));
+      const art = text('span', 'game-art', g.name[0]), shine = text('span', 'game-shine');
+      c.append(art, shine, text('b', '', g.name), text('small', '', g.tag));
+      const img = new Image(); img.onload = () => { c.style.setProperty('--img', 'url(/img/games/' + g.id + '.jpg)'); c.classList.add('has-img'); }; img.src = '/img/games/' + g.id + '.jpg';
+      if (!reduce) {
+        c.addEventListener('pointermove', (e) => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; c.style.setProperty('--rx', (-y * 16).toFixed(2) + 'deg'); c.style.setProperty('--ry', (x * 18).toFixed(2) + 'deg'); c.style.setProperty('--gx', ((x + .5) * 100).toFixed(1) + '%'); c.style.setProperty('--gy', ((y + .5) * 100).toFixed(1) + '%'); });
+        c.addEventListener('pointerleave', () => { c.style.setProperty('--rx', '0deg'); c.style.setProperty('--ry', '0deg'); });
+      }
       c.addEventListener('click', () => show(g)); grid.append(c);
     });
     show(GAMES[0]);
