@@ -20,10 +20,10 @@
                          Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                          CommandParameter="{Binding}"
                          IsChecked="{Binding IsSelected, Mode=OneWay}">
-                <StackPanel Orientation="Horizontal" Margin="13,0,0,0">
+                <StackPanel Orientation="Horizontal" Margin="13,0,0,0" Width="22" HorizontalAlignment="Left">
                     <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontSize="20" Width="22" TextAlignment="Center" VerticalAlignment="Center"
                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
-                    <c:LTextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Margin="16,0,0,0" VerticalAlignment="Center" TextWrapping="NoWrap"
+                    <c:LTextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Margin="30,0,0,0" VerticalAlignment="Center" TextWrapping="NoWrap"
                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
                 </StackPanel>
             </RadioButton>
