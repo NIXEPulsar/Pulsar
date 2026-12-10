@@ -13,7 +13,7 @@ const fill = (html) => html.replace(/\{\{([\w.]+)\}\}/g, (_, key) => {
   return String(v).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 });
 
-const NAV = [['/fonctionnalites', 'Fonctionnalités'], ['/telecharger', 'Télécharger'], ['/acheter-premium', 'Premium'], ['/nouveautes', 'Nouveautés'], ['/faq', 'FAQ'], ['/support', 'Support']];
+const NAV = [['/fonctionnalites', 'Fonctionnalités'], ['/telecharger', 'Télécharger'], ['/acheter-premium', 'Premium'], ['/nouveautes', 'Nouveautés'], ['/avis', 'Avis'], ['/faq', 'FAQ'], ['/support', 'Support']];
 const esc = (s) => s.replace(/"/g, '&quot;');
 // Adresse d'un fichier statique avec une empreinte de son contenu : le navigateur recharge dès que le fichier change
 // (sinon un ancien script en cache pouvait tourner avec une nouvelle page).
@@ -59,7 +59,7 @@ ${body}
 <div class="fcols">
 <div><a class="brand" href="/"><img src="/img/logo.svg" alt="" width="34" height="34"><span>PULSAR</span></a><p>PC Performance Suite.<br>Take control of your performance.</p><p>Un logiciel Windows de monitoring et d'optimisation pour les joueurs, transparent et réversible.</p></div>
 <div><h4>Produit</h4><a href="/fonctionnalites">Fonctionnalités</a><a href="/telecharger">Télécharger la démo</a><a href="/acheter-premium">Acheter Premium</a><a href="/licence">Mes licences</a><a href="/compte">Mon compte</a></div>
-<div><h4>Aide</h4><a href="/nouveautes">Nouveautés</a><a href="/faq">FAQ</a><a href="/support">Support</a><a href="/a-propos">À propos</a></div>
+<div><h4>Aide</h4><a href="/nouveautes">Nouveautés</a><a href="/avis">Avis</a><a href="/faq">FAQ</a><a href="/support">Support</a><a href="/a-propos">À propos</a></div>
 <div><h4>Légal</h4><a href="/cgv">Conditions générales de vente</a><a href="/confidentialite">Confidentialité</a><a href="/mentions-legales">Mentions légales</a></div>
 </div>
 <div class="copy"><span>© ${new Date().getFullYear()} PULSAR. Tous droits réservés.</span><span>Paiement sécurisé par Stripe · Prix TTC</span></div>

@@ -49,7 +49,22 @@
     } catch (er) { say('news-msg', 'err', er.message); }
   });
 
-  const tabs = { sales, accounts, licenses, releases, news, settings, audit };
+  const STATUS = { pending: 'En attente', approved: 'Publié', hidden: 'Masqué' };
+  async function reviews() {
+    const d = await api('GET', 'reviews');
+    const tb = $('review-rows'); tb.replaceChildren();
+    d.reviews.forEach((r) => {
+      const tr = document.createElement('tr'); cell(tr, dt(r.created_at)); cell(tr, r.author); cell(tr, '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating)); cell(tr, r.body); cell(tr, STATUS[r.status] || r.status);
+      const td = cell(tr, '');
+      const set = (status) => async () => { await api('PUT', `reviews/${r.id}`, { status }); reviews(); };
+      if (r.status !== 'approved') td.append(actionBtn('Publier', set('approved')));
+      if (r.status !== 'hidden') td.append(actionBtn('Masquer', set('hidden')));
+      td.append(actionBtn('Supprimer', async () => { if (confirm('Supprimer cet avis ?')) { await api('DELETE', `reviews/${r.id}`); reviews(); } }, 'danger'));
+      tb.append(tr);
+    });
+  }
+
+  const tabs = { sales, accounts, licenses, releases, news, reviews, settings, audit };
   function tab(name) {
     document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === name));
     document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== name; });

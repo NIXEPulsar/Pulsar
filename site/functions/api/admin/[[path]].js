@@ -131,6 +131,18 @@ async function route(ctx) {
     if (method === 'DELETE') { await run(env, 'DELETE FROM news WHERE id = ?', nid); await audit(env, 'admin', 'news_deleted', String(nid)); return json({ ok: true }); }
   }
 
+  if (key === 'reviews' && method === 'GET') return json({ reviews: await all(env, "SELECT id, author, rating, body, status, created_at FROM reviews ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END, created_at DESC LIMIT 300") });
+  if (parts[0] === 'reviews' && parts[1] && /^\d{1,12}$/.test(parts[1])) {
+    const rid = Number(parts[1]);
+    if (method === 'PUT') {
+      const b = await readJson(request, 2048);
+      if (!['approved', 'pending', 'hidden'].includes(b.status)) throw new HttpError(400, 'bad_request', 'Statut inconnu.');
+      await run(env, 'UPDATE reviews SET status = ? WHERE id = ?', b.status, rid);
+      await audit(env, 'admin', 'review_' + b.status, String(rid)); return json({ ok: true });
+    }
+    if (method === 'DELETE') { await run(env, 'DELETE FROM reviews WHERE id = ?', rid); await audit(env, 'admin', 'review_deleted', String(rid)); return json({ ok: true }); }
+  }
+
   if (key === 'releases' && method === 'GET') return json({ releases: await all(env, 'SELECT * FROM releases ORDER BY id DESC LIMIT 100') });
   if (key === 'releases' && method === 'POST') {
     const b = await readJson(request);

@@ -4,7 +4,7 @@
   "type": "module",
   "version": "1.0.0",
   "scripts": {
-    "test": "node --experimental-sqlite --test test/licences.test.mjs test/site.test.mjs test/account.test.mjs test/analytics.test.mjs test/news.test.mjs",
+    "test": "node --experimental-sqlite --test test/licences.test.mjs test/site.test.mjs test/account.test.mjs test/analytics.test.mjs test/news.test.mjs test/reviews.test.mjs",
     "keys": "node scripts/gen-keys.mjs",
     "dev": "wrangler pages dev public --d1 DB=pulsar --compatibility-date=2024-11-01",
     "deploy": "wrangler pages deploy public --project-name pulsar",

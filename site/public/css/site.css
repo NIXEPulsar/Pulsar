@@ -101,3 +101,16 @@ footer{border-top:1px solid var(--line);background:rgba(3,6,11,.8);padding:56px 
 .links a.btn,.links a.btn:hover{color:#00131a;background:linear-gradient(135deg,var(--ice),var(--cyan) 50%,#16a6ff);margin-left:8px}
 .tag{flex-wrap:wrap;justify-content:center;text-align:center;line-height:1.4}
 @media(max-width:820px){.links a.btn{margin:8px 0 0;text-align:center}}
+
+/* Avis + gains de FPS animés */
+.rv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;margin-top:20px}.rv-card p{margin:.5em 0 0}.rv-stars{color:#ffd166;letter-spacing:.12em;font-size:1.05rem}
+.rv-summary{display:inline-block;margin:6px 0 4px;padding:8px 16px;border-radius:99px;background:rgba(255,209,102,.1);border:1px solid rgba(255,209,102,.35);color:#ffd166;font-weight:700}
+.stars{display:flex;gap:4px}.star{background:none;border:0;font-size:2rem;line-height:1;color:rgba(255,255,255,.22);cursor:pointer;padding:0 2px;transition:transform .15s,color .15s}.star:hover{transform:scale(1.18)}.star.on{color:#ffd166}
+#rv-body{width:100%;box-sizing:border-box;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;color:var(--text);padding:12px;font:inherit;resize:vertical}
+.gain-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px;margin-top:24px}.gain-card{padding:22px}
+.gain-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.gain-head h3{margin:0;font-size:1.1rem}
+.gain-pct{font:700 1.5rem var(--head);color:var(--ok);text-shadow:0 0 18px rgba(56,232,160,.4)}.gain-pct.neg{color:var(--warn);text-shadow:none}
+.gain-row{display:grid;grid-template-columns:48px 1fr 84px;align-items:center;gap:10px;margin:8px 0;font-size:.85rem;color:var(--muted)}.gain-row b{text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
+.gain-bar{height:10px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}.gain-bar i{display:block;height:100%;width:0;border-radius:99px;transition:width 1.3s cubic-bezier(.2,.8,.2,1)}
+.gain-bar i.before{background:#5b6b78}.gain-bar i.after{background:linear-gradient(90deg,var(--blue),var(--cyan));box-shadow:0 0 14px rgba(0,229,255,.5)}.gain-bar i.go{width:var(--w)}
+@media(prefers-reduced-motion:reduce){.gain-bar i{width:var(--w)}}
