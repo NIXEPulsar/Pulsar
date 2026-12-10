@@ -14,9 +14,25 @@ public partial class MainWindow : Window
     private WindowStyle _styleBeforeFullscreen = WindowStyle.SingleBorderWindow;
     private bool _isFullscreen;
 
+    // Largeur des boutons de la barre latérale et état « déployé » : calculés ici depuis la largeur réelle de la barre,
+    // pour que la mise en page ne dépende ni du texte ni de la façon dont WPF étire les boutons.
+    public static readonly DependencyProperty NavButtonWidthProperty =
+        DependencyProperty.Register(nameof(NavButtonWidth), typeof(double), typeof(MainWindow), new PropertyMetadata(47.0));
+    public static readonly DependencyProperty NavExpandedProperty =
+        DependencyProperty.Register(nameof(NavExpanded), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
+    public double NavButtonWidth { get => (double)GetValue(NavButtonWidthProperty); set => SetValue(NavButtonWidthProperty, value); }
+    public bool NavExpanded { get => (bool)GetValue(NavExpandedProperty); set => SetValue(NavExpandedProperty, value); }
+
     public MainWindow()
     {
         InitializeComponent();
+        var ver = typeof(MainWindow).Assembly.GetName().Version;
+        if (ver is not null) Title = $"{Title}  v{ver.Major}.{ver.Minor}.{ver.Build}";
+        Sidebar.SizeChanged += (_, e) =>
+        {
+            NavButtonWidth = Math.Max(0, e.NewSize.Width - 1 - 28);
+            NavExpanded = e.NewSize.Width > 130;
+        };
         // La boucle de mesure tourne sur un autre thread : elle ne doit jamais toucher WindowState (propriété WPF liée au thread
         // de l'interface). On recopie l'état dans un booléen lu sans danger depuis n'importe quel thread.
         // Fenêtre réduite ou rangée dans la zone de notification : l'actualisation est ralentie, sauf si l'overlay est affiché.
