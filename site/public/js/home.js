@@ -12,12 +12,13 @@
 
   document.querySelectorAll('[data-count]').forEach((el) => seen(el, () => count(el, Number(el.dataset.count), 1100)));
 
+  // Estimations indicatives (PC Windows non optimisé) : fourchettes prudentes tirées de guides et tests tiers, PAS des mesures PULSAR.
   const GAMES = [
-    { id: 'fortnite', name: 'Fortnite', tag: 'Battle royale', hue: 265 },
-    { id: 'valorant', name: 'Valorant', tag: 'FPS tactique', hue: 350 },
-    { id: 'cs2', name: 'Counter-Strike 2', tag: 'FPS compétitif', hue: 35 },
-    { id: 'r6', name: 'Rainbow Six Siege', tag: 'FPS tactique', hue: 200 },
-    { id: 'warzone', name: 'Warzone', tag: 'Battle royale', hue: 140 },
+    { id: 'fortnite', name: 'Fortnite', tag: 'Battle royale', hue: 265, est: [5, 15], low: [10, 20], why: "Souvent limité par la carte graphique : le gain moyen est modeste, mais les saccades (1 % Low) reculent." },
+    { id: 'valorant', name: 'Valorant', tag: 'FPS tactique', hue: 350, est: [5, 12], low: [10, 20], why: "Très dépendant du processeur : réduire les tâches de fond aide surtout la régularité." },
+    { id: 'cs2', name: 'Counter-Strike 2', tag: 'FPS compétitif', hue: 35, est: [5, 15], low: [10, 20], why: "Jeu sensible au processeur et à la latence : plan d'alimentation et processus de fond comptent beaucoup." },
+    { id: 'r6', name: 'Rainbow Six Siege', tag: 'FPS tactique', hue: 200, est: [5, 12], low: [10, 15], why: "Gains surtout sur la stabilité des images quand le PC est chargé en arrière-plan." },
+    { id: 'warzone', name: 'Warzone', tag: 'Battle royale', hue: 140, est: [5, 15], low: [10, 20], why: "Jeu très lourd : fermer les applications de fond et régler l'alimentation limite les chutes de FPS." },
   ];
   const grid = document.getElementById('game-grid'), panel = document.getElementById('game-panel');
   if (grid && panel) {
@@ -36,7 +37,10 @@
         right.append(big, a.row, b.row, text('p', 'muted small-print', (r.config || '') + (r.note ? ' · ' + r.note : '')));
         requestAnimationFrame(() => requestAnimationFrame(() => { a.fill.classList.add('go'); b.fill.classList.add('go'); count(a.num, r.before, 900, ' FPS'); count(b.num, r.after, 1300, ' FPS'); }));
       } else {
-        right.append(text('div', 'gp-none', 'Mesure à venir'), text('p', 'muted small-print', "Nous ne publions un gain que s'il a été mesuré sur un vrai PC. Mesurez le vôtre avec le benchmark avant/après de PULSAR."));
+        const bar = text('div', 'gain-bar est'); const fill = text('i', 'after'); fill.style.setProperty('--w', (g.est[1] / 25 * 100) + '%'); fill.style.setProperty('--s', (g.est[0] / 25 * 100) + '%'); bar.append(fill);
+        const big = text('div', 'gain-pct big', '0'); const lowline = text('p', 'gp-low', '1 % Low (régularité) : +' + g.low[0] + ' à +' + g.low[1] + ' %');
+        right.append(text('div', 'gp-est', 'ESTIMATION · PC NON OPTIMISÉ'), big, bar, lowline, text('p', 'muted small-print', g.why + " Estimation indicative tirée de guides et tests tiers, pas une mesure PULSAR. Un PC déjà propre gagne plutôt 3 à 5 %. Les résultats varient d'un PC à l'autre."));
+        requestAnimationFrame(() => requestAnimationFrame(() => { fill.classList.add('go'); count(big, g.est[0], 700, ''); setTimeout(() => { big.textContent = '+' + g.est[0] + ' à +' + g.est[1] + ' %'; }, reduce ? 0 : 760); big.textContent = '+' + (reduce ? g.est[0] + ' à +' + g.est[1] : 0) + ' %'; }));
       }
       panel.append(left, right);
     };

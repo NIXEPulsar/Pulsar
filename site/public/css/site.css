@@ -159,3 +159,6 @@ footer{border-top:1px solid var(--line);background:rgba(3,6,11,.8);padding:56px 
 .game-card b{font-size:1.05rem;transform:translateZ(40px)}.game-card small{transform:translateZ(28px)}.game-art{font-size:9rem;transform:translateZ(18px)}
 .game-shine{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.28),transparent 55%)}.game-card:hover .game-shine{opacity:1}
 @media(max-width:980px){.game-card{aspect-ratio:4/3}}
+
+.gp-est{font:700 .72rem var(--head);letter-spacing:.16em;color:var(--warn);margin-bottom:6px}.gp-low{margin:12px 0 4px;color:var(--ice);font-weight:600}
+.gain-bar.est{height:12px;margin:6px 0 4px;position:relative}.gain-bar.est i{position:absolute;left:var(--s,0);width:0;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}.gain-bar.est i.go{width:calc(var(--w) - var(--s,0%))}
