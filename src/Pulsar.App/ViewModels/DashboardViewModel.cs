@@ -66,6 +66,8 @@ public sealed class DashboardViewModel : PageViewModel
         GpuFreq = MetricViewModel.GpuFreq();
         Metrics = new[] { CpuLoad, CpuTemp, GpuLoad, GpuTemp, Ram, CpuFreq, GpuFreq };
         OpenGamingCommand = new RelayCommand(_ => _ctx.NavigateTo?.Invoke("Gaming"));
+        OpenOptimizerCommand = new RelayCommand(_ => _ctx.NavigateTo?.Invoke("Optimizer"));
+        ctx.OptimizerSummary.Changed += () => { OnPropertyChanged(nameof(OptimActiveText)); OnPropertyChanged(nameof(OptimPendingText)); OnPropertyChanged(nameof(OptimPendingCaption)); };
         OpenBenchmarkCommand = new RelayCommand(_ => _ctx.NavigateTo?.Invoke("Benchmark"));
         OpenHistoryCommand = new RelayCommand(_ => _ctx.NavigateTo?.Invoke("Historique"));
         ctx.Fps.Updated += OnFps;
@@ -82,6 +84,13 @@ public sealed class DashboardViewModel : PageViewModel
     public MetricViewModel CpuFreq { get; }
     public MetricViewModel GpuFreq { get; }
     public ICommand OpenGamingCommand { get; }
+    public ICommand OpenOptimizerCommand { get; }
+    // Trois compteurs simples en haut de l'accueil : réglages déjà en place, points à améliorer, jeux détectés.
+    public string OptimActiveText => _ctx.OptimizerSummary.Analyzed ? _ctx.OptimizerSummary.Applied.ToString() : "—";
+    public string OptimPendingText => _ctx.OptimizerSummary.Analyzed ? _ctx.OptimizerSummary.Pending.ToString() : "—";
+    public string OptimPendingCaption => !_ctx.OptimizerSummary.Analyzed ? "Ouvrez l'Optimizer pour analyser" : _ctx.OptimizerSummary.Pending == 0 ? "Rien à améliorer" : "Points à améliorer";
+    private int _gamesCount;
+    public string GamesCountText => _gamesCount.ToString();
     public ICommand OpenBenchmarkCommand { get; }
     public ICommand OpenHistoryCommand { get; }
 
@@ -153,6 +162,7 @@ public sealed class DashboardViewModel : PageViewModel
         var view = GameLibrary.Apply(merged, data, null, LibraryFilter.All, LibrarySort.LastLaunch);
         DashGames.Clear();
         foreach (var g in view.Take(5)) { var item = new GameItemViewModel(g, data); DashGames.Add(item); _ = item.LoadCoverAsync(); }
+        _gamesCount = merged.Count; OnPropertyChanged(nameof(GamesCountText));
         LibraryText = merged.Count == 0 ? "Aucun jeu installé détecté" : $"Ma bibliothèque ({merged.Count} jeu{(merged.Count > 1 ? "x" : "")})";
     }
 

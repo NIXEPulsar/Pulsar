@@ -20,6 +20,8 @@ public sealed class PulsarContext : IDisposable
     public IJournalStore Journal { get; }
     public OptimizationEngine Engine { get; }
     public FpsCaptureService Fps { get; }
+    /// <summary>Résultat de la dernière analyse de l'Optimizer, repris par le tableau de bord.</summary>
+    public OptimizerSummary OptimizerSummary { get; } = new();
     /// <summary>Essai de 10 minutes (mesure FPS + overlay) de la version Démo, remis à zéro quand le jeu mesuré se ferme.</summary>
     public TrialClock OverlayTrial { get; } = new(DemoLimits.OverlayTrial);
     /// <summary>Levé (thread interface) quand l'essai de la démo se termine : la mesure et l'overlay sont arrêtés.</summary>

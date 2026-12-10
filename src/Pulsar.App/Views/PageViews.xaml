@@ -135,6 +135,25 @@
                     </DockPanel>
                 </Border>
 
+                <!-- 3 compteurs simples : réglages en place, points à améliorer, jeux -->
+                <UniformGrid Rows="1" Margin="0,0,-12,0">
+                    <Border Style="{StaticResource Card}" Margin="0,0,12,14"><StackPanel>
+                        <TextBlock Text="{Binding OptimActiveText}" FontSize="34" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
+                        <c:LTextBlock Text="Optimisations actives" Style="{StaticResource Muted}" Margin="0,0,0,10" />
+                        <Button Style="{StaticResource GhostButton}" Content="OPTIMISATIONS" Command="{Binding OpenOptimizerCommand}" />
+                    </StackPanel></Border>
+                    <Border Style="{StaticResource Card}" Margin="0,0,12,14"><StackPanel>
+                        <TextBlock Text="{Binding OptimPendingText}" FontSize="34" FontWeight="Bold" Foreground="#FFB454" />
+                        <c:LTextBlock Text="{Binding OptimPendingCaption}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                        <Button Style="{StaticResource GhostButton}" Content="AMÉLIORER" Command="{Binding OpenOptimizerCommand}" />
+                    </StackPanel></Border>
+                    <Border Style="{StaticResource Card}" Margin="0,0,12,14"><StackPanel>
+                        <TextBlock Text="{Binding GamesCountText}" FontSize="34" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
+                        <c:LTextBlock Text="Jeux détectés" Style="{StaticResource Muted}" Margin="0,0,0,10" />
+                        <Button Style="{StaticResource GhostButton}" Content="JEUX" Command="{Binding OpenGamingCommand}" />
+                    </StackPanel></Border>
+                </UniformGrid>
+
                 <!-- 4 cartes : CPU / GPU / RAM / SSD (valeurs capteurs, « N/A » sinon) -->
                 <UniformGrid Rows="1" Margin="0,0,-12,0">
                     <Border Style="{StaticResource GlowCard}" Margin="0,0,12,14">

@@ -9,32 +9,44 @@
 
     <!-- ======== PULSAR BOOST ======== -->
     <DataTemplate DataType="{x:Type vm:OptimizationItemViewModel}">
-        <Border Background="#0D1626" CornerRadius="10" Padding="16" Margin="0,0,0,10">
-            <DockPanel>
-                <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanSelect}"
-                          VerticalAlignment="Top" Margin="0,4,14,0" />
-                <StackPanel>
-                    <DockPanel>
-                        <c:LTextBlock DockPanel.Dock="Right" Text="{Binding StatusText}" Foreground="{StaticResource AccentBrush}" FontSize="12" FontWeight="SemiBold" />
-                        <c:LTextBlock DockPanel.Dock="Right" Text="Premium" Foreground="#FFD166" FontSize="12" FontWeight="Bold" Margin="0,0,12,0" Visibility="{Binding IsLocked, Converter={StaticResource BoolToVis}}" />
-                        <c:LTextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" />
-                    </DockPanel>
-                    <c:LTextBlock Text="{Binding Reason}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                    <c:LTextBlock Text="{Binding Description}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                    <c:LTextBlock Margin="0,6,0,0" TextWrapping="Wrap" FontSize="12" Style="{StaticResource Muted}">
-                        <c:LRun Text="Conséquences : " FontWeight="SemiBold" /><c:LRun Text="{Binding Consequences, Mode=OneWay}" />
-                    </c:LTextBlock>
-                    <c:LTextBlock Margin="0,4,0,0" TextWrapping="Wrap" FontSize="12" Style="{StaticResource Muted}">
-                        <c:LRun Text="Justification : " FontWeight="SemiBold" /><c:LRun Text="{Binding Justification, Mode=OneWay}" />
-                    </c:LTextBlock>
-                    <c:LTextBlock Text="{Binding ReversibleText}" FontSize="12" Foreground="{StaticResource AccentBrush}" Margin="0,4,0,0" />
-                    <StackPanel Margin="0,10,0,0" Visibility="{Binding ShowChoices, Converter={StaticResource BoolToVis}}">
-                        <c:LTextBlock Text="Cochez les éléments concernés :" FontWeight="SemiBold" Margin="0,0,0,6" />
-                        <ItemsControl ItemsSource="{Binding Choices}" />
+        <Border Background="#0D1626" CornerRadius="12" Padding="16" Margin="0,0,12,12">
+            <StackPanel>
+                <DockPanel>
+                    <CheckBox DockPanel.Dock="Right" IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanSelect}" VerticalAlignment="Top" Margin="12,2,0,0" />
+                    <c:LTextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" />
+                </DockPanel>
+                <c:LTextBlock Text="{Binding Description}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                <DockPanel Margin="0,10,0,0">
+                    <c:LTextBlock DockPanel.Dock="Right" Text="Premium" Foreground="#FFD166" FontSize="12" FontWeight="Bold" Visibility="{Binding IsLocked, Converter={StaticResource BoolToVis}}" />
+                    <c:LTextBlock Text="{Binding StatusText}" Foreground="{StaticResource AccentBrush}" FontSize="12" FontWeight="SemiBold" />
+                </DockPanel>
+                <Expander Header="Détails et sécurité" Margin="0,8,0,0" Foreground="{StaticResource TextBrush}">
+                    <StackPanel Margin="0,6,0,0">
+                        <c:LTextBlock Text="{Binding Reason}" Style="{StaticResource Muted}" TextWrapping="Wrap" FontSize="12" />
+                        <c:LTextBlock Margin="0,6,0,0" TextWrapping="Wrap" FontSize="12" Style="{StaticResource Muted}">
+                            <c:LRun Text="Conséquences : " FontWeight="SemiBold" /><c:LRun Text="{Binding Consequences, Mode=OneWay}" />
+                        </c:LTextBlock>
+                        <c:LTextBlock Margin="0,4,0,0" TextWrapping="Wrap" FontSize="12" Style="{StaticResource Muted}">
+                            <c:LRun Text="Justification : " FontWeight="SemiBold" /><c:LRun Text="{Binding Justification, Mode=OneWay}" />
+                        </c:LTextBlock>
+                        <c:LTextBlock Text="{Binding ReversibleText}" FontSize="12" Foreground="{StaticResource AccentBrush}" Margin="0,4,0,0" />
                     </StackPanel>
+                </Expander>
+                <StackPanel Margin="0,10,0,0" Visibility="{Binding ShowChoices, Converter={StaticResource BoolToVis}}">
+                    <c:LTextBlock Text="Cochez les éléments concernés :" FontWeight="SemiBold" Margin="0,0,0,6" />
+                    <ItemsControl ItemsSource="{Binding Choices}" />
                 </StackPanel>
-            </DockPanel>
+            </StackPanel>
         </Border>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:OptimizationCategoryViewModel}">
+        <StackPanel Margin="0,0,0,6">
+            <c:LTextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,6,0,8" />
+            <ItemsControl ItemsSource="{Binding Items}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            </ItemsControl>
+        </StackPanel>
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type vm:ReportEntryViewModel}">
@@ -189,7 +201,7 @@
                         </StackPanel>
                         <c:LTextBlock Text="Choisissez ce qui sera fait" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </DockPanel>
-                    <ItemsControl ItemsSource="{Binding Items}" />
+                    <ItemsControl ItemsSource="{Binding Categories}" />
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>

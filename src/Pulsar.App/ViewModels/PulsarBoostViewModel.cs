@@ -30,6 +30,12 @@ public sealed class OptimizationItemViewModel : ViewModelBase
 
     public IOptimization Optimization { get; }
     public InspectionResult Result { get; }
+    /// <summary>Rangement lisible des réglages : Performances, Confort (affichage) ou Confidentialité.</summary>
+    public string Category => CategoryOf(Optimization.Id);
+    public static string CategoryOf(string id) =>
+        id.StartsWith("visual.", StringComparison.Ordinal) ? "Confort"
+        : id is "system.tips-suggestions" ? "Confidentialité"
+        : "Performances";
     public string Title { get; }
     public string Description { get; }
     public string Consequences { get; }
@@ -88,6 +94,14 @@ public sealed class ReportEntryViewModel
 
 public enum BoostStage { Analyzing, Ready, Working, Done }
 
+/// <summary>Un groupe de réglages sous un titre (« Performances », « Confort »…), affiché en cartes.</summary>
+public sealed class OptimizationCategoryViewModel
+{
+    public OptimizationCategoryViewModel(string name, IEnumerable<OptimizationItemViewModel> items) { Name = name; Items = items.ToList(); }
+    public string Name { get; }
+    public IReadOnlyList<OptimizationItemViewModel> Items { get; }
+}
+
 public sealed class PulsarBoostViewModel : PageViewModel
 {
     private readonly PulsarContext _ctx;
@@ -134,6 +148,9 @@ public sealed class PulsarBoostViewModel : PageViewModel
     private bool _analyzedPremium;
 
     public ObservableCollection<OptimizationItemViewModel> Items { get; } = new();
+    private IReadOnlyList<OptimizationCategoryViewModel> _categories = Array.Empty<OptimizationCategoryViewModel>();
+    /// <summary>Les mêmes réglages que « Items », rangés par catégorie pour l'affichage en cartes.</summary>
+    public IReadOnlyList<OptimizationCategoryViewModel> Categories { get => _categories; private set => Set(ref _categories, value); }
 
     /// <summary>Équilibré, Gaming, Performance maximale ou Personnalisé : une présélection de cases, jamais une application automatique.</summary>
     public ChoiceGroup Profile { get; }
@@ -228,6 +245,9 @@ public sealed class PulsarBoostViewModel : PageViewModel
                 foreach (var c in item.Choices) c.PropertyChanged += OnItemChanged;
                 Items.Add(item);
             }
+            Categories = new[] { "Performances", "Confort", "Confidentialité" }
+                .Select(n => new OptimizationCategoryViewModel(n, Items.Where(i => i.Category == n))).Where(c => c.Items.Count > 0).ToList();
+            _ctx.OptimizerSummary.Set(Items.Count(i => i.Result.AlreadyApplied), Items.Count(i => i.IsRecommended));
             ApplyProfileSelection();   // « Personnalisé » (par défaut) garde la présélection recommandée ci-dessus
             RecountSelection();
             var recommended = Items.Count(i => i.IsRecommended);
