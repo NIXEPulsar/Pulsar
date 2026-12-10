@@ -47,10 +47,15 @@ public sealed class OptimizationItemViewModel : ViewModelBase
     /// <summary>Version Démo : le réglage est visible et expliqué, mais son application demande PULSAR Premium.</summary>
     public bool IsLocked { get; }
     public bool IsRecommended { get; }
+    public bool IsApplied => Result.AlreadyApplied;
+    /// <summary>Interrupteur de la carte : allumé si le réglage est déjà en place ou coché pour être appliqué.</summary>
+    public bool IsOn { get => Result.AlreadyApplied || _isSelected; set { if (CanSelect) IsSelected = value; } }
+    /// <summary>Infobulle (ⓘ) : ce que PULSAR change, pourquoi, et si c'est réversible. Les détails restent disponibles, sans encombrer la carte.</summary>
+    public string InfoText => string.Join("\n\n", new[] { Reason, Consequences, Justification, ReversibleText }.Where(x => !string.IsNullOrWhiteSpace(x)));
     public bool IsSelected
     {
         get => _isSelected;
-        set { if (Set(ref _isSelected, value)) OnPropertyChanged(nameof(ShowChoices)); }
+        set { if (Set(ref _isSelected, value)) { OnPropertyChanged(nameof(ShowChoices)); OnPropertyChanged(nameof(IsOn)); } }
     }
 
     /// <summary>Éléments à cocher à l'intérieur de l'optimisation (applications à fermer, programmes de démarrage…).</summary>
@@ -95,6 +100,15 @@ public sealed class ReportEntryViewModel
 public enum BoostStage { Analyzing, Ready, Working, Done }
 
 /// <summary>Un groupe de réglages sous un titre (« Performances », « Confort »…), affiché en cartes.</summary>
+public sealed class BoostTabViewModel : ViewModelBase
+{
+    private bool _isSelected;
+    public BoostTabViewModel(string name, Action<string> select) { Name = name; SelectCommand = new RelayCommand(_ => select(name)); }
+    public string Name { get; }
+    public ICommand SelectCommand { get; }
+    public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
+}
+
 public sealed class OptimizationCategoryViewModel
 {
     public OptimizationCategoryViewModel(string name, IEnumerable<OptimizationItemViewModel> items) { Name = name; Items = items.ToList(); }
@@ -150,7 +164,18 @@ public sealed class PulsarBoostViewModel : PageViewModel
     public ObservableCollection<OptimizationItemViewModel> Items { get; } = new();
     private IReadOnlyList<OptimizationCategoryViewModel> _categories = Array.Empty<OptimizationCategoryViewModel>();
     /// <summary>Les mêmes réglages que « Items », rangés par catégorie pour l'affichage en cartes.</summary>
-    public IReadOnlyList<OptimizationCategoryViewModel> Categories { get => _categories; private set => Set(ref _categories, value); }
+    public IReadOnlyList<BoostTabViewModel> Tabs { get; private set; } = Array.Empty<BoostTabViewModel>();
+    private string _selectedTab = "Performances";
+    public bool IsFpsTab => _selectedTab == "FPS";
+    public bool ShowCards => !IsFpsTab;
+    public OptimizationCategoryViewModel? CurrentCategory => Categories.FirstOrDefault(c => c.Name == _selectedTab) ?? Categories.FirstOrDefault();
+    private void SelectTab(string name)
+    {
+        _selectedTab = name;
+        foreach (var t in Tabs) t.IsSelected = t.Name == name;
+        OnPropertyChanged(nameof(IsFpsTab)); OnPropertyChanged(nameof(ShowCards)); OnPropertyChanged(nameof(CurrentCategory));
+    }
+    public IReadOnlyList<OptimizationCategoryViewModel> Categories { get => _categories; private set { if (Set(ref _categories, value)) OnPropertyChanged(nameof(CurrentCategory)); } }
 
     /// <summary>Équilibré, Gaming, Performance maximale ou Personnalisé : une présélection de cases, jamais une application automatique.</summary>
     public ChoiceGroup Profile { get; }
@@ -247,6 +272,10 @@ public sealed class PulsarBoostViewModel : PageViewModel
             }
             Categories = new[] { "Performances", "Confort", "Confidentialité" }
                 .Select(n => new OptimizationCategoryViewModel(n, Items.Where(i => i.Category == n))).Where(c => c.Items.Count > 0).ToList();
+            Tabs = Categories.Select(c => c.Name).Append("FPS").Select(n => new BoostTabViewModel(n, SelectTab)).ToList();
+            if (_selectedTab != "FPS" && Categories.All(c => c.Name != _selectedTab)) _selectedTab = Categories.FirstOrDefault()?.Name ?? "FPS";
+            SelectTab(_selectedTab);
+            OnPropertyChanged(nameof(Tabs));
             _ctx.OptimizerSummary.Set(Items.Count(i => i.Result.AlreadyApplied), Items.Count(i => i.IsRecommended));
             ApplyProfileSelection();   // « Personnalisé » (par défaut) garde la présélection recommandée ci-dessus
             RecountSelection();
