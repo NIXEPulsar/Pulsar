@@ -65,6 +65,7 @@ ${body}
 <div class="copy"><span>© ${new Date().getFullYear()} PULSAR. Tous droits réservés.</span><span>Paiement sécurisé par Stripe · Prix TTC</span></div>
 </div></footer>
 <script src="${asset('/js/site.js')}" defer></script>
+<script src="${asset('/js/fx.js')}" defer></script>
 ${script ? `<script src="${asset('/js/' + script)}" defer></script>` : ''}
 </body>
 </html>
