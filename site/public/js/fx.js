@@ -16,6 +16,16 @@
   // Apparition en cascade : chaque enfant d'une grille arrive avec un petit retard.
   document.querySelectorAll('.features,.plans,.stats,.rv-grid,.game-grid').forEach((g) => [...g.children].forEach((c, i) => c.style.setProperty('--d', (i * 70) + 'ms')));
 
+  // Apparition au défilement sur TOUTES les pages (sauf l'administration) : titres, textes, cartes, questions.
+  if (!reduce && !/^\/admin/.test(location.pathname) && 'IntersectionObserver' in window) {
+    const targets = document.querySelectorAll('.page .narrow > *, .page .wrap > *, .page .glass, .page details, .page table, footer .fcols > div');
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .08 });
+    targets.forEach((el, i) => {
+      if (el.classList.contains('rv') || el.closest('.rv') || el.hidden) return;
+      el.classList.add('rv'); el.style.setProperty('--d', Math.min(i % 6, 5) * 60 + 'ms'); io.observe(el);
+    });
+  }
+
   if (reduce) return;
 
   // Lueur qui suit le curseur sur les cartes.

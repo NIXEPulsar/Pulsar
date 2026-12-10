@@ -195,3 +195,16 @@ footer{border-top:1px solid var(--line);background:rgba(3,6,11,.8);padding:56px 
 @media(min-width:3000px){body{zoom:2}}
 
 .rv-card.mine{border-color:rgba(255,209,102,.45)}.rv-card .pill{display:inline-block;margin-bottom:6px;background:rgba(255,209,102,.12);color:#ffd166}
+
+/* Animations sur toutes les pages */
+main{animation:pagein .7s cubic-bezier(.2,.8,.2,1) both}@keyframes pagein{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.page h1{animation:rise .9s cubic-bezier(.2,.8,.2,1) both}.page .eyebrow{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+.plan,.news-item,.rv-card,.gain-card,.step,.live{transition:transform .3s,border-color .3s,box-shadow .3s}
+.plan:hover,.news-item:hover,.rv-card:hover,.gain-card:hover{transform:translateY(-5px);border-color:rgba(0,229,255,.5);box-shadow:0 24px 60px -24px rgba(0,229,255,.35)}
+details{transition:border-color .25s,background .25s}details[open]>summary~*{animation:slidein .4s cubic-bezier(.2,.8,.2,1)}
+summary{transition:color .2s}summary:hover{color:var(--cyan)}
+input,textarea,select{transition:border-color .2s,box-shadow .2s}input:focus,textarea:focus,select:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,229,255,.18)}
+a{transition:color .2s}.page a:not(.btn){background-image:linear-gradient(var(--cyan),var(--cyan));background-size:0 1px;background-position:0 100%;background-repeat:no-repeat;transition:background-size .3s,color .2s}.page a:not(.btn):hover{background-size:100% 1px}
+footer a{transition:color .2s,transform .2s;display:inline-block}footer a:hover{transform:translateX(3px)}
+.brand img{transition:transform .5s}.brand:hover img{transform:rotate(-12deg) scale(1.1)}
+.pill{transition:transform .2s}.pill:hover{transform:scale(1.06)}
