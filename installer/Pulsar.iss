@@ -17,7 +17,7 @@ AppId={{6C1F1E0B-6D6B-4B7B-9E0A-5055A5A50001}
 AppName=PULSAR - PC Performance Suite
 AppVersion={#AppVersion}
 AppPublisher=PULSAR
-DefaultDirName={autopf}\PULSAR
+DefaultDirName={localappdata}\Programs\PULSAR
 DefaultGroupName=PULSAR
 DisableProgramGroupPage=yes
 OutputDir=..\setup
@@ -25,8 +25,7 @@ OutputBaseFilename={#OutName}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-PrivilegesRequired=lowest
-PrivilegesRequiredOverridesAllowed=dialog
+PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayIcon={app}\Pulsar.exe
@@ -53,3 +52,15 @@ Filename: "{app}\Pulsar.exe"; Description: "Lancer PULSAR"; Flags: nowait postin
 
 ; Les données de l'utilisateur (réglages, journal, sauvegardes, historique dans %AppData%\Pulsar) ne sont JAMAIS supprimées
 ; par la désinstallation : elles contiennent les sauvegardes qui permettent de restaurer les optimisations appliquées.
+
+; PULSAR tourne en administrateur : seul un installateur lui aussi administrateur peut le fermer pour remplacer Pulsar.exe
+; (sinon « DeleteFile a échoué ; code 5 »). Le dossier d'installation reste celui des versions précédentes.
+[Code]
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ResultCode: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM Pulsar.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Sleep(800);
+  Result := '';
+end;
