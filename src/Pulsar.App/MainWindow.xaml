@@ -16,24 +16,19 @@
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <DataTemplate x:Key="NavItemTemplate" DataType="{x:Type vm:PageViewModel}">
-                            <RadioButton GroupName="Nav" Style="{StaticResource NavButton}"
-                                         Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                         CommandParameter="{Binding}"
-                                         IsChecked="{Binding IsSelected, Mode=OneWay}">
-                                <StackPanel Orientation="Horizontal">
-                                    <c:LTextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontSize="16"
-                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
-                                               VerticalAlignment="Center" Width="26" />
-                                    <c:LTextBlock Text="{Binding Title}" FontSize="14" VerticalAlignment="Center"
-                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
-                                </StackPanel>
-                            </RadioButton>
-                        </DataTemplate>
+            <RadioButton GroupName="Nav" Style="{StaticResource RailButton}" ToolTip="{Binding Title}"
+                         Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                         CommandParameter="{Binding}"
+                         IsChecked="{Binding IsSelected, Mode=OneWay}">
+                <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontSize="20"
+                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+            </RadioButton>
+        </DataTemplate>
     </Window.Resources>
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="248" />
+            <ColumnDefinition Width="76" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
@@ -56,37 +51,28 @@
                 </LinearGradientBrush>
             </Border.Background>
             <DockPanel>
-                <StackPanel DockPanel.Dock="Top" Margin="24,28,24,24">
-                    <StackPanel Orientation="Horizontal">
-                        <Ellipse Width="10" Height="10" Fill="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,2,10,0">
-                            <Ellipse.Effect><DropShadowEffect Color="#00E5FF" BlurRadius="14" ShadowDepth="0" Opacity="0.9" /></Ellipse.Effect>
-                        </Ellipse>
-                        <c:LTextBlock Text="PULSAR" FontSize="26" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
-                    </StackPanel>
-                    <c:LTextBlock Text="PC PERFORMANCE SUITE" FontSize="10" Style="{StaticResource Muted}" Margin="0,2,0,0" />
-                </StackPanel>
+                <Image DockPanel.Dock="Top" Source="pack://application:,,,/Resources/pulsar.png" Width="36" Height="36" Margin="0,18,0,18" ToolTip="PULSAR" />
 
-                <!-- Mode Gaming : prépare Windows (avec confirmation) quand un jeu est détecté. -->
-                <Border DockPanel.Dock="Bottom" Style="{StaticResource Chip}" Margin="16,0,16,14" Padding="12,10" CornerRadius="12">
-                    <StackPanel>
-                        <DockPanel>
-                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding GamingModeAuto, Mode=TwoWay}" VerticalAlignment="Center" />
-                            <StackPanel>
-                                <c:LTextBlock Text="Mode Gaming" FontWeight="SemiBold" FontSize="13" />
-                                <TextBlock Text="{Binding GamingModeText}" Foreground="{StaticResource AccentBrush}" FontSize="12" />
-                            </StackPanel>
-                        </DockPanel>
-                        <TextBlock Text="{Binding AutoFpsText}" Style="{StaticResource Muted}" FontSize="11" Margin="0,8,0,0" />
-                    </StackPanel>
-                </Border>
+                <!-- Compte : initiale, nom et formule ; un clic ouvre « Boutique et licence ». -->
+                <Button DockPanel.Dock="Bottom" Command="{Binding OpenStoreCommand}" ToolTip="{Binding AccountTip}" Margin="0,0,0,16" Cursor="Hand" Width="44" Height="44" HorizontalAlignment="Center">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Grid>
+                                <Ellipse Fill="#10262C" Stroke="{StaticResource AccentBrush}" StrokeThickness="1.5" />
+                                <TextBlock Text="{Binding AccountInitial}" FontWeight="Bold" FontSize="17" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Grid>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
 
-                <c:LTextBlock DockPanel.Dock="Bottom" Text="Take control of your performance."
-                           FontSize="11" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="24,0,24,20" />
+                <!-- Mode Gaming : interrupteur compact (prépare Windows, avec confirmation, quand un jeu est détecté). -->
+                <CheckBox DockPanel.Dock="Bottom" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding GamingModeAuto, Mode=TwoWay}" HorizontalAlignment="Center" Margin="0,0,0,18"
+                          ToolTip="{Binding GamingModeText}" />
 
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                    <StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                    <StackPanel HorizontalAlignment="Center">
                         <ItemsControl ItemsSource="{Binding MainPages}" ItemTemplate="{StaticResource NavItemTemplate}" />
-                        <c:LTextBlock Text="Plus" FontSize="11" Style="{StaticResource Muted}" Margin="24,18,24,4" />
+                        <Border Height="1" Background="#1F3A52" Margin="8,10" />
                         <ItemsControl ItemsSource="{Binding MorePages}" ItemTemplate="{StaticResource NavItemTemplate}" />
                     </StackPanel>
                 </ScrollViewer>

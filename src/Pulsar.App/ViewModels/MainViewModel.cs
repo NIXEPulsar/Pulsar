@@ -27,6 +27,8 @@ public sealed class MainViewModel : ViewModelBase
         ctx.NavigateTo = title => { if (Pages.FirstOrDefault(x => x.Title == title) is { } page) CurrentPage = page; };
         ctx.AutoModesChanged += () => { OnPropertyChanged(nameof(GamingModeAuto)); OnPropertyChanged(nameof(GamingModeText)); OnPropertyChanged(nameof(AutoFpsText)); };
         DismissNotificationCommand = new RelayCommand(_ => Notification = null);
+        OpenStoreCommand = new RelayCommand(_ => ctx.NavigateTo?.Invoke(PulsarContext.StoreTitle));
+        ctx.License.Changed += () => System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() => { OnPropertyChanged(nameof(PlanText)); OnPropertyChanged(nameof(AccountTip)); }));
         ctx.Monitoring.Updated += s =>
         {
             if (!ctx.Settings.Current.NotificationsEnabled) return;
@@ -86,6 +88,12 @@ public sealed class MainViewModel : ViewModelBase
     public string AutoFpsText => _ctx.EffectiveAutoFps ? "FPS en jeu : ON" : "FPS en jeu : OFF";
 
     public ICommand NavigateCommand { get; }
+    public ICommand OpenStoreCommand { get; }
+    /// <summary>Compte affiché en bas de la barre latérale : initiale, nom (avant le @) et formule (Démo / Premium).</summary>
+    public string AccountName { get { var e = App.Account?.Email; return string.IsNullOrEmpty(e) ? Pulsar.Core.Localization.Loc.T("Invité") : e.Split('@')[0]; } }
+    public string AccountInitial => AccountName.Length > 0 ? AccountName[..1].ToUpperInvariant() : "?";
+    public string PlanText => Pulsar.Core.Localization.Loc.T(_ctx.License.IsPremium ? "Premium" : "Démo");
+    public string AccountTip => AccountName + " · " + PlanText;
     public ICommand DismissNotificationCommand { get; }
 
     private void Notify(string text)

@@ -510,6 +510,8 @@
                 </StackPanel>
 
                 
+<Expander Header="Outils avancés" Margin="0,8,0,12" Foreground="{StaticResource TextBrush}" Visibility="{Binding IsLibraryOpen, Converter={StaticResource BoolToVis}}">
+                    <StackPanel Margin="0,10,0,0">
 <Border Style="{StaticResource Card}" Margin="0,0,0,12" Visibility="{Binding IsLibraryOpen, Converter={StaticResource BoolToVis}}"><StackPanel>
                     <c:LTextBlock Text="Mesurer un autre programme" FontWeight="SemiBold" />
                     <c:LTextBlock Text="Pour un jeu non reconnu, un émulateur ou n'importe quelle application ouverte : lancez-la, actualisez la liste, choisissez-la." Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8" />
@@ -673,6 +675,9 @@
                     <c:LTextBlock Text="{Binding OverlayPreviewNote}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" />
                     <TextBlock Text="{Binding OverlayMethodText, Mode=OneWay}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,10,0,0" />
                 </StackPanel></Border>
+
+                    </StackPanel>
+                </Expander>
             </StackPanel>
         </ScrollViewer>
     </DataTemplate>

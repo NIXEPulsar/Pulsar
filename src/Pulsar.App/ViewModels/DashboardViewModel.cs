@@ -67,6 +67,9 @@ public sealed class DashboardViewModel : PageViewModel
         Metrics = new[] { CpuLoad, CpuTemp, GpuLoad, GpuTemp, Ram, CpuFreq, GpuFreq };
         OpenGamingCommand = new RelayCommand(_ => _ctx.NavigateTo?.Invoke("Gaming"));
         OpenOptimizerCommand = new RelayCommand(_ => _ctx.NavigateTo?.Invoke("Optimizer"));
+        OpenRecoveryCommand = new RelayCommand(_ => _ctx.NavigateTo?.Invoke("Security & Recovery"));
+        OpenLabCommand = new RelayCommand(_ => _ctx.NavigateTo?.Invoke("Laboratoire"));
+        OpenStoreCommand = new RelayCommand(_ => _ctx.NavigateTo?.Invoke(PulsarContext.StoreTitle));
         ctx.OptimizerSummary.Changed += () => { OnPropertyChanged(nameof(OptimActiveText)); OnPropertyChanged(nameof(OptimPendingText)); OnPropertyChanged(nameof(OptimPendingCaption)); };
         OpenBenchmarkCommand = new RelayCommand(_ => _ctx.NavigateTo?.Invoke("Benchmark"));
         OpenHistoryCommand = new RelayCommand(_ => _ctx.NavigateTo?.Invoke("Historique"));
@@ -85,6 +88,10 @@ public sealed class DashboardViewModel : PageViewModel
     public MetricViewModel GpuFreq { get; }
     public ICommand OpenGamingCommand { get; }
     public ICommand OpenOptimizerCommand { get; }
+    public ICommand OpenRecoveryCommand { get; }
+    public ICommand OpenLabCommand { get; }
+    public ICommand OpenStoreCommand { get; }
+    public string Greeting { get { var e = App.Account?.Email; return string.IsNullOrEmpty(e) ? Pulsar.Core.Localization.Loc.T("Bienvenue sur PULSAR !") : Pulsar.Core.Localization.Loc.F("Bonjour, {0} !", e.Split('@')[0]); } }
     // Trois compteurs simples en haut de l'accueil : réglages déjà en place, points à améliorer, jeux détectés.
     public string OptimActiveText => _ctx.OptimizerSummary.Analyzed ? _ctx.OptimizerSummary.Applied.ToString() : "—";
     public string OptimPendingText => _ctx.OptimizerSummary.Analyzed ? _ctx.OptimizerSummary.Pending.ToString() : "—";

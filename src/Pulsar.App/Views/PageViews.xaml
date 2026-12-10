@@ -123,7 +123,7 @@
                             <c:LTextBlock Text="{Binding ScoreLabel}" HorizontalAlignment="Center" FontSize="12" Foreground="{StaticResource AccentBrush}" Visibility="{Binding ScoreVisibility}" />
                         </StackPanel>
                         <StackPanel VerticalAlignment="Center">
-                            <c:LTextBlock Text="Bienvenue sur PULSAR !" FontSize="28" FontWeight="Bold" />
+                            <TextBlock Text="{Binding Greeting}" FontSize="28" FontWeight="Bold" />
                             <c:LTextBlock Text="{Binding StatusText}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,4,0,14" />
                             <StackPanel Orientation="Horizontal">
                                 <Button Style="{StaticResource PrimaryButton}" Content="ANALYSER MON PC" Command="{Binding AnalyzeCommand}" />
@@ -154,6 +154,16 @@
                     </StackPanel></Border>
                 </UniformGrid>
 
+                <!-- Raccourcis -->
+                <UniformGrid Rows="1" Margin="0,0,-12,14">
+                    <Button Style="{StaticResource GhostButton}" Height="86" Margin="0,0,12,0" Command="{Binding OpenRecoveryCommand}"><StackPanel><TextBlock Text="&#xE777;" FontFamily="{StaticResource IconFont}" FontSize="24" HorizontalAlignment="Center" /><c:LTextBlock Text="Restauration" Margin="0,6,0,0" HorizontalAlignment="Center" /></StackPanel></Button>
+                    <Button Style="{StaticResource GhostButton}" Height="86" Margin="0,0,12,0" Command="{Binding OpenLabCommand}"><StackPanel><TextBlock Text="&#xE9D9;" FontFamily="{StaticResource IconFont}" FontSize="24" HorizontalAlignment="Center" /><c:LTextBlock Text="Laboratoire" Margin="0,6,0,0" HorizontalAlignment="Center" /></StackPanel></Button>
+                    <Button Style="{StaticResource GhostButton}" Height="86" Margin="0,0,12,0" Command="{Binding OpenBenchmarkCommand}"><StackPanel><TextBlock Text="&#xE9D9;" FontFamily="{StaticResource IconFont}" FontSize="24" HorizontalAlignment="Center" /><c:LTextBlock Text="Benchmark" Margin="0,6,0,0" HorizontalAlignment="Center" /></StackPanel></Button>
+                    <Button Style="{StaticResource PrimaryButton}" Height="86" Margin="0,0,12,0" Command="{Binding OpenStoreCommand}"><c:LTextBlock Text="PULSAR PREMIUM" FontWeight="Bold" /></Button>
+                </UniformGrid>
+
+                <Expander Header="Détails techniques (températures, fréquences, bibliothèque, benchmark)" Foreground="{StaticResource TextBrush}" Margin="0,4,0,0">
+                    <StackPanel Margin="0,10,0,0">
                 <!-- 4 cartes : CPU / GPU / RAM / SSD (valeurs capteurs, « N/A » sinon) -->
                 <UniformGrid Rows="1" Margin="0,0,-12,0">
                     <Border Style="{StaticResource GlowCard}" Margin="0,0,12,14">
@@ -318,6 +328,8 @@
                         </StackPanel>
                     </Border>
                 </WrapPanel>
+                    </StackPanel>
+                </Expander>
             </StackPanel>
         </ScrollViewer>
     </DataTemplate>
