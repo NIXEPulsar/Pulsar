@@ -52,13 +52,14 @@ public sealed class PerformanceTestViewModel : PageViewModel
         RunRamCommand = new RelayCommand(_ => _ = RunAsync(new BenchmarkOptions(false, false, true, false)), _ => !_busy);
         RunStorageCommand = new RelayCommand(_ => _ = RunAsync(new BenchmarkOptions(false, false, false, true)), _ => !_busy);
         CancelCommand = new RelayCommand(_ => _cts?.Cancel(), _ => _busy);
-        SetBeforeCommand = new RelayCommand(p => Mark(p as HistoryItemViewModel, true));
-        SetAfterCommand = new RelayCommand(p => Mark(p as HistoryItemViewModel, false));
+        SetBeforeCommand = new RelayCommand(p => { if (_ctx.License.IsPremium) Mark(p as HistoryItemViewModel, true); });
+        SetAfterCommand = new RelayCommand(p => { if (_ctx.License.IsPremium) Mark(p as HistoryItemViewModel, false); });
         DeleteCommand = new RelayCommand(p => Delete(p as HistoryItemViewModel));
         ClearHistoryCommand = new RelayCommand(_ => ClearHistory(), _ => _store is not null && History.Count > 0);
         LabelBeforeCommand = new RelayCommand(_ => Label = "Avant optimisation");
         LabelAfterCommand = new RelayCommand(_ => Label = "Après optimisation");
 
+        _ctx.License.Changed += () => System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() => OnPropertyChanged(nameof(IsDemo))));
         _ = InitStoreAsync();
     }
 
@@ -150,8 +151,20 @@ public sealed class PerformanceTestViewModel : PageViewModel
     private static string Pts(double? p) => p is { } v ? string.Create(CultureInfo.CurrentCulture, $"{v:N0}") : "N/A";
     private static string Temp(double? t) => t is { } v ? $"{v:0} °C" : "N/A";
 
+    public bool IsDemo => !_ctx.License.IsPremium;
+
+    /// <summary>Démo : un seul test (CPU) avec son score ; les autres tests, la comparaison avant/après et l'enregistrement demandent Premium.</summary>
+    private bool DemoAllows(BenchmarkOptions o)
+    {
+        if (_ctx.License.IsPremium) return true;
+        if (o.Cpu && !o.Gpu && !o.Ram && !o.Storage) return true;
+        Status = "En version démo, un seul test est disponible : le test CPU. Les tests GPU, mémoire, stockage, la comparaison avant/après et l'historique demandent PULSAR Premium.";
+        return false;
+    }
+
     private async Task RunAsync(BenchmarkOptions options)
     {
+        if (!DemoAllows(options)) return;
         IsBusy = true;
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
@@ -170,8 +183,8 @@ public sealed class PerformanceTestViewModel : PageViewModel
             var report = await runner.RunAsync(options, cond, progress, ct);
             if (SystemParameters.PowerLineStatus == PowerLineStatus.Offline) report.Notes.Add("Sur batterie : les scores seront plus bas que sur secteur.");
             Show(report);
-            Save(report, label);
-            Status = $"Benchmark terminé : {report.Steps.Count} étape(s)." + (report.Notes.Count > 0 ? " " + string.Join(" ", report.Notes) : "");
+            if (_ctx.License.IsPremium) Save(report, label);
+            Status = $"Benchmark terminé : {report.Steps.Count} étape(s)." + (_ctx.License.IsPremium ? "" : " Version démo : ce résultat n'est pas enregistré (Premium : historique et comparaison avant/après).") + (report.Notes.Count > 0 ? " " + string.Join(" ", report.Notes) : "");
         }
         catch (OperationCanceledException) { Status = "Test annulé : aucun résultat partiel n'est enregistré pour le test interrompu."; }
         catch (Exception ex)

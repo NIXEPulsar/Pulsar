@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Pulsar.App.Services;
+using Pulsar.Core.Licensing;
 using Pulsar.Core.Optimization;
 
 namespace Pulsar.App.ViewModels;
@@ -9,8 +10,9 @@ public sealed class OptimizationItemViewModel : ViewModelBase
 {
     private bool _isSelected;
 
-    public OptimizationItemViewModel(IOptimization o, InspectionResult r, IReadOnlyList<OptionChoice>? choices = null)
+    public OptimizationItemViewModel(IOptimization o, InspectionResult r, IReadOnlyList<OptionChoice>? choices = null, bool locked = false)
     {
+        IsLocked = locked;
         if (choices is { Count: > 0 })
             foreach (var c in choices) Choices.Add(new ChoiceItemViewModel(c));
         Optimization = o;
@@ -22,7 +24,7 @@ public sealed class OptimizationItemViewModel : ViewModelBase
         ReversibleText = o.IsReversible ? "Réversible" : "Non réversible";
         StatusText = r.AlreadyApplied ? "Déjà appliquée" : r.IsRecommended ? "Recommandée" : "Optionnelle / non nécessaire";
         Reason = r.Reason;
-        CanSelect = !r.AlreadyApplied;
+        CanSelect = !r.AlreadyApplied && !locked;
         IsRecommended = r.IsRecommended && !r.AlreadyApplied;
     }
 
@@ -36,6 +38,8 @@ public sealed class OptimizationItemViewModel : ViewModelBase
     public string StatusText { get; }
     public string Reason { get; }
     public bool CanSelect { get; }
+    /// <summary>Version Démo : le réglage est visible et expliqué, mais son application demande PULSAR Premium.</summary>
+    public bool IsLocked { get; }
     public bool IsRecommended { get; }
     public bool IsSelected
     {
@@ -99,6 +103,13 @@ public sealed class PulsarBoostViewModel : PageViewModel
     {
         _ctx = ctx;
         Fps = new FpsCheckViewModel(ctx);
+        UpgradeCommand = new RelayCommand(_ => _ctx.NavigateTo?.Invoke(PulsarContext.StoreTitle));
+        // Activation d'une licence pendant que la page est ouverte : les réglages se déverrouillent sans redémarrer.
+        ctx.License.Changed += () => System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            OnPropertyChanged(nameof(IsDemo)); Fps.RefreshLicense();
+            if (_analyzedOnce && !_isBusy && (_analyzedPremium != ctx.License.IsPremium)) _ = AnalyzeAsync();
+        }));
         Profile = new ChoiceGroup(Pulsar.Core.Optimization.OptimizationProfiles.All.Select(p => (p.Name, (object)p.Key)),
             Pulsar.Core.Optimization.OptimizationProfiles.Get(ctx.Settings.Current.OptimizationProfile).Key);
         Profile.Changed += v =>
@@ -116,6 +127,11 @@ public sealed class PulsarBoostViewModel : PageViewModel
 
     /// <summary>Vérification FPS : ce qui, sur ce PC, coûte réellement des images par seconde.</summary>
     public FpsCheckViewModel Fps { get; }
+
+    /// <summary>Version Démo : l'Optimizer montre tout ce qui est possible, mais n'applique que le réglage gratuit.</summary>
+    public bool IsDemo => !_ctx.License.IsPremium;
+    public ICommand UpgradeCommand { get; }
+    private bool _analyzedPremium;
 
     public ObservableCollection<OptimizationItemViewModel> Items { get; } = new();
 
@@ -187,6 +203,7 @@ public sealed class PulsarBoostViewModel : PageViewModel
     {
         IsBusy = true;
         _analyzedOnce = true;
+        _analyzedPremium = _ctx.License.IsPremium;
         Stage = BoostStage.Analyzing;
         Message = "";
         try
@@ -205,8 +222,8 @@ public sealed class PulsarBoostViewModel : PageViewModel
             foreach (var (opt, res) in results.OrderByDescending(r => r.Result.IsRecommended && !r.Result.AlreadyApplied)
                                               .ThenBy(r => r.Result.AlreadyApplied))
             {
-                var item = new OptimizationItemViewModel(opt, res, choices.GetValueOrDefault(opt.Id));
-                item.IsSelected = item.IsRecommended && !item.HasChoices; // les choix à faire soi-même restent décochés
+                var item = new OptimizationItemViewModel(opt, res, choices.GetValueOrDefault(opt.Id), locked: !_analyzedPremium && !DemoLimits.IsOptimizationFree(opt.Id));
+                item.IsSelected = item.CanSelect && item.IsRecommended && !item.HasChoices; // les choix à faire soi-même restent décochés
                 item.PropertyChanged += OnItemChanged;
                 foreach (var c in item.Choices) c.PropertyChanged += OnItemChanged;
                 Items.Add(item);
@@ -214,7 +231,10 @@ public sealed class PulsarBoostViewModel : PageViewModel
             ApplyProfileSelection();   // « Personnalisé » (par défaut) garde la présélection recommandée ci-dessus
             RecountSelection();
             var recommended = Items.Count(i => i.IsRecommended);
-            Message = recommended == 0
+            var lockedCount = Items.Count(i => i.IsLocked && i.IsRecommended);
+            Message = !_analyzedPremium && lockedCount > 0
+                ? Pulsar.Core.Localization.Loc.F("Version démo : {0} réglage(s) recommandé(s) sur ce PC. Le Mode Jeu de Windows est gratuit ; les {1} autre(s) demandent PULSAR Premium.", recommended, lockedCount)
+                : recommended == 0
                 ? "Votre PC est déjà bien réglé : rien d'urgent. Vous pouvez tout de même cocher des réglages optionnels."
                 : Items.Count(i => i.IsSelected) == recommended
                     ? Pulsar.Core.Localization.Loc.F("{0} optimisation(s) recommandée(s), déjà cochées. Cliquez sur OPTIMISER pour les appliquer.", recommended)
@@ -252,6 +272,7 @@ public sealed class PulsarBoostViewModel : PageViewModel
         var skipped = new List<string>();
         foreach (var item in Items.Where(i => i.IsSelected && i.CanSelect))
         {
+            if (!_ctx.License.IsPremium && !DemoLimits.IsOptimizationFree(item.Optimization.Id)) continue;   // version Démo : seul le réglage gratuit
             if (item.Optimization is IChoiceOptimization co)
             {
                 var keys = item.Choices.Where(c => c.IsSelected).Select(c => c.Key).ToList();

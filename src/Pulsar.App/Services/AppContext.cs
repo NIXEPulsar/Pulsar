@@ -20,6 +20,11 @@ public sealed class PulsarContext : IDisposable
     public IJournalStore Journal { get; }
     public OptimizationEngine Engine { get; }
     public FpsCaptureService Fps { get; }
+    /// <summary>Essai de 10 minutes (mesure FPS + overlay) de la version Démo, remis à zéro quand le jeu mesuré se ferme.</summary>
+    public TrialClock OverlayTrial { get; } = new(DemoLimits.OverlayTrial);
+    /// <summary>Levé (thread interface) quand l'essai de la démo se termine : la mesure et l'overlay sont arrêtés.</summary>
+    public event Action? OverlayTrialExpired;
+    private System.Windows.Threading.DispatcherTimer? _trialTimer;
     /// <summary>Choix du profil Gaming Network (DNS à essayer) et mesures réseau en direct.</summary>
     public NetworkPlan NetworkPlan { get; } = new();
     public NetworkMonitorService Network { get; } = new();
@@ -103,7 +108,7 @@ public sealed class PulsarContext : IDisposable
         Engine.Register(new EthernetEeeOptimization());
         Engine.Register(new UsbSuspendOptimization());
         Engine.Register(new DeliveryOptimizationOptimization());
-        Fps = new FpsCaptureService(dispatcher) { Allowed = () => License.IsPremium };
+        Fps = new FpsCaptureService(dispatcher) { Allowed = () => License.IsPremium || OverlayTrial.TryUse() };
         Overlay = new OverlayService(this);
         Overlay.Initialize();
         GamingMode = new GamingModeService(this);
@@ -137,6 +142,16 @@ public sealed class PulsarContext : IDisposable
             App.Log("Mode Gaming automatique : " + msg);
         };
         UpdateWatcher();
+        _trialTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background, dispatcher) { Interval = TimeSpan.FromSeconds(5) };
+        _trialTimer.Tick += (_, _) =>
+        {
+            if (License.IsPremium || !OverlayTrial.IsExpired) return;
+            if (!Fps.IsRunning && !Overlay.IsVisible) return;
+            if (Overlay.IsVisible) Overlay.Hide();
+            if (Fps.IsRunning) Fps.Stop();
+            OverlayTrialExpired?.Invoke();
+        };
+        _trialTimer.Start();
         // Licence activée, retirée ou expirée : les automatismes et les pages suivent immédiatement.
         License.Changed += () => dispatcher.BeginInvoke(new Action(() => { UpdateWatcher(); NotifyAutoModesChanged(); }));
     }

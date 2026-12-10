@@ -16,6 +16,7 @@
                 <StackPanel>
                     <DockPanel>
                         <c:LTextBlock DockPanel.Dock="Right" Text="{Binding StatusText}" Foreground="{StaticResource AccentBrush}" FontSize="12" FontWeight="SemiBold" />
+                        <c:LTextBlock DockPanel.Dock="Right" Text="Premium" Foreground="#FFD166" FontSize="12" FontWeight="Bold" Margin="0,0,12,0" Visibility="{Binding IsLocked, Converter={StaticResource BoolToVis}}" />
                         <c:LTextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" />
                     </DockPanel>
                     <c:LTextBlock Text="{Binding Reason}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
@@ -89,7 +90,7 @@
                                             <TextBlock Text="{Binding Found}" TextWrapping="Wrap" FontSize="12" Margin="0,6,0,0" />
                                             <TextBlock Text="{Binding Why}" Style="{StaticResource Muted}" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0" />
                                             <TextBlock Text="{Binding Fix}" TextWrapping="Wrap" FontSize="12" Margin="0,6,0,0" />
-                                            <Button Content="Corriger" Command="{Binding FixCommand}" HorizontalAlignment="Left" Margin="0,10,0,0"
+                                            <Button Content="{Binding FixButtonText}" Command="{Binding FixCommand}" HorizontalAlignment="Left" Margin="0,10,0,0"
                                                     Visibility="{Binding ShowFixButton, Converter={StaticResource BoolToVis}}" />
                                             <TextBlock Text="Corrigé." Foreground="{StaticResource AccentBrush}" Margin="0,8,0,0"
                                                        Visibility="{Binding IsFixed, Converter={StaticResource BoolToVis}}" />
@@ -151,6 +152,12 @@
                 <StackPanel Visibility="{Binding IsReady, Converter={StaticResource BoolToVis}}">
                     <Border Style="{StaticResource Card}" Margin="0,0,0,16" Padding="24">
                         <StackPanel>
+                            <Border CornerRadius="10" Background="#14FFD166" BorderBrush="#66FFD166" BorderThickness="1" Padding="14,10" Margin="0,0,0,14" Visibility="{Binding IsDemo, Converter={StaticResource BoolToVis}}">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Voir Premium" Command="{Binding UpgradeCommand}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                                    <c:LTextBlock Text="Version démo : PULSAR analyse votre PC et vous montre tout ce qui est possible. Un seul réglage est appliqué gratuitement ; PULSAR Premium débloque les autres, avec sauvegarde et annulation." TextWrapping="Wrap" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Border>
                             <c:LTextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
                             <WrapPanel>
                                 <Button Style="{StaticResource PrimaryButton}" Content="OPTIMISER MON PC" Command="{Binding OptimizeCommand}" FontSize="16" Padding="30,14" Margin="0,0,16,8" />
@@ -318,6 +325,10 @@
                 <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
                 <c:LTextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,6" />
                 <c:LTextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12" Visibility="{Binding IsDemo, Converter={StaticResource BoolToVis}}"><DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource PillButton}" Content="Voir Premium" Command="{Binding UpgradeCommand}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                    <c:LTextBlock Text="Version démo : bibliothèque, pages de jeux et lancement sans optimisation gratuits. La mesure FPS et l'overlay s'essaient 10 minutes par session de jeu. Profils, lancement optimisé et Mode Gaming demandent PULSAR Premium." Foreground="#F5C84C" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </DockPanel></Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12" Visibility="{Binding IsLibraryOpen, Converter={StaticResource BoolToVis}}"><StackPanel>
                     <DockPanel>
@@ -694,6 +705,7 @@
                         <Button Style="{StaticResource GhostButton}" Content="Annuler" Command="{Binding CancelCommand}" Margin="0,0,10,8" />
                     </WrapPanel>
                     <c:LTextBlock Text="{Binding GpuNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <c:LTextBlock Text="Version démo : le test CPU est gratuit. Les autres tests, la comparaison avant/après et l'historique demandent PULSAR Premium." Foreground="#F5C84C" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding IsDemo, Converter={StaticResource BoolToVis}}" />
                 </StackPanel></Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"><StackPanel>

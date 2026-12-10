@@ -131,7 +131,10 @@ public sealed class GamingViewModel : PageViewModel
         OpenGameCommand = new RelayCommand(p => { if (p is GameItemViewModel g) { SelectedGame = g; IsDetailOpen = true; } });
         BackCommand = new RelayCommand(_ => IsDetailOpen = false);
         ChooseCoverCommand = new RelayCommand(_ => _ = ChooseCoverAsync(), _ => SelectedGame is not null);
-        SelectProfileCommand = new RelayCommand(p => { if (p is ProfileCardViewModel c) _gameProfileChoice.Select(c.Kind); });
+        SelectProfileCommand = new RelayCommand(p => { if (p is not ProfileCardViewModel c) return; if (!RequirePremium("Les profils de performance")) return; _gameProfileChoice.Select(c.Kind); });
+        UpgradeCommand = new RelayCommand(_ => _ctx.NavigateTo?.Invoke(PulsarContext.StoreTitle));
+        _ctx.License.Changed += () => System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() => OnPropertyChanged(nameof(IsDemo))));
+        _ctx.OverlayTrialExpired += OnTrialExpired;
         ToggleFavoriteCommand = new RelayCommand(p => ToggleFavorite(p as GameItemViewModel ?? SelectedGame));
         RemoveGameCommand = new RelayCommand(_ => RemoveSelected(), _ => SelectedGame is not null);
         AddManualCommand = new RelayCommand(_ => AddManual());
@@ -328,9 +331,27 @@ public sealed class GamingViewModel : PageViewModel
     public bool CustomOverlay { get => CustomNow.ShowOverlay; set { SetCustom(c => c with { ShowOverlay = value }); OnPropertyChanged(); } }
     public bool CustomFps { get => CustomNow.MeasureFps; set { SetCustom(c => c with { MeasureFps = value }); OnPropertyChanged(); } }
 
+    public bool IsDemo => !_ctx.License.IsPremium;
+    public ICommand UpgradeCommand { get; }
+
+    /// <summary>En démo : explique ce qui est réservé à Premium (message + page boutique) et refuse. Retourne vrai si Premium.</summary>
+    private bool RequirePremium(string what)
+    {
+        if (_ctx.License.IsPremium) return true;
+        Message = Pulsar.Core.Localization.Loc.F("{0} sont réservés à PULSAR Premium. Vous pouvez lancer le jeu sans optimisation.", what);
+        return false;
+    }
+
+    private void OnTrialExpired()
+    {
+        Message = "Les 10 minutes d'essai de la mesure FPS et de l'overlay sont terminées. PULSAR Premium les débloque sans limite.";
+        StopMeasure();
+    }
+
     private async Task LaunchAsync(bool optimize)
     {
         if (SelectedGame is not { } g) return;
+        if (optimize && !RequirePremium("Le lancement optimisé et les profils")) return;
         _launching = true; OnPropertyChanged(nameof(IsLaunching));
         LaunchSteps.Clear();
         LaunchText = "Lancement en cours…";
@@ -684,6 +705,7 @@ public sealed class GamingViewModel : PageViewModel
                 !running.Any(r => r.ProcessName.Equals(target, StringComparison.OrdinalIgnoreCase)))
             {
                 Message = "Le jeu mesuré s'est fermé : mesure arrêtée.";
+                _ctx.OverlayTrial.Reset();
                 StopMeasure();
             }
         }
@@ -715,6 +737,7 @@ public sealed class GamingViewModel : PageViewModel
 
     private async Task RunGamingModeAsync(bool prepare)
     {
+        if (prepare && !RequirePremium("Le Mode Gaming")) return;
         _busy = true;
         CommandManager.InvalidateRequerySuggested();
         try
@@ -963,6 +986,7 @@ public sealed class GamingViewModel : PageViewModel
     private async Task ApplyGpuPreferenceAsync()
     {
         if (SelectedGame is not { } g) return;
+        if (!RequirePremium("Le choix du GPU par jeu")) return;
         _busy = true;
         try
         {

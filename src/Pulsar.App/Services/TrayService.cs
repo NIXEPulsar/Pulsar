@@ -91,7 +91,7 @@ public sealed class TrayService : IDisposable
 
     private void ToggleOverlay()
     {
-        if (!_ctx.License.IsPremium) { Notify(Loc.T("L'overlay est une fonction PULSAR Premium : activez votre licence dans « Boutique et licence ».")); return; }
+        if (!_ctx.License.IsPremium && _ctx.OverlayTrial.IsExpired) { Notify(Loc.T("L'essai de 10 minutes est terminé : l'overlay demande PULSAR Premium (« Boutique et licence »).")); return; }
         _ctx.Overlay.Toggle();
     }
 

@@ -10,8 +10,9 @@ namespace Pulsar.App.ViewModels;
 public sealed class FpsFindingViewModel : ViewModelBase
 {
     private bool _fixed;
-    public FpsFindingViewModel(FpsFinding f, ICommand fix)
+    public FpsFindingViewModel(FpsFinding f, ICommand fix, Func<bool>? isPremium = null)
     {
+        _isPremium = isPremium;
         Finding = f;
         FixCommand = fix;
         Title = f.Title; Found = f.Found; Why = f.Why; Fix = f.Fix;
@@ -29,6 +30,10 @@ public sealed class FpsFindingViewModel : ViewModelBase
     public bool IsManual => !CanFix;
     public bool IsFixed { get => _fixed; set { if (Set(ref _fixed, value)) OnPropertyChanged(nameof(ShowFixButton)); } }
     public bool ShowFixButton => CanFix && !_fixed;
+    private readonly Func<bool>? _isPremium;
+    /// <summary>« Corriger » en Premium, « Corriger (Premium) » en démo : le constat reste gratuit, la correction automatique non.</summary>
+    public string FixButtonText => _isPremium is null || _isPremium() ? Loc.T("Corriger") : Loc.T("Corriger (Premium)");
+    public void RefreshLicense() => OnPropertyChanged(nameof(FixButtonText));
 }
 
 /// <summary>Vérification FPS : lit le PC, affiche seulement ce qui coûte réellement des images par seconde, corrige quand PULSAR sait le faire (confirmation + sauvegarde).</summary>
@@ -51,6 +56,8 @@ public sealed class FpsCheckViewModel : ViewModelBase
     public bool HasFindings => Findings.Count > 0;
     public bool CheckedOnce { get => _checkedOnce; private set => Set(ref _checkedOnce, value); }
 
+    public void RefreshLicense() { foreach (var f in Findings) f.RefreshLicense(); }
+
     public async Task CheckAsync()
     {
         IsBusy = true;
@@ -60,7 +67,7 @@ public sealed class FpsCheckViewModel : ViewModelBase
             var inputs = await FpsProbe.ReadAsync(_ctx.Monitoring.Latest);
             var found = FpsAdvisor.Analyze(inputs);
             Findings.Clear();
-            foreach (var f in found) Findings.Add(new FpsFindingViewModel(f, new RelayCommand(_ => _ = FixAsync(f))));
+            foreach (var f in found) Findings.Add(new FpsFindingViewModel(f, new RelayCommand(_ => _ = FixAsync(f)), () => _ctx.License.IsPremium));
             OnPropertyChanged(nameof(HasFindings));
             Status = found.Count == 0
                 ? Loc.T("Rien à corriger : PULSAR n'a trouvé aucune configuration qui coûte des FPS. Mesurez avec Benchmark pour connaître vos performances.")
@@ -77,6 +84,12 @@ public sealed class FpsCheckViewModel : ViewModelBase
     private async Task FixAsync(FpsFinding f)
     {
         if (f.FixOptimizationId is null || IsBusy) return;
+        if (!_ctx.License.IsPremium)
+        {
+            Status = Loc.T("La correction automatique est réservée à PULSAR Premium. Vous pouvez aussi faire ce réglage vous-même : ") + f.Fix;
+            _ctx.NavigateTo?.Invoke(PulsarContext.StoreTitle);
+            return;
+        }
         var opt = _ctx.Engine.Catalog.FirstOrDefault(o => o.Id == f.FixOptimizationId);
         if (opt is null) { Status = Loc.T("Cette correction n'est pas disponible sur ce PC."); return; }
         if (!_ctx.Confirm(f.Title, f.Fix + "\n\n" + Loc.T("Continuer ?"))) return;

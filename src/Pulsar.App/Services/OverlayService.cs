@@ -92,7 +92,7 @@ public sealed class OverlayService : IDisposable
 
     public void Show()
     {
-        if (!_ctx.License.IsPremium) { App.Log("Overlay refusé : fonction Premium."); return; }
+        if (!_ctx.License.IsPremium && !_ctx.OverlayTrial.TryUse()) { App.Log("Overlay refusé : essai de la démo terminé."); return; }
         if (_window is null)
         {
             _window = new OverlayWindow();
