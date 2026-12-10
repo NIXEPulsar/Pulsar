@@ -1,6 +1,6 @@
 # Compile PULSAR sur ton PC (sans GitHub Actions) et produit l'installateur.
 # Usage (dans le dossier Pulsar) :  .\build-local.ps1
-param([string]$Version = "1.0.164")
+param([string]$Version = "1.0.165")
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 

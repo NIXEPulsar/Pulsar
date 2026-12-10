@@ -18,16 +18,20 @@
         <c:SubtractConverter x:Key="Sub" />
         <DataTemplate x:Key="NavItemTemplate" DataType="{x:Type vm:PageViewModel}">
             <RadioButton GroupName="Nav" Style="{StaticResource RailButton}"
-                         Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Sub}, ConverterParameter=28}"
                          Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                          CommandParameter="{Binding}"
                          IsChecked="{Binding IsSelected, Mode=OneWay}">
-                <StackPanel Orientation="Horizontal" Margin="13,0,0,0" HorizontalAlignment="Left">
+                <!-- Le Canvas annonce une largeur nulle : le texte ne peut jamais élargir le bouton, il est simplement rogné. -->
+                <Canvas Height="44" ClipToBounds="True">
+                    <Grid Canvas.Left="0" Canvas.Top="0" Width="400" Height="44">
+                        <StackPanel Orientation="Horizontal" Margin="13,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontSize="20" Width="22" TextAlignment="Center" VerticalAlignment="Center"
                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
                     <c:LTextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Margin="18,0,0,0" VerticalAlignment="Center" TextWrapping="NoWrap"
                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
                 </StackPanel>
+                    </Grid>
+                </Canvas>
             </RadioButton>
         </DataTemplate>
     </Window.Resources>
