@@ -9,6 +9,10 @@ public static class DemoLimits
     /// <summary>Le seul réglage de l'Optimizer appliquable gratuitement (simple, sûr, annulable) : il prouve que l'annulation fonctionne.</summary>
     public const string FreeOptimizationId = "gaming.game-mode";
 
+    /// <summary>Le seul nettoyage du Check-up appliquable gratuitement : les fichiers temporaires.</summary>
+    public const string FreeCleanupId = "cleanup.temp-files";
+    public static bool IsCleanupFree(string id) => string.Equals(id, FreeCleanupId, StringComparison.Ordinal);
+
     public static bool IsOptimizationFree(string id) => string.Equals(id, FreeOptimizationId, StringComparison.Ordinal);
 
     /// <summary>Durée d'essai de la mesure FPS et de l'overlay, par session de jeu.</summary>

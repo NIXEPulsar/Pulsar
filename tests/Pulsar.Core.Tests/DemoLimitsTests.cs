@@ -14,6 +14,13 @@ public class DemoLimitsTests
     }
 
     [Fact]
+    public void Only_temp_files_cleanup_is_free()
+    {
+        Assert.True(DemoLimits.IsCleanupFree("cleanup.temp-files"));
+        Assert.False(DemoLimits.IsCleanupFree("cleanup.cache-chrome"));
+    }
+
+    [Fact]
     public void Trial_starts_on_first_use_and_expires_after_ten_minutes()
     {
         var now = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);

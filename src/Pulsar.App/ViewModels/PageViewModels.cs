@@ -52,6 +52,7 @@ public static class PageCatalog
     {
         new DashboardViewModel(ctx, "Dashboard", "", "État général du PC, utilisation, températures, stockage et analyse."),
         new PulsarBoostViewModel(ctx, "Optimizer", "", "Optimisez votre PC en un clic : vous choisissez ce qui est appliqué, tout est sauvegardé, vérifié et annulable."),
+        new CheckupViewModel(ctx, "Check-up", "\uE73E", "Nettoyage régulier : fichiers temporaires, caches, rapports de plantage."),
         new GamingViewModel(ctx, "Gaming", "\uE7FC", "Jeux détectés, FPS, frametime, 1% low et profils par jeu."),
         new NetworkViewModel(ctx, "Network", "\uE774", "Ping, gigue, pertes, débit, diagnostic expliqué, DNS et profils Gaming Network / Balanced Network."),
         new PeripheralsViewModel(ctx, "Périphériques", "\uE765", "Micro, haut-parleurs, souris, clavier et manettes : volume, vitesse, tests et état de vos appareils."),

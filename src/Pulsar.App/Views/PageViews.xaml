@@ -339,7 +339,6 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,12,0">
                 <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
-                <c:LTextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" Margin="0,6,0,12" />
                 <Border Style="{StaticResource GlowCard}" Margin="0,0,0,14" Padding="16,12">
                     <StackPanel>
                         <TextBlock Text="{Binding LiveText}" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" />
@@ -428,7 +427,6 @@
                     <Button DockPanel.Dock="Right" Content="Actualiser" Command="{Binding RefreshCommand}" Style="{StaticResource PillButton}" VerticalAlignment="Center" />
                     <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
                 </DockPanel>
-                <c:LTextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,2,0,12" />
                 <TextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" MinHeight="20" Margin="0,0,0,10" />
 
                 <Border Style="{StaticResource GlowCard}" Margin="0,0,0,14" Padding="18,14,10,4"><StackPanel>
@@ -531,7 +529,6 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,12,0">
                 <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
-                <c:LTextBlock Text="Mesures réelles en direct, diagnostic expliqué et réglages réversibles. PULSAR ne promet aucune baisse de ping." Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,14" />
 
                 <Border Style="{StaticResource GlowCard}" Margin="0,0,0,14" Padding="24,18">
                     <DockPanel>
@@ -554,37 +551,32 @@
                         <TextBlock Text="{Binding InternetPing}" FontSize="28" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,6,0,0" />
                         <c:Sparkline Values="{Binding PingSeries}" MinValue="0" Height="38" Margin="0,8,0,0" />
                     </StackPanel></Border>
-                    <Border Style="{StaticResource GlowCard}" Margin="0,0,12,12"><StackPanel>
+                    <Border Style="{StaticResource GlowCard}" Margin="0,0,12,12" ToolTip="Réseau local : doit rester très bas."><StackPanel>
                         <c:LTextBlock Text="Ping vers votre box" FontWeight="SemiBold" />
                         <TextBlock Text="{Binding GatewayPing}" FontSize="28" FontWeight="Bold" Margin="0,6,0,0" />
-                        <c:LTextBlock Text="Réseau local : doit rester très bas." Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0" />
                     </StackPanel></Border>
-                    <Border Style="{StaticResource GlowCard}" Margin="0,0,12,12"><StackPanel>
+                    <Border Style="{StaticResource GlowCard}" Margin="0,0,12,12" ToolTip="Irrégularité du ping sur les 60 dernières mesures."><StackPanel>
                         <c:LTextBlock Text="Gigue (jitter)" FontWeight="SemiBold" />
                         <TextBlock Text="{Binding Jitter}" FontSize="28" FontWeight="Bold" Margin="0,6,0,0" />
-                        <c:LTextBlock Text="Irrégularité du ping sur les 60 dernières mesures." Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0" />
                     </StackPanel></Border>
-                    <Border Style="{StaticResource GlowCard}" Margin="0,0,12,12"><StackPanel>
+                    <Border Style="{StaticResource GlowCard}" Margin="0,0,12,12" ToolTip="Pings sans réponse sur les 60 dernières mesures."><StackPanel>
                         <c:LTextBlock Text="Pertes de paquets" FontWeight="SemiBold" />
                         <TextBlock Text="{Binding Loss}" FontSize="28" FontWeight="Bold" Margin="0,6,0,0" />
-                        <c:LTextBlock Text="Pings sans réponse sur les 60 dernières mesures." Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0" />
                     </StackPanel></Border>
                     <Border Style="{StaticResource GlowCard}" Margin="0,0,12,12"><StackPanel>
                         <c:LTextBlock Text="Débit descendant" FontWeight="SemiBold" />
                         <TextBlock Text="{Binding Down}" FontSize="28" FontWeight="Bold" Margin="0,6,0,0" />
                         <c:Sparkline Values="{Binding DownSeries}" MinValue="0" Height="38" Margin="0,8,0,0" />
                     </StackPanel></Border>
-                    <Border Style="{StaticResource GlowCard}" Margin="0,0,12,12"><StackPanel>
+                    <Border Style="{StaticResource GlowCard}" Margin="0,0,12,12" ToolTip="Trafic réel de la carte réseau, toutes applications confondues."><StackPanel>
                         <c:LTextBlock Text="Débit montant" FontWeight="SemiBold" />
                         <TextBlock Text="{Binding Up}" FontSize="28" FontWeight="Bold" Margin="0,6,0,0" />
-                        <c:LTextBlock Text="Trafic réel de la carte réseau, toutes applications confondues." Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0" />
                     </StackPanel></Border>
                 </UniformGrid>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,14"><StackPanel>
                     <c:LTextBlock Text="Diagnostic réseau" FontWeight="SemiBold" FontSize="16" />
-                    <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,10"
-                               Text="Analyse les pings, la gigue, les pertes, le Wi-Fi, les serveurs DNS et deux réglages Windows. Chaque constat dit ce qui est mesuré, pourquoi c'est important et quoi faire. Rien n'est modifié." />
+                    
                     <StackPanel Orientation="Horizontal">
                         <Button Content="LANCER LE DIAGNOSTIC" Command="{Binding DiagnoseCommand}" Style="{StaticResource PrimaryButton}" Padding="22,10" />
                         <c:LTextBlock Text="{Binding BusyText}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="14,0,0,0" Visibility="{Binding BusyVisibility}" />

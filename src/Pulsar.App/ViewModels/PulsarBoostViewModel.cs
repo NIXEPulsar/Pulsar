@@ -253,7 +253,7 @@ public sealed class PulsarBoostViewModel : PageViewModel
             var (results, choices) = await Task.Run(async () =>
             {
                 // Les réglages réseau (« network.* ») se proposent dans la page Network, pas ici.
-                var res = (await _ctx.Engine.AnalyzeAsync()).Where(r => !r.Optimization.Id.StartsWith("network.", StringComparison.Ordinal) && !r.Optimization.Id.StartsWith("display.", StringComparison.Ordinal) && !r.Optimization.Id.StartsWith("peripherals.", StringComparison.Ordinal)).ToList();
+                var res = (await _ctx.Engine.AnalyzeAsync()).Where(r => !r.Optimization.Id.StartsWith("network.", StringComparison.Ordinal) && !r.Optimization.Id.StartsWith("display.", StringComparison.Ordinal) && !r.Optimization.Id.StartsWith("peripherals.", StringComparison.Ordinal) && !r.Optimization.Id.StartsWith("cleanup.", StringComparison.Ordinal)).ToList();
                 var ch = new Dictionary<string, IReadOnlyList<OptionChoice>>();
                 foreach (var (o, _) in res)
                     if (o is IChoiceOptimization c) { try { ch[o.Id] = c.GetChoices(); } catch (Exception ex) { App.Log("Choix " + o.Id + " : " + ex.Message); } }
