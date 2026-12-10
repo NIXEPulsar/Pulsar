@@ -17,17 +17,15 @@ public partial class MainWindow : Window
     // Largeur des boutons de la barre latérale et état « déployé » : calculés ici depuis la largeur réelle de la barre,
     // pour que la mise en page ne dépende ni du texte ni de la façon dont WPF étire les boutons.
     public static readonly DependencyProperty NavButtonWidthProperty =
-        DependencyProperty.Register(nameof(NavButtonWidth), typeof(double), typeof(MainWindow), new PropertyMetadata(47.0));
+        DependencyProperty.Register(nameof(NavButtonWidth), typeof(double), typeof(MainWindow), new PropertyMetadata(195.0));
     public static readonly DependencyProperty NavExpandedProperty =
-        DependencyProperty.Register(nameof(NavExpanded), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
+        DependencyProperty.Register(nameof(NavExpanded), typeof(bool), typeof(MainWindow), new PropertyMetadata(true));
     public double NavButtonWidth { get => (double)GetValue(NavButtonWidthProperty); set => SetValue(NavButtonWidthProperty, value); }
     public bool NavExpanded { get => (bool)GetValue(NavExpandedProperty); set => SetValue(NavExpandedProperty, value); }
 
     public MainWindow()
     {
         InitializeComponent();
-        var ver = typeof(MainWindow).Assembly.GetName().Version;
-        if (ver is not null) Title = $"{Title}  v{ver.Major}.{ver.Minor}.{ver.Build}";
         Sidebar.SizeChanged += (_, e) =>
         {
             NavButtonWidth = Math.Max(0, e.NewSize.Width - 1 - 28);

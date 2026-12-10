@@ -39,7 +39,7 @@
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="76" />
+            <ColumnDefinition Width="224" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
@@ -54,23 +54,8 @@
         </Grid>
 
         <!-- Barre latérale -->
-        <Border x:Name="Sidebar" Grid.Column="0" Width="76" HorizontalAlignment="Left" Panel.ZIndex="10" ClipToBounds="True" BorderBrush="#1F2A35" BorderThickness="0,0,1,0">
-            <Border.Triggers>
-                <EventTrigger RoutedEvent="UIElement.MouseEnter">
-                    <BeginStoryboard><Storyboard>
-                        <DoubleAnimation Storyboard.TargetName="Sidebar" Storyboard.TargetProperty="Width" To="236" Duration="0:0:0.16">
-                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
-                        </DoubleAnimation>
-                    </Storyboard></BeginStoryboard>
-                </EventTrigger>
-                <EventTrigger RoutedEvent="UIElement.MouseLeave">
-                    <BeginStoryboard><Storyboard>
-                        <DoubleAnimation Storyboard.TargetName="Sidebar" Storyboard.TargetProperty="Width" To="76" Duration="0:0:0.14">
-                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
-                        </DoubleAnimation>
-                    </Storyboard></BeginStoryboard>
-                </EventTrigger>
-            </Border.Triggers>
+        <Border x:Name="Sidebar" Grid.Column="0" Width="224" HorizontalAlignment="Left" Panel.ZIndex="10" ClipToBounds="True" BorderBrush="#1F2A35" BorderThickness="0,0,1,0">
+            
             <Border.Background>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                     <GradientStop Color="#0D1218" Offset="0" />
