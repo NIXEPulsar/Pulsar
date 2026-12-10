@@ -1,6 +1,7 @@
 Images des cartes de jeux de l'accueil.
 Déposez ici une image par jeu, nommée exactement :
-  fortnite.jpg  valorant.jpg  cs2.jpg  r6.jpg  warzone.jpg
+  fortnite.jpg  valorant.jpg  cs2.jpg  r6.jpg  warzone.jpg  apex.jpg  lol.jpg  gta5.jpg
+  minecraft.jpg  rocket.jpg  cod.jpg  ow2.jpg  roblox.jpg  cyberpunk.jpg  elden.jpg
 Format conseillé : portrait 600 x 800 px (JPG ou WebP renommé .jpg), moins de 200 Ko.
 Tant qu'une image est absente, la carte garde son fond coloré.
 Utilisez uniquement des visuels dont vous avez le droit : kits presse officiels des éditeurs ou captures de VOTRE PC.

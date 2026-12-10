@@ -182,3 +182,5 @@ footer{border-top:1px solid var(--line);background:rgba(3,6,11,.8);padding:56px 
 @media(max-width:980px){.hero2 .wrap{grid-template-columns:1fr;text-align:center}.hero2 .cta{justify-content:center}.checks{display:inline-block;text-align:left}.hero2 .lead{margin-inline:auto}.hero2 .shot{transform:none}.hero-right .live{left:0}.chip.c2{right:0}.steps{grid-template-columns:1fr 1fr}.steps::before{display:none}}
 @media(max-width:600px){.steps{grid-template-columns:1fr}.hero-right{padding-bottom:0}.hero-right .live,.chip{display:none}}
 .hero2 .stats{grid-column:1/-1;width:100%;max-width:1080px;justify-self:center}
+
+.game-grid .game-card b{font-size:.98rem}.game-art{font-size:7rem}

@@ -29,6 +29,16 @@
     { id: 'cs2', name: 'Counter-Strike 2', tag: 'FPS compétitif', hue: 35, est: [5, 15], low: [10, 20], why: "Jeu sensible au processeur et à la latence : plan d'alimentation et processus de fond comptent beaucoup." },
     { id: 'r6', name: 'Rainbow Six Siege', tag: 'FPS tactique', hue: 200, est: [5, 12], low: [10, 15], why: "Gains surtout sur la stabilité des images quand le PC est chargé en arrière-plan." },
     { id: 'warzone', name: 'Warzone', tag: 'Battle royale', hue: 140, est: [5, 15], low: [10, 20], why: "Jeu très lourd : fermer les applications de fond et régler l'alimentation limite les chutes de FPS." },
+    { id: 'apex', name: 'Apex Legends', tag: 'Battle royale', hue: 10, est: [5, 15], low: [10, 20], why: "Moteur exigeant : fermer les applications de fond et régler l'alimentation limite les chutes d'images." },
+    { id: 'lol', name: 'League of Legends', tag: 'MOBA', hue: 215, est: [3, 10], low: [8, 15], why: "Jeu léger : le gain en FPS est faible, mais la fluidité des combats et le temps de chargement s'améliorent." },
+    { id: 'gta5', name: 'GTA V', tag: 'Monde ouvert', hue: 50, est: [5, 15], low: [10, 20], why: "Très sollicitant pour le processeur et le disque : un PC encombré y perd en régularité." },
+    { id: 'minecraft', name: 'Minecraft', tag: 'Bac à sable', hue: 120, est: [5, 15], low: [10, 20], why: "Dépend surtout du processeur et de la mémoire : moins de tâches de fond, plus d'images stables." },
+    { id: 'rocket', name: 'Rocket League', tag: 'Sport / voitures', hue: 190, est: [3, 10], low: [8, 15], why: "Jeu déjà bien optimisé : l'intérêt est la régularité et la faible latence." },
+    { id: 'cod', name: 'Call of Duty', tag: 'FPS', hue: 25, est: [5, 15], low: [10, 20], why: "Jeu lourd : alimentation, tâches de fond et fichiers temporaires pèsent sur les FPS et les saccades." },
+    { id: 'ow2', name: 'Overwatch 2', tag: 'FPS héros', hue: 30, est: [5, 12], low: [10, 15], why: "Gains modestes en moyenne, plus nets sur la stabilité pendant les grosses bagarres." },
+    { id: 'roblox', name: 'Roblox', tag: 'Plateforme de jeux', hue: 0, est: [3, 10], low: [8, 15], why: "Dépend du processeur et de la mémoire : fermer les applications de fond aide surtout sur les PC modestes." },
+    { id: 'cyberpunk', name: 'Cyberpunk 2077', tag: 'RPG', hue: 60, est: [3, 12], low: [8, 15], why: "Limité par la carte graphique : peu de gain en FPS moyen, mais moins de saccades et un PC plus stable." },
+    { id: 'elden', name: 'Elden Ring', tag: 'Action RPG', hue: 40, est: [3, 10], low: [8, 15], why: "Jeu plafonné à 60 FPS : l'intérêt est d'éviter les saccades, pas d'augmenter le nombre d'images." },
   ];
   const grid = document.getElementById('game-grid'), panel = document.getElementById('game-panel');
   if (grid && panel) {
