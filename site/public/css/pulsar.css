@@ -184,3 +184,12 @@ footer{border-top:1px solid var(--line);background:rgba(3,6,11,.8);padding:56px 
 .hero2 .stats{grid-column:1/-1;width:100%;max-width:1080px;justify-self:center}
 
 .game-grid .game-card b{font-size:.98rem}.game-art{font-size:7rem}
+
+/* Corrections V2 */
+.links a{white-space:nowrap}.stat b span{font:inherit;color:inherit}
+.hero2 .shout{font-size:clamp(2rem,3.9vw,3.5rem)}
+.hero2 .wrap>.hero-left,.hero2 .wrap>.hero-right{position:relative;z-index:1}
+/* Grands écrans : la page est agrandie pour rester lisible en 1440p / 4K (zoom = proportions conservées) */
+@media(min-width:1700px){body{zoom:1.18}}
+@media(min-width:2200px){body{zoom:1.5}}
+@media(min-width:3000px){body{zoom:2}}

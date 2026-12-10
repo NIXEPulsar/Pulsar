@@ -74,7 +74,7 @@
         c.addEventListener('pointermove', (e) => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; c.style.setProperty('--rx', (-y * 16).toFixed(2) + 'deg'); c.style.setProperty('--ry', (x * 18).toFixed(2) + 'deg'); c.style.setProperty('--gx', ((x + .5) * 100).toFixed(1) + '%'); c.style.setProperty('--gy', ((y + .5) * 100).toFixed(1) + '%'); });
         c.addEventListener('pointerleave', () => { c.style.setProperty('--rx', '0deg'); c.style.setProperty('--ry', '0deg'); });
       }
-      c.addEventListener('click', () => show(g)); grid.append(c);
+      c.addEventListener('click', () => { show(g); panel.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' }); }); grid.append(c);
     });
     show(GAMES[0]);
     fetch('/data/fps-gains.json').then((r) => r.ok ? r.json() : []).then((d) => { rows = Array.isArray(d) ? d : []; const on = grid.querySelector('.on'); if (on) show(GAMES.find((g) => g.id === on.dataset.id)); }).catch(() => {});

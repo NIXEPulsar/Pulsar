@@ -14,7 +14,7 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="PULSAR — PC Performance Suite | Take control of your performance."><meta name="twitter:description" content="PULSAR : monitoring CPU/GPU en temps réel, overlay FPS, optimisation PC réversible et benchmarks pour les joueurs sous Windows. Démo gratuite, Premium 12,99 € en paiement unique."><meta name="twitter:image" content="https://pulsar-5ce.pages.dev/img/og.png">
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/site.css?v=006c5571">
+<link rel="stylesheet" href="/css/pulsar.css?v=f5cc6225">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PULSAR","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows 10, Windows 11","description":"Suite de monitoring et d'optimisation PC pour joueurs.","offers":[{"@type":"Offer","name":"PULSAR Démo","price":"0","priceCurrency":"EUR"},{"@type":"Offer","name":"PULSAR Premium","price":"12.99","priceCurrency":"EUR"}]}</script>
 </head>
 <body>
@@ -68,6 +68,12 @@
   </div>
 </div></section>
 
+<section id="games"><div class="wrap">
+  <div class="section-head rv"><span class="eyebrow">Jeux</span><h2>Votre jeu, préparé par PULSAR</h2><p>Cliquez sur un jeu : PULSAR le détecte, lui applique un profil et mesure ses FPS. Les gains annoncés sont des estimations prudentes pour un PC Windows non optimisé ; ils sont remplacés par nos propres mesures dès qu'elles sont publiées.</p></div>
+  <div class="game-grid rv" id="game-grid" role="tablist" aria-label="Jeux"></div>
+  <div class="glass game-panel rv" id="game-panel" aria-live="polite"></div>
+</div></section>
+
 <div class="marquee" aria-hidden="true"><div class="marquee-track"><span>FPS</span><span>FRAMETIME</span><span>1 % LOW</span><span>CPU</span><span>GPU</span><span>RAM</span><span>BENCHMARK</span><span>OPTIMISATION</span><span>RESTAURATION</span><span>OVERLAY</span><span>GAMING MODE</span><span>FPS</span><span>FRAMETIME</span><span>1 % LOW</span><span>CPU</span><span>GPU</span><span>RAM</span><span>BENCHMARK</span><span>OPTIMISATION</span><span>RESTAURATION</span><span>OVERLAY</span><span>GAMING MODE</span></div></div>
 
 <section><div class="wrap">
@@ -102,25 +108,19 @@
   </div>
 </div></section>
 
+<section id="home-reviews"><div class="wrap">
+  <div class="section-head rv"><span class="eyebrow">Avis</span><h2>Ce qu'en disent les utilisateurs</h2></div>
+  <div class="rv-grid" id="home-reviews-grid"></div>
+  <p class="center mt28"><a class="btn ghost" href="/avis">Lire les avis · Donner mon avis</a></p>
+  
+</div></section>
+
 <section><div class="wrap">
   <div class="section-head rv"><span class="eyebrow">Offres</span><h2>Essayez gratuitement, débloquez tout en une fois</h2></div>
   <div class="plans">
     <div class="glass plan rv"><div class="name">PULSAR DÉMO</div><div class="price">0 €</div><p class="muted">Pour découvrir le logiciel.</p><ul><li class="y">Dashboard, monitoring et Périphériques audio</li><li class="y">Network : mesures, diagnostic, bufferbloat</li><li class="y">Security &amp; Recovery (restauration)</li><li class="y">Analyse complète de votre PC (Pulsar Boost) et Mode Jeu Windows</li><li class="y">Bibliothèque de jeux, vérification FPS, test CPU</li><li class="y">Overlay et mesure FPS : essai 10 min par session</li><li class="n">Application des réglages, profils, Gaming Network</li><li class="n">Benchmarks complets, historique, outils avancés</li></ul><a class="btn ghost" href="/telecharger">Télécharger la démo</a></div>
     <div class="glass plan featured rv"><span class="ribbon">COMPLET</span><div class="name">PULSAR PREMIUM</div><div class="price">12,99 € <small>TTC · paiement unique</small></div><p class="muted">Aucun abonnement. Licence personnelle.</p><ul><li class="y">Tout ce qu'inclut la démo</li><li class="y">Overlay FPS, frametime, 1 % Low sans limite</li><li class="y">Tous les réglages Pulsar Boost, corrections FPS, Gaming Network</li><li class="y">Profils de jeux et lancement optimisé</li><li class="y">Benchmarks complets, avant/après et historique</li><li class="y">Outils avancés</li><li class="y">Mises à jour de la version 1.x incluses</li></ul><a class="btn" href="/acheter-premium">Acheter PULSAR Premium</a></div>
   </div>
-</div></section>
-
-<section id="games"><div class="wrap">
-  <div class="section-head rv"><span class="eyebrow">Jeux</span><h2>Votre jeu, préparé par PULSAR</h2><p>Cliquez sur un jeu : PULSAR le détecte, lui applique un profil et mesure ses FPS. Les gains annoncés sont des estimations prudentes pour un PC Windows non optimisé ; ils sont remplacés par nos propres mesures dès qu'elles sont publiées.</p></div>
-  <div class="game-grid rv" id="game-grid" role="tablist" aria-label="Jeux"></div>
-  <div class="glass game-panel rv" id="game-panel" aria-live="polite"></div>
-</div></section>
-
-<section id="home-reviews"><div class="wrap">
-  <div class="section-head rv"><span class="eyebrow">Avis</span><h2>Ce qu'en disent les utilisateurs</h2></div>
-  <div class="rv-grid" id="home-reviews-grid"></div>
-  <p class="center mt28"><a class="btn ghost" href="/avis">Lire les avis · Donner mon avis</a></p>
-  
 </div></section>
 
 <section class="tight"><div class="wrap"><div class="glass cta-band rv"><h2>Prenez le contrôle de vos performances.</h2><p class="muted">Commencez par la démo gratuite : elle suffit pour voir ce que fait votre PC en temps réel.</p><div class="cta"><a class="btn" href="/telecharger">Télécharger gratuitement</a><a class="btn ghost" href="/faq">Questions fréquentes</a></div></div></div></section>
@@ -136,7 +136,7 @@
 <div class="copy"><span>© 2026 PULSAR. Tous droits réservés.</span><span>Paiement sécurisé par Stripe · Prix TTC</span></div>
 </div></footer>
 <script src="/js/site.js?v=ef4a6305" defer></script>
-<script src="/js/fx.js?v=c613091b" defer></script>
-<script src="/js/home.js?v=6d811280" defer></script>
+<script src="/js/fx.js?v=35dcfd75" defer></script>
+<script src="/js/home.js?v=59a5f4eb" defer></script>
 </body>
 </html>

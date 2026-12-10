@@ -11,9 +11,9 @@
 /img/*
   Cache-Control: public, max-age=604800
 /css/*
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=0, must-revalidate
 /js/*
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=0, must-revalidate
 /admin
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-store

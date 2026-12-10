@@ -39,7 +39,7 @@
   // Particules reliées, derrière l'en-tête de l'accueil.
   const hero = document.querySelector('.hero');
   if (hero) {
-    const cv = document.createElement('canvas'); cv.className = 'hero-fx'; cv.setAttribute('aria-hidden', 'true'); hero.prepend(cv);
+    const cv = document.createElement('canvas'); cv.className = 'hero-fx'; cv.setAttribute('aria-hidden', 'true'); Object.assign(cv.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', pointerEvents: 'none', zIndex: '0' }); if (getComputedStyle(hero).position === 'static') hero.style.position = 'relative'; hero.style.overflow = 'hidden'; hero.prepend(cv);
     const ctx = cv.getContext('2d'); let w = 0, h = 0, pts = [], visible = true, raf = 0;
     const size = () => { const r = hero.getBoundingClientRect(); const dpr = Math.min(devicePixelRatio || 1, 1.5); w = r.width; h = r.height; cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const n = Math.round(Math.min(70, w / 18)); pts = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35, r: Math.random() * 1.6 + .6 })); };
     const draw = () => {
