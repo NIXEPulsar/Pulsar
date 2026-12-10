@@ -15,15 +15,17 @@
 
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <c:SubtractConverter x:Key="Sub" />
         <DataTemplate x:Key="NavItemTemplate" DataType="{x:Type vm:PageViewModel}">
-            <RadioButton GroupName="Nav" Style="{StaticResource RailButton}" 
+            <RadioButton GroupName="Nav" Style="{StaticResource RailButton}"
+                         Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Sub}, ConverterParameter=28}"
                          Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                          CommandParameter="{Binding}"
                          IsChecked="{Binding IsSelected, Mode=OneWay}">
-                <StackPanel Orientation="Horizontal" Margin="13,0,0,0" Width="22" HorizontalAlignment="Left">
+                <StackPanel Orientation="Horizontal" Margin="13,0,0,0" HorizontalAlignment="Left">
                     <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontSize="20" Width="22" TextAlignment="Center" VerticalAlignment="Center"
                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
-                    <c:LTextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Margin="30,0,0,0" VerticalAlignment="Center" TextWrapping="NoWrap"
+                    <c:LTextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Margin="18,0,0,0" VerticalAlignment="Center" TextWrapping="NoWrap"
                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
                 </StackPanel>
             </RadioButton>
