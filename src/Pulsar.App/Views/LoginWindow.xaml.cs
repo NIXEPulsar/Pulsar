@@ -18,8 +18,6 @@ public partial class LoginWindow : Window
         InitializeComponent();
         Title = Loc.T("PULSAR — Connexion");
         LoginButton.Content = Loc.T("SE CONNECTER");
-        GoogleButton.Content = Loc.T("SE CONNECTER AVEC GOOGLE");
-        DiscordButton.Content = Loc.T("SE CONNECTER AVEC DISCORD");
         SkipButton.Content = Loc.T("Continuer sans compte (version démo)");
         _account = account; _siteUrl = siteUrl.TrimEnd('/');
         if (!account.SiteAvailable) ShowStatus("Site PULSAR non configuré : seule la version sans compte est disponible.");

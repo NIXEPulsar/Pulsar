@@ -5,27 +5,85 @@
         Title="PULSAR — Connexion" Width="520" Height="640" ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen" Background="{StaticResource WindowBackgroundBrush}"
         Icon="pack://application:,,,/Resources/pulsar.png">
-    <StackPanel Margin="48,36,48,24" VerticalAlignment="Center">
-        <Image Source="pack://application:,,,/Resources/pulsar.png" Width="84" Height="84" Margin="0,0,0,14" />
-        <c:LTextBlock Text="CONNECTE-TOI À PULSAR" FontSize="24" FontWeight="Bold" Foreground="{StaticResource TextBrush}" HorizontalAlignment="Center" />
-        <TextBlock HorizontalAlignment="Center" Margin="0,8,0,18" Foreground="{StaticResource TextBrush}">
-            <Run Text="Pas encore de compte ? " />
-            <Hyperlink x:Name="RegisterLink" Foreground="{StaticResource AccentBrush}" Click="OnRegister"><Run Text="Inscris-toi gratuitement" /></Hyperlink>
-        </TextBlock>
-        <Border x:Name="StatusBox" Visibility="Collapsed" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,0,0,12">
-            <TextBlock x:Name="StatusText" TextWrapping="Wrap" Foreground="{StaticResource AccentBrush}" />
-        </Border>
-        <c:LTextBlock Text="Email" Foreground="{StaticResource TextBrush}" Opacity="0.7" Margin="0,0,0,4" />
-        <TextBox x:Name="EmailBox" Padding="10,8" Margin="0,0,0,12" />
-        <c:LTextBlock Text="Mot de passe" Foreground="{StaticResource TextBrush}" Opacity="0.7" Margin="0,0,0,4" />
-        <PasswordBox x:Name="PasswordBox" Padding="10,8" Margin="0,0,0,8" KeyDown="OnPasswordKey" />
-        <c:LTextBlock Text="Compte créé avec Google ou Discord ? Utilise les boutons ci-dessous." TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource TextBrush}" Opacity="0.6" Margin="0,0,0,16" />
-        <Button x:Name="LoginButton" Style="{StaticResource PrimaryButton}" Content="SE CONNECTER" Click="OnLogin" HorizontalAlignment="Center" MinWidth="200" Margin="0,0,0,12" />
-        <c:LTextBlock Text="OU" HorizontalAlignment="Center" Foreground="{StaticResource TextBrush}" Opacity="0.6" Margin="0,0,0,12" />
-        <UniformGrid Columns="2" Margin="0,0,0,18">
-            <Button x:Name="GoogleButton" Style="{StaticResource GhostButton}" Content="SE CONNECTER AVEC GOOGLE" Click="OnGoogle" Margin="0,0,6,0" />
-            <Button x:Name="DiscordButton" Style="{StaticResource GhostButton}" Content="SE CONNECTER AVEC DISCORD" Click="OnDiscord" Margin="6,0,0,0" />
-        </UniformGrid>
-        <Button x:Name="SkipButton" Style="{StaticResource GhostButton}" Content="Continuer sans compte (version démo)" Click="OnSkip" HorizontalAlignment="Center" />
-    </StackPanel>
+    <Window.Resources>
+        <Style x:Key="SocialButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Height" Value="46" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root" CornerRadius="10" Background="{TemplateBinding Background}" BorderBrush="#33FFFFFF" BorderThickness="1">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Root" Property="Opacity" Value="0.88" /></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Root" Property="Opacity" Value="0.45" /></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="FieldBox" TargetType="Control">
+            <Setter Property="Padding" Value="12,10" />
+            <Setter Property="FontSize" Value="14" />
+        </Style>
+    </Window.Resources>
+    <Grid>
+        <Ellipse Width="420" Height="420" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-170,0,0" IsHitTestVisible="False">
+            <Ellipse.Fill>
+                <RadialGradientBrush>
+                    <GradientStop Color="#3300E5FF" Offset="0" />
+                    <GradientStop Color="#0000E5FF" Offset="1" />
+                </RadialGradientBrush>
+            </Ellipse.Fill>
+        </Ellipse>
+        <StackPanel Margin="54,34,54,24" VerticalAlignment="Center">
+            <Image Source="pack://application:,,,/Resources/pulsar.png" Width="76" Height="76" Margin="0,0,0,12" />
+            <TextBlock Text="PULSAR" FontSize="30" FontWeight="Black" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" />
+            <c:LTextBlock Text="Connecte-toi pour retrouver ton compte et ton Premium." FontSize="13" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource TextBrush}" Opacity="0.65" Margin="0,4,0,22" />
+            <Border x:Name="StatusBox" Visibility="Collapsed" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,12">
+                <TextBlock x:Name="StatusText" TextWrapping="Wrap" Foreground="{StaticResource AccentBrush}" />
+            </Border>
+            <Button x:Name="GoogleButton" Style="{StaticResource SocialButton}" Background="#FFFFFF" Click="OnGoogle" Margin="0,0,0,10">
+                <StackPanel Orientation="Horizontal">
+                    <Grid Width="24" Height="24" Margin="0,0,12,0">
+                        <Ellipse Fill="#FFFFFF" Stroke="#DADCE0" StrokeThickness="1" />
+                        <TextBlock Text="G" FontFamily="Segoe UI" FontWeight="Bold" FontSize="16" Foreground="#4285F4" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0" />
+                        <Path Data="M 12,2 A 10,10 0 0 1 21.5,9" Stroke="#EA4335" StrokeThickness="2.5" Stretch="None" />
+                    </Grid>
+                    <c:LTextBlock Text="Continuer avec Google" Foreground="#1F1F1F" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button x:Name="DiscordButton" Style="{StaticResource SocialButton}" Background="#5865F2" Click="OnDiscord" Margin="0,0,0,18">
+                <StackPanel Orientation="Horizontal">
+                    <Viewbox Width="26" Height="20" Margin="0,0,12,0">
+                        <Path Fill="White" Width="26" Height="20">
+                            <Path.Data>
+                                <GeometryGroup FillRule="EvenOdd">
+                                    <PathGeometry Figures="M 4,2 Q 8,0 13,1 Q 18,0 22,2 Q 25,8 26,16 Q 22,19 19,19 L 17.5,17 Q 15,17.8 13,17.8 Q 11,17.8 8.5,17 L 7,19 Q 4,19 0,16 Q 1,8 4,2 Z" />
+                                    <EllipseGeometry Center="8.8,10" RadiusX="2.3" RadiusY="2.8" />
+                                    <EllipseGeometry Center="17.2,10" RadiusX="2.3" RadiusY="2.8" />
+                                </GeometryGroup>
+                            </Path.Data>
+                        </Path>
+                    </Viewbox>
+                    <c:LTextBlock Text="Continuer avec Discord" Foreground="White" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Grid Margin="0,0,0,18">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                <Rectangle Height="1" Fill="#33FFFFFF" VerticalAlignment="Center" />
+                <c:LTextBlock Grid.Column="1" Text="ou avec ton email" FontSize="12" Foreground="{StaticResource TextBrush}" Opacity="0.55" Margin="12,0" />
+                <Rectangle Grid.Column="2" Height="1" Fill="#33FFFFFF" VerticalAlignment="Center" />
+            </Grid>
+            <TextBox x:Name="EmailBox" Style="{StaticResource FieldBox}" Margin="0,0,0,10" ToolTip="Email" />
+            <PasswordBox x:Name="PasswordBox" Style="{StaticResource FieldBox}" Margin="0,0,0,16" KeyDown="OnPasswordKey" ToolTip="Mot de passe" />
+            <Button x:Name="LoginButton" Style="{StaticResource PrimaryButton}" Content="SE CONNECTER" Click="OnLogin" HorizontalAlignment="Stretch" Height="46" Margin="0,0,0,14" />
+            <TextBlock HorizontalAlignment="Center" Margin="0,0,0,10" Foreground="{StaticResource TextBrush}" Opacity="0.85" FontSize="13">
+                <Run Text="Pas encore de compte ? " />
+                <Hyperlink x:Name="RegisterLink" Foreground="{StaticResource AccentBrush}" Click="OnRegister"><Run Text="Inscris-toi gratuitement" /></Hyperlink>
+            </TextBlock>
+            <Button x:Name="SkipButton" Style="{StaticResource GhostButton}" Content="Continuer sans compte (version démo)" Click="OnSkip" HorizontalAlignment="Center" />
+        </StackPanel>
+    </Grid>
 </Window>
