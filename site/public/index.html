@@ -14,7 +14,7 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="PULSAR — PC Performance Suite | Take control of your performance."><meta name="twitter:description" content="PULSAR : monitoring CPU/GPU en temps réel, overlay FPS, optimisation PC réversible et benchmarks pour les joueurs sous Windows. Démo gratuite, Premium 12,99 € en paiement unique."><meta name="twitter:image" content="https://pulsar-5ce.pages.dev/img/og.png">
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/site.css?v=b4cfde11">
+<link rel="stylesheet" href="/css/site.css?v=1d605527">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PULSAR","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows 10, Windows 11","description":"Suite de monitoring et d'optimisation PC pour joueurs.","offers":[{"@type":"Offer","name":"PULSAR Démo","price":"0","priceCurrency":"EUR"},{"@type":"Offer","name":"PULSAR Premium","price":"12.99","priceCurrency":"EUR"}]}</script>
 </head>
 <body>
@@ -25,6 +25,7 @@
 <button class="burger" aria-label="Menu" aria-expanded="false">☰</button>
 <nav class="links" aria-label="Navigation principale">
 <a href="/fonctionnalites">Fonctionnalités</a>
+<a href="/#games">Jeux</a>
 <a href="/telecharger">Télécharger</a>
 <a href="/acheter-premium">Premium</a>
 <a href="/nouveautes">Nouveautés</a>
@@ -35,20 +36,35 @@
 <a class="btn small" href="/acheter-premium">Acheter Premium</a>
 </nav></div></header>
 <main>
-<section class="hero"><div class="wrap">
-  <div class="rv">
+<section class="hero hero2"><div class="wrap">
+  <div class="hero-left rv">
     <span class="tag"><span class="dot"></span><b>PC PERFORMANCE SUITE</b> · pour Windows 10 et 11</span>
     <h1 class="shout">Optimisez votre PC<br>pour le <span class="grad">gaming</span></h1>
     <p class="lead">PULSAR surveille votre PC en temps réel, mesure vos FPS en jeu et optimise Windows en toute transparence : chaque réglage est expliqué, sauvegardé, vérifié et réversible.</p>
     <div class="cta"><a class="btn" href="/telecharger">Télécharger gratuitement</a><a class="btn ghost" href="/acheter-premium">Découvrir Premium</a></div>
+    <ul class="checks"><li>Chaque réglage est sauvegardé et réversible</li><li>Aucune donnée de mesure envoyée en ligne</li><li>Paiement unique, sans abonnement</li></ul>
   </div>
-  <div class="live rv"><div class="live-top"><span class="live-dot"></span><b>Frametime en direct</b><span class="muted">illustration</span></div><canvas id="live-graph" width="720" height="110" aria-hidden="true"></canvas></div>
-  <div class="shot rv"><img src="/img/app-boost.webp" width="1600" height="747" alt="Capture d'écran de PULSAR : page Pulsar Boost avec la liste des optimisations expliquées et réversibles" fetchpriority="high"></div>
+  <div class="hero-right rv">
+    <div class="shot"><img src="/img/app-boost.webp" width="1600" height="747" alt="Capture d'écran de PULSAR : page Pulsar Boost avec la liste des optimisations"></div>
+    <div class="chip c1"><i></i>Mode Gaming prêt</div>
+    <div class="chip c2"><i></i>Restauration disponible</div>
+    <div class="live"><div class="live-top"><span class="live-dot"></span><b>Frametime en direct</b><span class="muted">illustration</span></div><canvas id="live-graph" width="720" height="110" aria-hidden="true"></canvas></div>
+  </div>
   <div class="stats rv w1080">
     <div class="glass stat"><b><span data-count="100">100</span> %</b><span>réversible : chaque réglage est sauvegardé</span></div>
     <div class="glass stat"><b><span data-count="1">1</span> clic</b><span>pour appliquer les réglages choisis</span></div>
     <div class="glass stat"><b>Local</b><span>aucune mesure envoyée en ligne</span></div>
     <div class="glass stat"><b>12,99 €</b><span>une seule fois, sans abonnement</span></div>
+  </div>
+</div></section>
+
+<section class="steps-sec"><div class="wrap">
+  <div class="section-head rv"><span class="eyebrow">Comment ça marche</span><h2>Du PC lent au PC prêt, en 4 étapes</h2><p>Pas besoin d'être expert : PULSAR vous guide, vous gardez la main à chaque étape.</p></div>
+  <div class="steps">
+    <div class="step rv"><span class="n">1</span><h3>Analyser</h3><p class="muted">PULSAR examine Windows, vos disques, votre mémoire et vos jeux, sans rien modifier.</p></div>
+    <div class="step rv"><span class="n">2</span><h3>Choisir</h3><p class="muted">Chaque réglage est expliqué en une phrase. Vous cochez ce que vous voulez.</p></div>
+    <div class="step rv"><span class="n">3</span><h3>Appliquer</h3><p class="muted">Un clic : sauvegarde d'abord, réglage ensuite, vérification de l'état réel après.</p></div>
+    <div class="step rv"><span class="n">4</span><h3>Mesurer ou restaurer</h3><p class="muted">Comparez avant/après avec le benchmark, ou revenez en arrière en un clic.</p></div>
   </div>
 </div></section>
 
@@ -72,9 +88,18 @@
 
 <section><div class="wrap">
   <div class="section-head rv"><span class="eyebrow">En images</span><h2>L'interface réelle de PULSAR</h2><p>Captures de la version actuelle du logiciel, sur un vrai PC.</p></div>
-  <div class="showcase rv"><div class="txt"><h3>Optimisez en gardant la main</h3><p class="muted">Pulsar Boost liste chaque réglage avec ses conséquences, sa justification et son caractère réversible. Rien n'est appliqué sans votre accord.</p><ul><li>Sauvegarde avant chaque modification</li><li>Vérification de l'état réel après application</li><li>Restauration en un clic dans Security &amp; Recovery</li></ul></div><div class="pic"><img src="/img/app-boost.webp" loading="lazy" width="1600" height="747" alt="Page Pulsar Boost de PULSAR"></div></div>
-  <div class="showcase rv"><div class="txt"><h3>Vos jeux, vos profils, vos FPS</h3><p class="muted">Le Gaming Center détecte vos jeux installés, prépare Windows à votre demande et mesure les FPS avec PresentMon, l'outil open source d'Intel.</p><ul><li>FPS, frametime, 1 % Low et 0,1 % Low</li><li>Profil de performances et profil d'overlay par jeu</li><li>Mesure possible sur n'importe quel programme</li></ul></div><div class="pic"><img src="/img/app-gaming.webp" loading="lazy" width="1600" height="747" alt="Gaming Center de PULSAR avec la bibliothèque de jeux"></div></div>
-  <div class="showcase rv"><div class="txt"><h3>Mesurez avant, mesurez après</h3><p class="muted">Les benchmarks CPU, GPU, mémoire et stockage se comparent « avant » et « après » optimisation, et tout est conservé dans l'historique.</p><ul><li>Scores et mesures détaillées</li><li>Courbe d'évolution dans le temps</li><li>Exports pour garder une trace</li></ul></div><div class="pic"><img src="/img/app-perf.webp" loading="lazy" width="1600" height="748" alt="Page Performance Test de PULSAR avec benchmarks et historique"></div></div>
+  <div class="tabs-show rv" id="dash">
+    <div class="tabs-nav" role="tablist" aria-label="Pages de PULSAR">
+      <button role="tab" class="on" data-i="0">Optimiser</button><button role="tab" data-i="1">Jeux et FPS</button><button role="tab" data-i="2">Benchmarks</button><button role="tab" data-i="3">Historique</button><button role="tab" data-i="4">Outils</button>
+    </div>
+    <div class="tabs-stage">
+      <figure class="slide on"><img src="/img/app-boost.webp" loading="lazy" width="1600" height="747" alt="Page Pulsar Boost de PULSAR"><figcaption><h3>Optimisez en gardant la main</h3><p class="muted">Chaque réglage avec ses conséquences et son caractère réversible. Rien n'est appliqué sans votre accord.</p></figcaption></figure>
+      <figure class="slide"><img src="/img/app-gaming.webp" loading="lazy" width="1600" height="747" alt="Gaming Center de PULSAR"><figcaption><h3>Vos jeux, vos profils, vos FPS</h3><p class="muted">Détection de vos jeux, profil par jeu, overlay FPS, frametime et 1 % Low avec PresentMon.</p></figcaption></figure>
+      <figure class="slide"><img src="/img/app-perf.webp" loading="lazy" width="1600" height="748" alt="Page Performance Test de PULSAR"><figcaption><h3>Mesurez avant, mesurez après</h3><p class="muted">Benchmarks CPU, GPU, mémoire et stockage, comparés avant et après optimisation.</p></figcaption></figure>
+      <figure class="slide"><img src="/img/app-history.webp" loading="lazy" width="1600" height="747" alt="Historique de PULSAR"><figcaption><h3>Gardez une trace de tout</h3><p class="muted">Chaque action est journalisée : vous savez toujours ce qui a changé et quand.</p></figcaption></figure>
+      <figure class="slide"><img src="/img/app-tools.webp" loading="lazy" width="1600" height="747" alt="Outils avancés de PULSAR"><figcaption><h3>Des outils quand vous en avez besoin</h3><p class="muted">Réseau, périphériques, nettoyage et restauration, regroupés au même endroit.</p></figcaption></figure>
+    </div>
+  </div>
 </div></section>
 
 <section><div class="wrap">
@@ -111,7 +136,7 @@
 <div class="copy"><span>© 2026 PULSAR. Tous droits réservés.</span><span>Paiement sécurisé par Stripe · Prix TTC</span></div>
 </div></footer>
 <script src="/js/site.js?v=ef4a6305" defer></script>
-<script src="/js/fx.js?v=7e35d827" defer></script>
-<script src="/js/home.js?v=d8754d5d" defer></script>
+<script src="/js/fx.js?v=c613091b" defer></script>
+<script src="/js/home.js?v=9fd54467" defer></script>
 </body>
 </html>

@@ -27,6 +27,7 @@
 
   // Inclinaison 3D de la capture d'écran.
   const shot = document.querySelector('.hero .shot');
+  if (shot) shot.style.transition = 'transform .25s ease-out';
   if (shot) {
     shot.addEventListener('pointermove', (e) => {
       const r = shot.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;

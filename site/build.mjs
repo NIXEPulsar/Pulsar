@@ -13,7 +13,7 @@ const fill = (html) => html.replace(/\{\{([\w.]+)\}\}/g, (_, key) => {
   return String(v).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 });
 
-const NAV = [['/fonctionnalites', 'Fonctionnalités'], ['/telecharger', 'Télécharger'], ['/acheter-premium', 'Premium'], ['/nouveautes', 'Nouveautés'], ['/avis', 'Avis'], ['/faq', 'FAQ'], ['/support', 'Support']];
+const NAV = [['/fonctionnalites', 'Fonctionnalités'], ['/#games', 'Jeux'], ['/telecharger', 'Télécharger'], ['/acheter-premium', 'Premium'], ['/nouveautes', 'Nouveautés'], ['/avis', 'Avis'], ['/faq', 'FAQ'], ['/support', 'Support']];
 const esc = (s) => s.replace(/"/g, '&quot;');
 // Adresse d'un fichier statique avec une empreinte de son contenu : le navigateur recharge dès que le fichier change
 // (sinon un ancien script en cache pouvait tourner avec une nouvelle page).

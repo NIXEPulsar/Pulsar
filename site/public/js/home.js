@@ -10,6 +10,16 @@
     requestAnimationFrame(step);
   };
 
+  // Carrousel des pages de l'application : onglets + rotation automatique (pause au survol).
+  const ts = document.getElementById('dash');
+  if (ts) {
+    const tabs = [...ts.querySelectorAll('[role=tab]')], slides = [...ts.querySelectorAll('.slide')]; let cur = 0, timer = 0;
+    const go = (i) => { cur = i; tabs.forEach((x, k) => x.classList.toggle('on', k === i)); slides.forEach((x, k) => x.classList.toggle('on', k === i)); };
+    const auto = () => { clearInterval(timer); if (!reduce) timer = setInterval(() => go((cur + 1) % slides.length), 5200); };
+    tabs.forEach((x, i) => x.addEventListener('click', () => { go(i); auto(); }));
+    ts.addEventListener('pointerenter', () => clearInterval(timer)); ts.addEventListener('pointerleave', auto); auto();
+  }
+
   document.querySelectorAll('[data-count]').forEach((el) => seen(el, () => count(el, Number(el.dataset.count), 1100)));
 
   // Estimations indicatives (PC Windows non optimisé) : fourchettes prudentes tirées de guides et tests tiers, PAS des mesures PULSAR.
