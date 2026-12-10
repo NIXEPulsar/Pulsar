@@ -193,3 +193,5 @@ footer{border-top:1px solid var(--line);background:rgba(3,6,11,.8);padding:56px 
 @media(min-width:1700px){body{zoom:1.18}}
 @media(min-width:2200px){body{zoom:1.5}}
 @media(min-width:3000px){body{zoom:2}}
+
+.rv-card.mine{border-color:rgba(255,209,102,.45)}.rv-card .pill{display:inline-block;margin-bottom:6px;background:rgba(255,209,102,.12);color:#ffd166}

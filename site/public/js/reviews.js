@@ -18,7 +18,14 @@
       list.replaceChildren();
       const s = $('rv-summary');
       if (d.count) { s.hidden = false; s.textContent = d.average.toFixed(1).replace('.', ',') + ' / 5 · ' + d.count + ' avis'; }
-      if (!d.reviews.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = "Pas encore d'avis publié. Soyez le premier à donner le vôtre."; list.append(p); }
+      if (d.mine) {
+        const a = document.createElement('article'); a.className = 'glass card rv-card mine';
+        const badge = document.createElement('span'); badge.className = 'pill'; badge.textContent = d.mine.status === 'approved' ? 'Votre avis · publié' : d.mine.status === 'hidden' ? 'Votre avis · non publié' : 'Votre avis · en attente de validation';
+        const st = document.createElement('div'); st.className = 'rv-stars'; st.textContent = starsText(d.mine.rating);
+        const p = document.createElement('p'); p.textContent = d.mine.body;
+        a.append(badge, st, p); list.append(a);
+      }
+      if (!d.reviews.length && !d.mine) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = "Pas encore d'avis publié. Soyez le premier à donner le vôtre."; list.append(p); }
       d.reviews.forEach((r) => {
         const a = document.createElement('article'); a.className = 'glass card rv-card';
         const st = document.createElement('div'); st.className = 'rv-stars'; st.textContent = starsText(r.rating); st.setAttribute('aria-label', r.rating + ' sur 5');
