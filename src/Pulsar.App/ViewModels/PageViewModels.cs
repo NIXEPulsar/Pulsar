@@ -57,6 +57,7 @@ public static class PageCatalog
         new PeripheralsViewModel(ctx, "Périphériques", "\uE765", "Micro, haut-parleurs, souris, clavier et manettes : volume, vitesse, tests et état de vos appareils."),
         new HardwareMonitorViewModel(ctx, "Monitoring", "", "Une carte par composant : températures, fréquences, utilisation, consommation, historique."),
         new PerformanceTestViewModel(ctx, "Benchmark", "", "Benchmarks CPU, GPU, RAM, stockage, avec comparaison avant/après."),
+        new LabViewModel(ctx, "Laboratoire", "\uE9D9", "Modules optionnels : viseur, filtre de couleur, désinstallateur et raccourcis vers les outils."),
         new SettingsViewModel(ctx, "Settings", "", "Langue, démarrage, overlay, raccourcis, actualisation, notifications, thème, historique."),
         new HistoryViewModel(ctx, "Historique", "\uE81C", "Sessions de jeu, benchmarks, optimisations appliquées : graphiques par période, rapports, export et suppression.") { RequiresPremium = true, IsSecondary = true },
         new RecoveryViewModel(ctx, "Security & Recovery", "", "Historique, sauvegardes, restauration individuelle ou par ensemble, journal.") { IsSecondary = true },
