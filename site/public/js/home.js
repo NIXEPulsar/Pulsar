@@ -3,10 +3,10 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const text = (tag, cls, s) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = s; return e; };
   const seen = (el, fn) => { if (reduce || !('IntersectionObserver' in window)) return fn(); const o = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { o.disconnect(); fn(); } }, { threshold: 0.35 }); o.observe(el); };
-  const count = (el, to, ms = 1200, suffix = '') => {
-    if (reduce) { el.textContent = to + suffix; return; }
+  const count = (el, to, ms = 1200, suffix = '', done) => {
+    if (reduce) { el.textContent = to + suffix; if (done) done(); return; }
     const t0 = performance.now();
-    const step = (t) => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(to * e) + suffix; if (k < 1) requestAnimationFrame(step); };
+    const step = (t) => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(to * e) + suffix; if (k < 1) requestAnimationFrame(step); else if (done) done(); };
     requestAnimationFrame(step);
   };
 
@@ -60,7 +60,7 @@
         const bar = text('div', 'gain-bar est'); const fill = text('i', 'after'); fill.style.setProperty('--w', (g.est[1] / 25 * 100) + '%'); fill.style.setProperty('--s', (g.est[0] / 25 * 100) + '%'); bar.append(fill);
         const big = text('div', 'gain-pct big', '0'); const lowline = text('p', 'gp-low', '1 % Low (régularité) : +' + g.low[0] + ' à +' + g.low[1] + ' %');
         right.append(text('div', 'gp-est', 'ESTIMATION · PC NON OPTIMISÉ'), big, bar, lowline, text('p', 'muted small-print', g.why + " Estimation indicative tirée de guides et tests tiers, pas une mesure PULSAR. Un PC déjà propre gagne plutôt 3 à 5 %. Les résultats varient d'un PC à l'autre."));
-        requestAnimationFrame(() => requestAnimationFrame(() => { fill.classList.add('go'); count(big, g.est[0], 700, ''); setTimeout(() => { big.textContent = '+' + g.est[0] + ' à +' + g.est[1] + ' %'; }, reduce ? 0 : 760); big.textContent = '+' + (reduce ? g.est[0] + ' à +' + g.est[1] : 0) + ' %'; }));
+        requestAnimationFrame(() => requestAnimationFrame(() => { fill.classList.add('go'); const finalText = '+' + g.est[0] + ' à +' + g.est[1] + ' %'; big.textContent = '+0 %'; count(big, g.est[0], 700, '', () => { big.textContent = finalText; }); }));
       }
       panel.append(left, right);
     };

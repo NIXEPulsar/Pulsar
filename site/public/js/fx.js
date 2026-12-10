@@ -36,27 +36,30 @@
     shot.addEventListener('pointerleave', () => { shot.style.transform = ''; });
   }
 
-  // Particules reliées, derrière l'en-tête de l'accueil.
-  const hero = document.querySelector('.hero');
-  if (hero) {
-    const cv = document.createElement('canvas'); cv.className = 'hero-fx'; cv.setAttribute('aria-hidden', 'true'); Object.assign(cv.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', pointerEvents: 'none', zIndex: '0' }); if (getComputedStyle(hero).position === 'static') hero.style.position = 'relative'; hero.style.overflow = 'hidden'; hero.prepend(cv);
-    const ctx = cv.getContext('2d'); let w = 0, h = 0, pts = [], visible = true, raf = 0;
-    const size = () => { const r = hero.getBoundingClientRect(); const dpr = Math.min(devicePixelRatio || 1, 1.5); w = r.width; h = r.height; cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const n = Math.round(Math.min(70, w / 18)); pts = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35, r: Math.random() * 1.6 + .6 })); };
+  // Particules reliées en arrière-plan de TOUTES les pages (fixes, derrière le contenu).
+  {
+    const cv = document.createElement('canvas'); cv.className = 'bg-fx'; cv.setAttribute('aria-hidden', 'true');
+    Object.assign(cv.style, { position: 'fixed', inset: '0', width: '100%', height: '100%', pointerEvents: 'none', zIndex: '-1' });
+    const halos = document.querySelector('.halos'); if (halos && halos.parentNode) halos.after(cv); else document.body.prepend(cv);
+    const ctx = cv.getContext('2d'); let w = 0, h = 0, pts = [], raf = 0, mx = -999, my = -999;
+    const size = () => { const dpr = Math.min(devicePixelRatio || 1, 1.5); w = innerWidth; h = innerHeight; cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const n = Math.round(Math.min(110, Math.max(40, w * h / 17000))); pts = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .38, vy: (Math.random() - .5) * .38, r: Math.random() * 1.7 + .6 })); };
+    addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; }, { passive: true });
     const draw = () => {
-      raf = 0; if (!visible || document.hidden) return;
+      raf = 0; if (document.hidden) return;
       ctx.clearRect(0, 0, w, h);
-      for (const p of pts) { p.x += p.vx; p.y += p.vy; if (p.x < 0 || p.x > w) p.vx *= -1; if (p.y < 0 || p.y > h) p.vy *= -1; }
+      for (const p of pts) {
+        p.x += p.vx; p.y += p.vy; if (p.x < 0 || p.x > w) p.vx *= -1; if (p.y < 0 || p.y > h) p.vy *= -1;
+        const dx = p.x - mx, dy = p.y - my, d = Math.hypot(dx, dy); if (d < 120 && d > 0) { p.x += dx / d * .6; p.y += dy / d * .6; } // les points s'écartent doucement du curseur
+      }
       for (let i = 0; i < pts.length; i++) {
         const a = pts[i];
-        for (let j = i + 1; j < pts.length; j++) { const b = pts[j], d = Math.hypot(a.x - b.x, a.y - b.y); if (d < 130) { ctx.strokeStyle = `rgba(0,229,255,${(1 - d / 130) * .22})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); } }
-        ctx.fillStyle = 'rgba(125,243,255,.75)'; ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, 6.283); ctx.fill();
+        for (let j = i + 1; j < pts.length; j++) { const b = pts[j], d = Math.hypot(a.x - b.x, a.y - b.y); if (d < 140) { ctx.strokeStyle = `rgba(0,229,255,${(1 - d / 140) * .26})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); } }
+        ctx.fillStyle = 'rgba(125,243,255,.8)'; ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, 6.283); ctx.fill();
       }
       raf = requestAnimationFrame(draw);
     };
     const kick = () => { if (!raf) raf = requestAnimationFrame(draw); };
-    size(); kick(); addEventListener('resize', () => { size(); });
-    new IntersectionObserver((es) => { visible = es[0].isIntersecting; if (visible) kick(); }).observe(hero);
-    document.addEventListener('visibilitychange', kick);
+    size(); kick(); addEventListener('resize', size); document.addEventListener('visibilitychange', kick);
   }
 
   // Courbe « frametime » décorative (illustration, sans valeur chiffrée).
