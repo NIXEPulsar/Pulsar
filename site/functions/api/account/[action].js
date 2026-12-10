@@ -3,7 +3,7 @@ import { handle, json, readJson, clientIp, normEmail, HttpError } from '../../_l
 import { rateLimit, first, run, audit } from '../../_lib/db.js';
 import {
   registerUser, checkPassword, createSession, sessionCookie, clearCookie, currentUser, requireUser, endSession,
-  accountLicenses, accountOrders, deleteAccount, hashPassword, validatePassword, cleanName,
+  accountLicenses, accountOrders, deleteAccount, hashPassword, validatePassword, cleanName, claimAppLogin,
 } from '../../_lib/account.js';
 import { findByKey, rotateKey } from '../../_lib/license.js';
 import { encryptText, decryptText, normalizeKey } from '../../_lib/crypto.js';
@@ -37,6 +37,29 @@ const actions = {
     const ok = await checkPassword(String(b.password || '').slice(0, 128), u && u.password_hash);
     if (!u || !ok) throw new HttpError(401, 'bad_credentials', 'E-mail ou mot de passe incorrect. (Compte créé avec Google ou Discord ? Utilisez le bouton correspondant.)');
     return withSession(env, u.id, { ok: true });
+  },
+
+  /** Application de bureau : connexion e-mail + mot de passe, le jeton de session est rendu dans la réponse (en plus du cookie). */
+  async applogin({ request, env }) {
+    const ip = clientIp(request);
+    await rateLimit(env, 'login:' + ip, 20, 600);
+    const b = await readJson(request);
+    const email = normEmail(b.email);
+    await rateLimit(env, 'loginmail:' + email.slice(0, 120), 8, 600);
+    const u = await first(env, 'SELECT id, password_hash FROM users WHERE email = ?', email);
+    const ok = await checkPassword(String(b.password || '').slice(0, 128), u && u.password_hash);
+    if (!u || !ok) throw new HttpError(401, 'bad_credentials', 'E-mail ou mot de passe incorrect. (Compte créé avec Google ou Discord ? Utilisez le bouton correspondant.)');
+    return json({ ok: true, token: await createSession(env, u.id) });
+  },
+
+  /** Application de bureau : récupère la session ouverte dans le navigateur (Google/Discord) avec le code secret de l'application. */
+  async appclaim({ request, env }) {
+    await rateLimit(env, 'appclaim:' + clientIp(request), 120, 600);
+    const b = await readJson(request);
+    const code = String(b.code || '');
+    if (!/^[0-9a-f]{32}$/.test(code)) throw new HttpError(400, 'bad_code', 'Code invalide.');
+    const token = await claimAppLogin(env, code);
+    return json(token ? { ok: true, token } : { ok: false, pending: true });
   },
 
   async logout({ request, env }) {
@@ -120,7 +143,7 @@ const actions = {
   },
 };
 
-const POST_ONLY = new Set(['register', 'login', 'logout', 'profile', 'claim', 'release', 'newkey', 'showkey', 'delete']);
+const POST_ONLY = new Set(['register', 'login', 'applogin', 'appclaim', 'logout', 'profile', 'claim', 'release', 'newkey', 'showkey', 'delete']);
 
 export const onRequest = handle(async (ctx) => {
   const name = ctx.params.action;

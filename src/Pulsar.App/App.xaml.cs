@@ -13,6 +13,9 @@ public partial class App : Application
 
     public static PulsarContext Context { get; private set; } = null!;
 
+    /// <summary>Compte PULSAR connecté (ou non : la version sans compte reste possible).</summary>
+    public static AccountSessionService Account { get; private set; } = null!;
+
     /// <summary>Icône de la zone de notification (null en mode diagnostic).</summary>
     public static TrayService? Tray { get; private set; }
 
@@ -60,6 +63,23 @@ public partial class App : Application
         if (diagnostic && !Array.Exists(Args, a => a == "--demo")) { Context.License.EnableDiagnosticPremium(); Context.UpdateWatcher(); }
         if (!diagnostic) Context.StartLicenseChecks();
 
+        // Connexion au lancement (sauf démarrage silencieux avec Windows et modes de diagnostic). Une session déjà ouverte passe sans rien afficher ;
+        // sans internet elle reste valable. « Continuer sans compte » garde la version démo utilisable hors ligne.
+        Account = new AccountSessionService(Context.License.Config);
+        if (!diagnostic && !Array.Exists(Args, a => a == "--background"))
+        {
+            // Pendant l'écran de connexion, sa fermeture ne doit pas arrêter l'application (la fenêtre principale n'existe pas encore).
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            SessionState state;
+            try { state = Task.Run(() => Account.RestoreAsync()).GetAwaiter().GetResult(); }
+            catch (Exception ex) { Log("Session du compte : " + ex.Message); state = SessionState.NeedLogin; }
+            if (state == SessionState.NeedLogin && new Views.LoginWindow(Account, Context.License.Config.SiteUrl).ShowDialog() != true)
+            {
+                Shutdown();
+                return;
+            }
+        }
+
         // Aucune exception ne doit fermer l'application sans trace.
         DispatcherUnhandledException += (_, args) =>
         {
@@ -83,6 +103,7 @@ public partial class App : Application
         }
         var window = new MainWindow();
         MainWindow = window;
+        ShutdownMode = ShutdownMode.OnMainWindowClose;
         if (Tray is not null && Array.Exists(Args, a => a == "--background")) Log("Démarrage en arrière-plan (zone de notification).");
         else window.Show();
 

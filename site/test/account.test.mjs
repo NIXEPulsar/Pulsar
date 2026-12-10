@@ -223,3 +223,37 @@ test('rattacher une clé existante permet aussi de la réafficher', async () => 
   await call(env, 'claim', { key: key.toLowerCase() }, cookie);
   assert.equal((await call(env, 'showkey', { licenseId: id, password: 'longmotdepasse' }, cookie)).body.licenseKey, key);
 });
+
+test('application de bureau : connexion e-mail avec jeton', async () => {
+  const env = await makeEnv();
+  await call(env, 'register', { email: 'app@exemple.fr', password: 'longmotdepasse' });
+  assert.equal((await call(env, 'applogin', { email: 'app@exemple.fr', password: 'mauvais-mot-de-passe' })).status, 401);
+  const r = await call(env, 'applogin', { email: 'APP@exemple.fr', password: 'longmotdepasse' });
+  assert.equal(r.status, 200);
+  assert.match(r.body.token, /^[0-9a-f]{64}$/);
+  const m = await call(env, 'me', null, 'pulsar_session=' + r.body.token, 'GET');
+  assert.equal(m.body.user.email, 'app@exemple.fr');
+});
+
+test('application de bureau : Google/Discord via code secret, usage unique', async () => {
+  const env = await oauthEnv();
+  const code = 'ab12'.repeat(8);
+  const s = await start({ env, params: { provider: 'google' }, request: new Request('https://pulsar.test/api/auth/google/start?next=app&code=' + code) });
+  assert.match(s.headers.get('set-cookie'), new RegExp('pulsar_oauth=[0-9a-f]+\\.app\\.' + code));
+  const state = new URL(s.headers.get('location')).searchParams.get('state');
+  // Avant la connexion dans le navigateur : en attente.
+  assert.equal((await call(env, 'appclaim', { code })).body.pending, true);
+  const real = globalThis.fetch; globalThis.fetch = fakeFetch({ sub: 'g9', email: 'g9@exemple.fr', email_verified: true, name: 'G' });
+  let res;
+  try { res = await callback({ env, params: { provider: 'google' }, request: new Request(`https://pulsar.test/api/auth/google/callback?code=abc&state=${state}`, { headers: { cookie: cookieOf(s, 'pulsar_oauth') } }) }); }
+  finally { globalThis.fetch = real; }
+  assert.equal(res.status, 200);
+  assert.match(await res.text(), /Connexion réussie/);
+  assert.equal(res.headers.get('set-cookie').includes('pulsar_session'), false);
+  const c = await call(env, 'appclaim', { code });
+  assert.equal(c.body.ok, true);
+  assert.match(c.body.token, /^[0-9a-f]{64}$/);
+  assert.equal((await call(env, 'me', null, 'pulsar_session=' + c.body.token, 'GET')).body.user.email, 'g9@exemple.fr');
+  assert.equal((await call(env, 'appclaim', { code })).body.pending, true); // déjà utilisé
+  assert.equal((await call(env, 'appclaim', { code: 'pas-un-code' })).status, 400);
+});

@@ -130,3 +130,17 @@ export const deleteAccount = (env, userId) => env.DB.batch([
   q(env, 'DELETE FROM identities WHERE user_id = ?', userId),
   q(env, 'DELETE FROM users WHERE id = ?', userId),
 ]);
+
+/** Application de bureau : le navigateur dépose l'utilisateur authentifié sous le hash du code secret de l'application (10 min, usage unique). */
+export async function storeAppLogin(env, code, userId) {
+  await run(env, 'DELETE FROM app_logins WHERE expires < ?', nowSec()).catch(() => {});
+  await run(env, 'INSERT OR REPLACE INTO app_logins(code_hash, user_id, expires) VALUES(?,?,?)', await sha(code), userId, nowSec() + 600);
+}
+/** Réclamé par l'application : renvoie un jeton de session (une seule fois) ou null si la connexion n'est pas (encore) faite. */
+export async function claimAppLogin(env, code) {
+  const h = await sha(code);
+  const row = await first(env, 'SELECT user_id FROM app_logins WHERE code_hash = ? AND expires > ?', h, nowSec());
+  if (!row) return null;
+  await run(env, 'DELETE FROM app_logins WHERE code_hash = ?', h);
+  return createSession(env, row.user_id);
+}

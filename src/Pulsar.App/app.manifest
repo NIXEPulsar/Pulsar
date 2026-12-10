@@ -4,9 +4,9 @@
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
     <security>
       <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
-        <!-- asInvoker : monitoring et consultation sans droits administrateur.
-             L'élévation sera demandée uniquement pour l'action qui l'exige. -->
-        <requestedExecutionLevel level="asInvoker" uiAccess="false" />
+        <!-- requireAdministrator : PULSAR applique des réglages système (registre HKLM, services, réseau, alimentation) ;
+             Windows demande l'autorisation (UAC) une fois au lancement, comme un outil de réglage sérieux. -->
+        <requestedExecutionLevel level="requireAdministrator" uiAccess="false" />
       </requestedPrivileges>
     </security>
   </trustInfo>
