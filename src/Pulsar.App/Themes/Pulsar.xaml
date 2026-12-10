@@ -45,7 +45,7 @@
     <!-- Barre latérale en icônes : un bouton carré par page, l'actif est entouré. -->
     <Style x:Key="RailButton" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
-        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="Height" Value="48" />
         <Setter Property="Margin" Value="14,3" />
         <Setter Property="Cursor" Value="Hand" />
@@ -53,7 +53,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
                     <Border x:Name="Root" CornerRadius="12" BorderThickness="1.5" BorderBrush="Transparent" Background="Transparent" ClipToBounds="True">
-                        <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" />
+                        <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
