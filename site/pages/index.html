@@ -2,14 +2,14 @@
 <section class="hero"><div class="wrap">
   <div class="rv">
     <span class="tag"><span class="dot"></span><b>PC PERFORMANCE SUITE</b> · pour Windows 10 et 11</span>
-    <h1>Take control of<br><span class="grad">your performance.</span></h1>
+    <h1 class="shout">Optimisez votre PC<br>pour le <span class="grad">gaming</span></h1>
     <p class="lead">PULSAR surveille votre PC en temps réel, mesure vos FPS en jeu et optimise Windows en toute transparence : chaque réglage est expliqué, sauvegardé, vérifié et réversible.</p>
     <div class="cta"><a class="btn" href="/telecharger">Télécharger gratuitement</a><a class="btn ghost" href="/acheter-premium">Découvrir Premium</a></div>
   </div>
   <div class="shot rv"><img src="/img/app-boost.webp" width="1600" height="747" alt="Capture d'écran de PULSAR : page Pulsar Boost avec la liste des optimisations expliquées et réversibles" fetchpriority="high"></div>
   <div class="stats rv w1080">
-    <div class="glass stat"><b>Temps réel</b><span>CPU, GPU, RAM, disques</span></div>
-    <div class="glass stat"><b>Réversible</b><span>chaque réglage est sauvegardé</span></div>
+    <div class="glass stat"><b><span data-count="100">100</span> %</b><span>réversible : chaque réglage est sauvegardé</span></div>
+    <div class="glass stat"><b><span data-count="1">1</span> clic</b><span>pour appliquer les réglages choisis</span></div>
     <div class="glass stat"><b>Local</b><span>aucune mesure envoyée en ligne</span></div>
     <div class="glass stat"><b>{{price}}</b><span>une seule fois, sans abonnement</span></div>
   </div>
@@ -46,15 +46,17 @@
   </div>
 </div></section>
 
-<section id="gains" hidden><div class="wrap">
-  <div class="section-head rv"><span class="eyebrow">Gains mesurés</span><h2>Avant / après, sur de vrais jeux</h2><p>Mesures réalisées avec le benchmark intégré de PULSAR, sur la configuration indiquée. Les résultats varient d'un PC à l'autre : certains PC gagnent peu, et c'est normal.</p></div>
-  <div class="gain-grid" id="gains-grid"></div>
+<section id="games"><div class="wrap">
+  <div class="section-head rv"><span class="eyebrow">Jeux</span><h2>Votre jeu, préparé par PULSAR</h2><p>Cliquez sur un jeu : PULSAR le détecte, lui applique un profil et mesure ses FPS. Les gains affichés viennent de mesures réelles faites avec le benchmark de PULSAR ; ils varient d'un PC à l'autre.</p></div>
+  <div class="game-grid rv" id="game-grid" role="tablist" aria-label="Jeux"></div>
+  <div class="glass game-panel rv" id="game-panel" aria-live="polite"></div>
 </div></section>
 
-<section id="home-reviews" hidden><div class="wrap">
+<section id="home-reviews"><div class="wrap">
   <div class="section-head rv"><span class="eyebrow">Avis</span><h2>Ce qu'en disent les utilisateurs</h2></div>
   <div class="rv-grid" id="home-reviews-grid"></div>
-  <p class="center muted mt28"><a href="/avis">Lire tous les avis ou donner le vôtre →</a></p>
+  <p class="center mt28"><a class="btn ghost" href="/avis">Lire les avis · Donner mon avis</a></p>
+  
 </div></section>
 
 <section class="tight"><div class="wrap"><div class="glass cta-band rv"><h2>Prenez le contrôle de vos performances.</h2><p class="muted">Commencez par la démo gratuite : elle suffit pour voir ce que fait votre PC en temps réel.</p><div class="cta"><a class="btn" href="/telecharger">Télécharger gratuitement</a><a class="btn ghost" href="/faq">Questions fréquentes</a></div></div></div></section>
