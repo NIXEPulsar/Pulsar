@@ -102,7 +102,7 @@
                     </StackPanel>
                 </Border>
 
-                <c:LTextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" MinHeight="20" Margin="0,0,0,8" />
+                <c:LTextBlock c:Motion.AutoFade="True" Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" MinHeight="20" Margin="0,0,0,8" />
                 <c:LTextBlock Text="Vérification en cours…" Style="{StaticResource Muted}" Visibility="{Binding BusyVisibility}" />
                 <Button Content="Page de téléchargement" Command="{Binding DownloadCommand}" Style="{StaticResource PillButton}" HorizontalAlignment="Left"
                         Margin="0,8,0,0" Visibility="{Binding SiteVisibility}" />
@@ -428,7 +428,7 @@
                     <c:LTextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" />
                 </DockPanel>
                 <c:LTextBlock Text="{Binding Description}" Style="{StaticResource PageSubtitle}" Margin="0,6,0,8" />
-                <TextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" MinHeight="20" Margin="0,0,0,10" />
+                <TextBlock c:Motion.AutoFade="True" Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" MinHeight="20" Margin="0,0,0,10" />
 
                 <Border Style="{StaticResource GlowCard}" Margin="0,0,0,14" Padding="18,14,10,4"><StackPanel>
                     <c:LTextBlock Text="Console audio" FontWeight="SemiBold" FontSize="16" />
@@ -642,7 +642,7 @@
                         <Button Content="Revenir à l'état d'origine" Command="{Binding BalancedProfileCommand}" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="18,8" />
                     </StackPanel></Border>
                 </UniformGrid>
-                <c:LTextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" MinHeight="20" Margin="0,0,0,12" />
+                <c:LTextBlock c:Motion.AutoFade="True" Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" MinHeight="20" Margin="0,0,0,12" />
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,16"><StackPanel>
                     <DockPanel>
@@ -658,7 +658,7 @@
                             <c:LTextBlock Text="Version démo : ces réglages sont visibles et expliqués, mais les appliquer demande PULSAR Premium." TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12" />
                         </DockPanel>
                     </Border>
-                    <c:LTextBlock Text="{Binding TweakMessage}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                    <c:LTextBlock c:Motion.AutoFade="True" Text="{Binding TweakMessage}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,10" />
                     <ItemsControl ItemsSource="{Binding TweakItems}">
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     </ItemsControl>
@@ -695,7 +695,7 @@
             <StackPanel Margin="0,0,12,0">
                 <c:LTextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" />
                 <c:LTextBlock Text="{Binding Description}" Style="{StaticResource PageSubtitle}" />
-                <c:LTextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,6,0,16" MinHeight="20" />
+                <c:LTextBlock c:Motion.AutoFade="True" Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,6,0,16" MinHeight="20" />
 
                 <WrapPanel>
 

@@ -9,11 +9,16 @@
 
     <!-- ======== PULSAR BOOST ======== -->
     <DataTemplate DataType="{x:Type vm:OptimizationItemViewModel}">
-        <Border CornerRadius="12" Padding="18,16" Margin="0,0,12,12" Width="300" MinHeight="140">
+        <Border CornerRadius="12" Padding="18,16" Margin="0,0,12,12" Width="300" MinHeight="140" BorderThickness="1" c:Motion.HoverLift="True">
             <Border.Style>
                 <Style TargetType="Border">
                     <Setter Property="Background" Value="#0D1626" />
-                    <Style.Triggers><DataTrigger Binding="{Binding IsLocked}" Value="True"><Setter Property="Opacity" Value="0.55" /></DataTrigger></Style.Triggers>
+                    <Setter Property="BorderBrush" Value="#1A2A3D" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsLocked}" Value="True"><Setter Property="Opacity" Value="0.55" /></DataTrigger>
+                        <DataTrigger Binding="{Binding IsOn}" Value="True"><Setter Property="BorderBrush" Value="#3300E5FF" /></DataTrigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="#2AA6C4" /></Trigger>
+                    </Style.Triggers>
                 </Style>
             </Border.Style>
             <Grid>
@@ -84,7 +89,7 @@
                         <c:LTextBlock Text="Version démo : le nettoyage des fichiers temporaires et des rapports de plantage est gratuit, les autres demandent PULSAR Premium." TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12" />
                     </DockPanel>
                 </Border>
-                <TextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                <TextBlock c:Motion.AutoFade="True" Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
                 <ItemsControl ItemsSource="{Binding Items}">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 </ItemsControl>
@@ -108,7 +113,7 @@
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Button Style="{StaticResource ProfileCard}" Width="220" Height="170" Margin="0,0,14,14" Command="{Binding OpenCommand}">
+                            <Button Style="{StaticResource ProfileCard}" Width="220" Height="170" Margin="0,0,14,14" c:Motion.HoverLift="True" Command="{Binding OpenCommand}">
                                 <Border CornerRadius="14" BorderThickness="1.5" BorderBrush="#1F3A52" Background="#0D1626" Padding="16,14">
                                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}" FontSize="42" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" />
@@ -147,7 +152,7 @@
         <Border Style="{StaticResource Card}"><StackPanel>
             <c:LTextBlock Text="Choisis un filtre : il s'applique à tout l'écran, y compris dans les jeux en fenêtré et plein écran fenêtré." Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12" />
             <ContentControl Content="{Binding Preset}" Margin="0,0,0,12" />
-            <TextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" />
+            <TextBlock c:Motion.AutoFade="True" Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" />
         </StackPanel></Border>
     </DataTemplate>
 
@@ -179,7 +184,7 @@
     <DataTemplate DataType="{x:Type vm:UninstallerViewModel}">
         <StackPanel>
             <Border Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel>
-                <TextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                <TextBlock c:Motion.AutoFade="True" Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,10" />
                 <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" ToolTip="Rechercher un programme" />
                 <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto"><ItemsControl ItemsSource="{Binding Programs}" /></ScrollViewer>
                 <TextBlock Text="{Binding SelectedText}" FontWeight="SemiBold" Margin="0,10,0,8" />
@@ -373,7 +378,7 @@
             <StackPanel Margin="0,0,12,0">
                 <c:LTextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" />
                 <c:LTextBlock Text="{Binding Description}" Style="{StaticResource PageSubtitle}" />
-                <c:LTextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,12" MinHeight="20" />
+                <c:LTextBlock c:Motion.AutoFade="True" Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,12" MinHeight="20" />
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,16">
                     <StackPanel>
@@ -423,7 +428,7 @@
     <DataTemplate x:Key="ToolSectionBody">
         <StackPanel>
             <c:LTextBlock Text="{Binding Intro}" Style="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,12" />
-            <c:LTextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,10" />
+            <c:LTextBlock c:Motion.AutoFade="True" Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,10" />
             <WrapPanel Margin="0,0,0,8">
                 <Button Style="{StaticResource GhostButton}" Content="Actualiser" Command="{Binding RefreshCommand}" Margin="0,0,10,8" />
                 <ItemsControl ItemsSource="{Binding Links}">
@@ -475,7 +480,7 @@
             <StackPanel Margin="0,0,12,0">
                 <c:LTextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" />
                 <c:LTextBlock Text="{Binding Description}" Style="{StaticResource PageSubtitle}" />
-                <c:LTextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                <c:LTextBlock c:Motion.AutoFade="True" Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
                 <Border Style="{StaticResource DemoBanner}" Visibility="{Binding IsDemo, Converter={StaticResource BoolToVis}}"><DockPanel>
                     <Button DockPanel.Dock="Right" Style="{StaticResource PillButton}" Content="Voir Premium" Command="{Binding UpgradeCommand}" Margin="14,0,0,0" VerticalAlignment="Center" />
                     <c:LTextBlock Text="Version démo : bibliothèque, pages de jeux et lancement sans optimisation gratuits. La mesure FPS et l'overlay s'essaient 10 minutes par session de jeu. Profils, lancement optimisé et Mode Gaming demandent PULSAR Premium." TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12" />
