@@ -118,6 +118,8 @@ public sealed class SettingsViewModel : PageViewModel
     public ChoiceGroup Notifications { get; }
     public ChoiceGroup AnimatedBackground { get; }
     public ChoiceGroup AutoUpdateCheck { get; }
+    /// <summary>Version installée, affichée dans la carte des mises à jour.</summary>
+    public string VersionText => Pulsar.Core.Localization.Loc.F("Version installée : {0}", Services.UpdateService.CurrentVersion);
     public ChoiceGroup AutoGamingMode { get; }
     public ChoiceGroup AutoFps { get; }
     public ChoiceGroup Refresh { get; }

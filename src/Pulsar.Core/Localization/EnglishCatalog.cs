@@ -1292,6 +1292,7 @@ public static class EnglishCatalog
         ("La mise à jour a échoué. Réessayez plus tard.", "The update failed. Try again later."),
         ("Mises à jour automatiques", "Automatic updates"),
         ("PULSAR vérifie au démarrage, puis toutes les 6 heures, si une nouvelle version existe et vous la propose en haut de la fenêtre. Rien n'est installé sans votre clic, et le fichier est contrôlé (empreinte SHA-256) avant d'être lancé.", "PULSAR checks at startup, then every 6 hours, whether a new version exists and offers it at the top of the window. Nothing is installed without your click, and the file is checked (SHA-256 fingerprint) before it is launched."),
+        ("Version installée : {0}", "Installed version: {0}"),
         ("Voir Premium", "See Premium"),
         ("Afficher le niveau des micros", "Show microphone levels"),
         ("Pour mesurer un micro, Windows exige que PULSAR l'écoute : il indique alors « micro utilisé ». Rien n'est enregistré ni envoyé, et l'écoute s'arrête en quittant cet onglet. Si la barre reste vide : Paramètres Windows, Confidentialité, Microphone, puis autoriser les applications de bureau.", "To measure a microphone, Windows requires PULSAR to listen to it: it then shows “microphone in use”. Nothing is recorded or sent, and listening stops when you leave this tab. If the bar stays empty: Windows Settings, Privacy, Microphone, then allow desktop apps."),
