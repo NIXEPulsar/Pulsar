@@ -57,7 +57,7 @@ public static class PageCatalog
         new PulsarBoostViewModel(ctx, "Optimizer", "", "Optimisez votre PC en un clic : vous choisissez ce qui est appliqué, tout est sauvegardé, vérifié et annulable."),
         new CheckupViewModel(ctx, "Check-up", "\uE73E", "Nettoyage régulier : fichiers temporaires, caches, rapports de plantage."),
         new GamingViewModel(ctx, "Gaming", "\uE7FC", "Jeux détectés, FPS, frametime, 1% low et profils par jeu."),
-        new NetworkViewModel(ctx, "Network", "\uE774", "Ping, gigue, pertes, débit, diagnostic expliqué, DNS et profils Gaming Network / Balanced Network.") { IsAdvanced = true },
+        new NetworkViewModel(ctx, "Network", "\uE774", "Ping, gigue, pertes, débit, diagnostic expliqué, DNS, réglages de connexion et profils Gaming Network / Balanced Network.") { IsAdvanced = true },
         new PeripheralsViewModel(ctx, "Périphériques", "\uE765", "Micro, haut-parleurs, souris, clavier et manettes : volume, vitesse, tests et état de vos appareils.") { IsAdvanced = true, RequiresPremium = true },
         new HardwareMonitorViewModel(ctx, "Monitoring", "", "Une carte par composant : températures, fréquences, utilisation, consommation, historique.") { IsAdvanced = true },
         new PerformanceTestViewModel(ctx, "Benchmark", "", "Benchmarks CPU, GPU, RAM, stockage, avec comparaison avant/après.") { IsAdvanced = true },

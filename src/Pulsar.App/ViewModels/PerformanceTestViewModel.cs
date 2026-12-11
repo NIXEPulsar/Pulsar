@@ -52,6 +52,7 @@ public sealed class PerformanceTestViewModel : PageViewModel
         RunRamCommand = new RelayCommand(_ => _ = RunAsync(new BenchmarkOptions(false, false, true, false)), _ => !_busy);
         RunStorageCommand = new RelayCommand(_ => _ = RunAsync(new BenchmarkOptions(false, false, false, true)), _ => !_busy);
         CancelCommand = new RelayCommand(_ => _cts?.Cancel(), _ => _busy);
+        UpgradeCommand = new RelayCommand(_ => _ctx.NavigateTo?.Invoke(PulsarContext.StoreTitle));
         SetBeforeCommand = new RelayCommand(p => { if (_ctx.License.IsPremium) Mark(p as HistoryItemViewModel, true); });
         SetAfterCommand = new RelayCommand(p => { if (_ctx.License.IsPremium) Mark(p as HistoryItemViewModel, false); });
         DeleteCommand = new RelayCommand(p => Delete(p as HistoryItemViewModel));
@@ -151,6 +152,7 @@ public sealed class PerformanceTestViewModel : PageViewModel
     private static string Pts(double? p) => p is { } v ? string.Create(CultureInfo.CurrentCulture, $"{v:N0}") : "N/A";
     private static string Temp(double? t) => t is { } v ? $"{v:0} °C" : "N/A";
 
+    public ICommand UpgradeCommand { get; }
     public bool IsDemo => !_ctx.License.IsPremium;
 
     /// <summary>Démo : un seul test (CPU) avec son score ; les autres tests, la comparaison avant/après et l'enregistrement demandent Premium.</summary>

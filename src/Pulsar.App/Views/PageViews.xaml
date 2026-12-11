@@ -10,9 +10,8 @@
     <!-- Page non réalisée : le dit honnêtement, ne simule rien. -->
     <DataTemplate DataType="{x:Type vm:PageViewModel}">
         <DockPanel>
-            <c:LTextBlock DockPanel.Dock="Top" Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
-            <c:LTextBlock DockPanel.Dock="Top" Text="{Binding Description}" Style="{StaticResource Muted}"
-                       FontSize="14" TextWrapping="Wrap" Margin="0,6,0,24" />
+            <c:LTextBlock DockPanel.Dock="Top" Text="{Binding Title}" Style="{StaticResource PageTitle}" />
+            <c:LTextBlock DockPanel.Dock="Top" Text="{Binding Description}" Style="{StaticResource PageSubtitle}" />
             <Border Style="{StaticResource Card}" VerticalAlignment="Top">
                 <StackPanel>
                     <c:LTextBlock Text="Module non implémenté" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
@@ -27,8 +26,8 @@
     <!-- FONCTION PREMIUM VERROUILLÉE -->
     <DataTemplate DataType="{x:Type vm:LockedPageViewModel}">
         <DockPanel>
-            <c:LTextBlock DockPanel.Dock="Top" Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
-            <c:LTextBlock DockPanel.Dock="Top" Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,24" />
+            <c:LTextBlock DockPanel.Dock="Top" Text="{Binding Title}" Style="{StaticResource PageTitle}" />
+            <c:LTextBlock DockPanel.Dock="Top" Text="{Binding Description}" Style="{StaticResource PageSubtitle}" />
             <Border Style="{StaticResource GlowCard}" VerticalAlignment="Top" MaxWidth="760" HorizontalAlignment="Left">
                 <StackPanel>
                     <c:LTextBlock Text="Fonction PULSAR Premium" FontSize="18" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
@@ -46,8 +45,8 @@
     <DataTemplate DataType="{x:Type vm:StoreViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,12,0" MaxWidth="860" HorizontalAlignment="Left">
-                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
-                <c:LTextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,20" />
+                <c:LTextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" />
+                <c:LTextBlock Text="{Binding Description}" Style="{StaticResource PageSubtitle}" />
 
                 <Border Style="{StaticResource GlowCard}" Margin="0,0,0,16">
                     <StackPanel>
@@ -59,7 +58,7 @@
                             <c:LTextBlock Text="{Binding DevicesText}" />
                             <c:LTextBlock Text="{Binding CheckText}" Style="{StaticResource Muted}" />
                         </StackPanel>
-                        <c:LTextBlock Margin="0,12,0,0" TextWrapping="Wrap" Foreground="#FFB454" Visibility="{Binding NotConfiguredVisibility}"
+                        <c:LTextBlock Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}" Visibility="{Binding NotConfiguredVisibility}"
                                    Text="Cette version n'est pas reliée à la boutique (adresse du site et clé de vérification absentes) : l'achat et l'activation sont indisponibles." />
                     </StackPanel>
                 </Border>
@@ -130,7 +129,7 @@
                                 <Button Style="{StaticResource GhostButton}" Content="Exporter le rapport" Command="{Binding ExportCommand}" Margin="10,0,0,0" />
                             </StackPanel>
                             <c:LTextBlock Text="{Binding ScoreDetail}" Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="{Binding ScoreVisibility}" />
-                            <c:LTextBlock Text="{Binding DetectionError}" Foreground="#FFB454" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <c:LTextBlock Text="{Binding DetectionError}" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
                         </StackPanel>
                     </DockPanel>
                 </Border>
@@ -143,7 +142,7 @@
                         <Button Style="{StaticResource GhostButton}" Content="OPTIMISATIONS" Command="{Binding OpenOptimizerCommand}" />
                     </StackPanel></Border>
                     <Border Style="{StaticResource Card}" Margin="0,0,12,14"><StackPanel>
-                        <TextBlock Text="{Binding OptimPendingText}" FontSize="34" FontWeight="Bold" Foreground="#FFB454" />
+                        <TextBlock Text="{Binding OptimPendingText}" FontSize="34" FontWeight="Bold" Foreground="{StaticResource WarningBrush}" />
                         <c:LTextBlock Text="{Binding OptimPendingCaption}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,10" />
                         <Button Style="{StaticResource GhostButton}" Content="AMÉLIORER" Command="{Binding OpenOptimizerCommand}" />
                     </StackPanel></Border>
@@ -338,7 +337,8 @@
     <DataTemplate DataType="{x:Type vm:HardwareMonitorViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,12,0">
-                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
+                <c:LTextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" />
+                <c:LTextBlock Text="{Binding Description}" Style="{StaticResource PageSubtitle}" />
                 <Border Style="{StaticResource GlowCard}" Margin="0,0,0,14" Padding="16,12">
                     <StackPanel>
                         <TextBlock Text="{Binding LiveText}" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" />
@@ -356,7 +356,7 @@
                         <ContentControl Content="{Binding Refresh_}" />
                     </StackPanel>
                 </WrapPanel>
-                <c:LTextBlock Text="{Binding SensorNote}" Foreground="#FFB454" TextWrapping="Wrap" Margin="0,0,0,12" />
+                <c:LTextBlock Text="{Binding SensorNote}" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
 
                 <WrapPanel>
                     <ItemsControl ItemsSource="{Binding Cards}">
@@ -425,8 +425,9 @@
             <StackPanel Margin="0,0,12,0">
                 <DockPanel Margin="0,0,0,4">
                     <Button DockPanel.Dock="Right" Content="Actualiser" Command="{Binding RefreshCommand}" Style="{StaticResource PillButton}" VerticalAlignment="Center" />
-                    <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
+                    <c:LTextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" />
                 </DockPanel>
+                <c:LTextBlock Text="{Binding Description}" Style="{StaticResource PageSubtitle}" Margin="0,6,0,8" />
                 <TextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" MinHeight="20" Margin="0,0,0,10" />
 
                 <Border Style="{StaticResource GlowCard}" Margin="0,0,0,14" Padding="18,14,10,4"><StackPanel>
@@ -528,7 +529,8 @@
     <DataTemplate DataType="{x:Type vm:NetworkViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,12,0">
-                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
+                <c:LTextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" />
+                <c:LTextBlock Text="{Binding Description}" Style="{StaticResource PageSubtitle}" />
 
                 <Border Style="{StaticResource GlowCard}" Margin="0,0,0,14" Padding="24,18">
                     <DockPanel>
@@ -650,9 +652,9 @@
                     </DockPanel>
                     <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,10"
                                Text="Cochez ce que vous voulez appliquer : chaque réglage est expliqué (ⓘ), sauvegardé avant modification, vérifié après coup et annulable avec « Balanced Network ». Les réglages de carte réseau coupent la connexion 2 à 5 secondes." />
-                    <Border CornerRadius="10" Background="#14FFD166" BorderBrush="#66FFD166" BorderThickness="1" Padding="14,8" Margin="0,0,0,12" Visibility="{Binding IsDemo, Converter={StaticResource BoolToVis}}">
+                    <Border Style="{StaticResource DemoBanner}" Visibility="{Binding IsDemo, Converter={StaticResource BoolToVis}}">
                         <DockPanel>
-                            <Button DockPanel.Dock="Right" Content="Voir Premium" Command="{Binding UpgradeCommand}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                            <Button DockPanel.Dock="Right" Style="{StaticResource PillButton}" Content="Voir Premium" Command="{Binding UpgradeCommand}" Margin="14,0,0,0" VerticalAlignment="Center" />
                             <c:LTextBlock Text="Version démo : ces réglages sont visibles et expliqués, mais les appliquer demande PULSAR Premium." TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12" />
                         </DockPanel>
                     </Border>
@@ -677,7 +679,7 @@
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="220" /><ColumnDefinition Width="60" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                     <TextBlock Text="{Binding Name}" />
                                     <TextBlock Grid.Column="1" Text="{Binding Count}" FontWeight="SemiBold" />
-                                    <c:LTextBlock Grid.Column="2" Text="{Binding Note}" Foreground="#FFB454" />
+                                    <c:LTextBlock Grid.Column="2" Text="{Binding Note}" Foreground="{StaticResource WarningBrush}" />
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -691,7 +693,8 @@
     <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,12,0">
-                <c:LTextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
+                <c:LTextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" />
+                <c:LTextBlock Text="{Binding Description}" Style="{StaticResource PageSubtitle}" />
                 <c:LTextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,6,0,16" MinHeight="20" />
 
                 <WrapPanel>

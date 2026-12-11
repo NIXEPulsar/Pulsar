@@ -1336,5 +1336,6 @@ public static class EnglishCatalog
         ("Désactive le contrôle de flux : la carte n'accepte plus les demandes de pause venant du routeur ou du switch.", "Disables flow control: the adapter no longer accepts pause requests from the router or switch."),
         ("Le contrôle de flux est déjà désactivé.", "Flow control is already disabled."),
         ("Le contrôle de flux est actif (réglage par défaut). Optionnel : évite des micro-pauses, au risque de pertes si le réseau local est saturé.", "Flow control is on (default). Optional: avoids micro-pauses, at the risk of losses if the local network is saturated."),
+        ("Ping, gigue, pertes, débit, diagnostic expliqué, DNS, réglages de connexion et profils Gaming Network / Balanced Network.", "Ping, jitter, loss, throughput, explained diagnosis, DNS, connection settings and Gaming Network / Balanced Network profiles."),
     };
 }

@@ -20,6 +20,10 @@
     <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
     <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}" />
     <SolidColorBrush x:Key="TextMutedBrush" Color="{StaticResource TextMutedColor}" />
+    <!-- Couleurs d'état communes à toute l'application. -->
+    <SolidColorBrush x:Key="SuccessBrush" Color="#3DDC97" />
+    <SolidColorBrush x:Key="WarningBrush" Color="#FFB454" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#FF6B6B" />
 
     <BooleanToVisibilityConverter x:Key="BoolToVis" />
 
@@ -40,6 +44,27 @@
 
     <Style x:Key="Muted" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
         <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+    </Style>
+
+    <!-- En-tête commun des pages : titre puis une phrase d'explication. -->
+    <Style x:Key="PageTitle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+        <Setter Property="FontSize" Value="28" />
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style x:Key="PageSubtitle" TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,6,0,16" />
+    </Style>
+
+    <!-- Bandeau « Version démo » commun : texte à gauche, bouton « Voir Premium » à droite. -->
+    <Style x:Key="DemoBanner" TargetType="Border">
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Background" Value="#14FFD166" />
+        <Setter Property="BorderBrush" Value="#66FFD166" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="14,8" />
+        <Setter Property="Margin" Value="0,0,0,12" />
     </Style>
 
     <!-- Barre latérale en icônes : un bouton carré par page, l'actif est entouré. -->
