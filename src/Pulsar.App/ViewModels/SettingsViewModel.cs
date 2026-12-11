@@ -43,6 +43,9 @@ public sealed class SettingsViewModel : PageViewModel
             { ("Réduire dans la zone de notification", AppSettings.CloseToTray), ("Fermer l'application", AppSettings.CloseExit) }, s.CloseBehavior);
         CloseBehavior.Changed += v => Save(() => ctx.Settings.Current.CloseBehavior = (string)v);
 
+        AnimatedBackground = OnOff(s.AnimatedBackground);
+        AnimatedBackground.Changed += v => Save(() => { ctx.Settings.Current.AnimatedBackground = (bool)v; Controls.ParticleBackground.SetEnabled((bool)v); });
+
         Notifications = OnOff(s.NotificationsEnabled);
         Notifications.Changed += v => Save(() => ctx.Settings.Current.NotificationsEnabled = (bool)v);
 
@@ -110,6 +113,7 @@ public sealed class SettingsViewModel : PageViewModel
     public ChoiceGroup StartWithWindows { get; }
     public ChoiceGroup CloseBehavior { get; }
     public ChoiceGroup Notifications { get; }
+    public ChoiceGroup AnimatedBackground { get; }
     public ChoiceGroup AutoGamingMode { get; }
     public ChoiceGroup AutoFps { get; }
     public ChoiceGroup Refresh { get; }

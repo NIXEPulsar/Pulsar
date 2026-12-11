@@ -53,6 +53,9 @@
             </Ellipse>
         </Grid>
 
+        <!-- Fond de particules reliées (comme le site) : s'arrête dès que PULSAR n'est plus au premier plan. -->
+        <c:ParticleBackground Grid.ColumnSpan="2" />
+
         <!-- Barre latérale -->
         <Border x:Name="Sidebar" Grid.Column="0" Width="224" HorizontalAlignment="Left" Panel.ZIndex="10" ClipToBounds="True" BorderBrush="#1F2A35" BorderThickness="0,0,1,0">
             
@@ -84,8 +87,14 @@
                 <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                     <StackPanel HorizontalAlignment="Stretch">
                         <ItemsControl ItemsSource="{Binding MainPages}" ItemTemplate="{StaticResource NavItemTemplate}" />
-                        <Border Height="1" Background="#1F3A52" Margin="8,10" />
+                        <Border Height="1" Background="#1F3A52" Margin="8,10" Visibility="{Binding HasMorePages, Converter={StaticResource BoolToVis}}" />
                         <ItemsControl ItemsSource="{Binding MorePages}" ItemTemplate="{StaticResource NavItemTemplate}" />
+                        <!-- Mode simple / avancé -->
+                        <Border Height="1" Background="#1F3A52" Margin="8,10" />
+                        <c:LTextBlock Text="{Binding SimpleModeHint}" Style="{StaticResource Muted}" FontSize="11" Margin="18,0,12,6" TextWrapping="Wrap" />
+                        <Button Style="{StaticResource GhostButton}" Command="{Binding ToggleSimpleModeCommand}" Margin="14,0,14,12" HorizontalAlignment="Left">
+                            <c:LTextBlock Text="{Binding SimpleModeButtonText}" FontSize="12" TextWrapping="Wrap" />
+                        </Button>
                     </StackPanel>
                 </ScrollViewer>
             </DockPanel>

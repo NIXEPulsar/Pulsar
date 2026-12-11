@@ -26,6 +26,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Controls.ParticleBackground.SetEnabled(App.Settings.Current.AnimatedBackground);
         Sidebar.SizeChanged += (_, e) =>
         {
             NavButtonWidth = Math.Max(0, e.NewSize.Width - 1 - 28);
@@ -45,6 +46,7 @@ public partial class MainWindow : Window
         // Respecte le réglage Windows « effets d'animation » : désactivé, la page change sans animation.
         vm.PropertyChanged += (_, e) =>
         {
+            if (e.PropertyName is nameof(MainViewModel.CurrentPage) or nameof(MainViewModel.DisplayPage)) Controls.Motion.PageChanged();
             if (e.PropertyName != nameof(MainViewModel.CurrentPage) || !SystemParameters.ClientAreaAnimation) return;
             var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
             var d = TimeSpan.FromMilliseconds(260);

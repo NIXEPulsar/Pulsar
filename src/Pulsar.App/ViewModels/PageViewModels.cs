@@ -32,6 +32,9 @@ public class PageViewModel : ViewModelBase
     /// <summary>Page hors des 7 onglets principaux : rangée dans la section « Plus » de la barre latérale.</summary>
     public bool IsSecondary { get; set; }
 
+    /// <summary>Page « avancée » : masquée de la barre latérale en mode simple.</summary>
+    public bool IsAdvanced { get; set; }
+
     /// <summary>Page actuellement affichée (reflétée dans la barre latérale).</summary>
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
 
@@ -54,15 +57,15 @@ public static class PageCatalog
         new PulsarBoostViewModel(ctx, "Optimizer", "", "Optimisez votre PC en un clic : vous choisissez ce qui est appliqué, tout est sauvegardé, vérifié et annulable."),
         new CheckupViewModel(ctx, "Check-up", "\uE73E", "Nettoyage régulier : fichiers temporaires, caches, rapports de plantage."),
         new GamingViewModel(ctx, "Gaming", "\uE7FC", "Jeux détectés, FPS, frametime, 1% low et profils par jeu."),
-        new NetworkViewModel(ctx, "Network", "\uE774", "Ping, gigue, pertes, débit, diagnostic expliqué, DNS et profils Gaming Network / Balanced Network."),
-        new PeripheralsViewModel(ctx, "Périphériques", "\uE765", "Micro, haut-parleurs, souris, clavier et manettes : volume, vitesse, tests et état de vos appareils."),
-        new HardwareMonitorViewModel(ctx, "Monitoring", "", "Une carte par composant : températures, fréquences, utilisation, consommation, historique."),
-        new PerformanceTestViewModel(ctx, "Benchmark", "", "Benchmarks CPU, GPU, RAM, stockage, avec comparaison avant/après."),
-        new LabViewModel(ctx, "Laboratoire", "\uE9D9", "Modules optionnels : viseur, filtre de couleur, désinstallateur et raccourcis vers les outils."),
+        new NetworkViewModel(ctx, "Network", "\uE774", "Ping, gigue, pertes, débit, diagnostic expliqué, DNS et profils Gaming Network / Balanced Network.") { IsAdvanced = true },
+        new PeripheralsViewModel(ctx, "Périphériques", "\uE765", "Micro, haut-parleurs, souris, clavier et manettes : volume, vitesse, tests et état de vos appareils.") { IsAdvanced = true },
+        new HardwareMonitorViewModel(ctx, "Monitoring", "", "Une carte par composant : températures, fréquences, utilisation, consommation, historique.") { IsAdvanced = true },
+        new PerformanceTestViewModel(ctx, "Benchmark", "", "Benchmarks CPU, GPU, RAM, stockage, avec comparaison avant/après.") { IsAdvanced = true },
+        new LabViewModel(ctx, "Laboratoire", "\uE9D9", "Modules optionnels : viseur, filtre de couleur, désinstallateur et raccourcis vers les outils.") { IsAdvanced = true },
         new SettingsViewModel(ctx, "Settings", "", "Langue, démarrage, overlay, raccourcis, actualisation, notifications, thème, historique."),
-        new HistoryViewModel(ctx, "Historique", "\uE81C", "Sessions de jeu, benchmarks, optimisations appliquées : graphiques par période, rapports, export et suppression.") { RequiresPremium = true, IsSecondary = true },
+        new HistoryViewModel(ctx, "Historique", "\uE81C", "Sessions de jeu, benchmarks, optimisations appliquées : graphiques par période, rapports, export et suppression.") { IsAdvanced = true, RequiresPremium = true, IsSecondary = true },
         new RecoveryViewModel(ctx, "Security & Recovery", "", "Historique, sauvegardes, restauration individuelle ou par ensemble, journal.") { IsSecondary = true },
-        new AdvancedToolsViewModel(ctx, "Advanced Tools", "", "Processus, démarrage Windows, pilotes, alimentation, réseau, disques.") { RequiresPremium = true, IsSecondary = true },
+        new AdvancedToolsViewModel(ctx, "Advanced Tools", "", "Processus, démarrage Windows, pilotes, alimentation, réseau, disques.") { IsAdvanced = true, RequiresPremium = true, IsSecondary = true },
         new StoreViewModel(ctx, PulsarContext.StoreTitle, "\uE719", "Version Démo ou Premium : achat, activation et statut de votre licence.") { IsSecondary = true },
     };
 }

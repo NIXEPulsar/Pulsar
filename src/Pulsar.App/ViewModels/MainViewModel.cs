@@ -41,8 +41,36 @@ public sealed class MainViewModel : ViewModelBase
     }
 
     public IReadOnlyList<PageViewModel> Pages { get; }
-    public IReadOnlyList<PageViewModel> MainPages => Pages.Where(x => !x.IsSecondary).ToList();
-    public IReadOnlyList<PageViewModel> MorePages => Pages.Where(x => x.IsSecondary).ToList();
+    public IReadOnlyList<PageViewModel> MainPages => Pages.Where(x => !x.IsSecondary && Visible(x)).ToList();
+    public IReadOnlyList<PageViewModel> MorePages => Pages.Where(x => x.IsSecondary && Visible(x)).ToList();
+    public bool HasMorePages => MorePages.Count > 0;
+
+    private bool Visible(PageViewModel page) => !SimpleMode || !page.IsAdvanced || page.IsSelected;
+
+    /// <summary>Mode simple : la barre latérale ne montre que l'essentiel. Réglage mémorisé, modifiable d'un clic.</summary>
+    public bool SimpleMode
+    {
+        get => _ctx.Settings.Current.SimpleMode;
+        set
+        {
+            if (value == _ctx.Settings.Current.SimpleMode) return;
+            _ctx.Settings.Current.SimpleMode = value;
+            try { _ctx.Settings.Save(); } catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { App.Log("Enregistrement du mode simple : " + ex.Message); }
+            // Passage en mode simple depuis une page avancée : retour à l'accueil (sinon la page courante disparaîtrait de la barre).
+            if (value && _currentPage.IsAdvanced) CurrentPage = Pages[0];
+            RefreshNav();
+        }
+    }
+    public string SimpleModeButtonText => SimpleMode ? "Afficher toutes les fonctions" : "Revenir au mode simple";
+    public string SimpleModeHint => SimpleMode ? "Mode simple : l'essentiel seulement." : "Mode avancé : toutes les fonctions.";
+    private ICommand? _toggleSimple;
+    public ICommand ToggleSimpleModeCommand => _toggleSimple ??= new RelayCommand(_ => SimpleMode = !SimpleMode);
+
+    private void RefreshNav()
+    {
+        OnPropertyChanged(nameof(SimpleMode)); OnPropertyChanged(nameof(MainPages)); OnPropertyChanged(nameof(MorePages));
+        OnPropertyChanged(nameof(HasMorePages)); OnPropertyChanged(nameof(SimpleModeButtonText)); OnPropertyChanged(nameof(SimpleModeHint));
+    }
 
     public PageViewModel CurrentPage
     {
@@ -55,6 +83,7 @@ public sealed class MainViewModel : ViewModelBase
             previous.IsActive = false;
             value.IsSelected = true;
             UpdateDisplay();
+            if (SimpleMode && (value.IsAdvanced || previous.IsAdvanced)) RefreshNav();
         }
     }
 

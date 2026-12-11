@@ -68,6 +68,10 @@ public sealed class AppSettings
     /// <summary>Dernier profil d'optimisation choisi dans Optimizer (balanced, gaming, max, custom).</summary>
     public string OptimizationProfile { get; set; } = "custom";
     public bool NotificationsEnabled { get; set; } = true;
+    /// <summary>Mode simple : la barre latérale ne montre que l'essentiel (les pages avancées se réaffichent d'un clic).</summary>
+    public bool SimpleMode { get; set; } = true;
+    /// <summary>Fond de particules animé (mis en pause automatiquement quand la fenêtre n'est pas au premier plan).</summary>
+    public bool AnimatedBackground { get; set; } = true;
     /// <summary>Propose de préparer Windows (Mode Gaming) quand un jeu connu démarre. Désactivé par défaut.</summary>
     public bool AutoGamingMode { get; set; }
 
