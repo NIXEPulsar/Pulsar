@@ -78,7 +78,7 @@ public sealed class DashboardViewModel : PageViewModel
 
         AnalyzeCommand = new RelayCommand(_ => RunAnalysis(), _ => !_isAnalyzing);
         RefreshCommand = new RelayCommand(_ => _ = DetectAsync(force: true));
-        ExportCommand = new RelayCommand(_ => ExportReport());
+        ExportCommand = new RelayCommand(_ => _ = ExportReportAsync());
 
         ctx.Monitoring.Updated += OnSensors;
         _ = DetectAsync(force: false);
@@ -255,10 +255,13 @@ public sealed class DashboardViewModel : PageViewModel
     public ICommand ExportCommand { get; }
 
     /// <summary>Rapport HTML autonome (matériel, constats, derniers tests) à joindre à une demande d'aide ou à garder.</summary>
-    private void ExportReport()
+    private async Task ExportReportAsync()
     {
         try
         {
+            IReadOnlyList<Pulsar.Core.Optimization.JournalEntry> journal;
+            try { journal = await _ctx.Journal.ReadAllAsync(); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { App.Log("Rapport : journal illisible : " + ex.Message); journal = Array.Empty<Pulsar.Core.Optimization.JournalEntry>(); }
             static string e(string? x) => System.Net.WebUtility.HtmlEncode(x ?? "");
             string T(string? x) => e(Pulsar.Core.Localization.Loc.T(x ?? ""));
             var sb = new System.Text.StringBuilder();
@@ -278,6 +281,29 @@ public sealed class DashboardViewModel : PageViewModel
             foreach (var f in Findings)
                 sb.Append("<p><b class=").Append(f.SeverityText == "CRITIQUE" ? "c" : f.IsProblem ? "w" : "m").Append(">").Append(T(f.SeverityText)).Append("</b> ")
                   .Append(T(f.Title)).Append("<br><span class=m>").Append(T(f.Detail)).Append(" ").Append(T(f.Recommendation)).Append("</span></p>");
+            // Réglages appliqués par PULSAR : utile au support pour savoir ce qui a été changé sur ce PC.
+            sb.Append("<h2>").Append(T("Réglages appliqués par PULSAR")).Append("</h2>");
+            var recent = journal.OrderByDescending(j => j.Timestamp).Take(40).ToList();
+            if (recent.Count == 0) sb.Append("<p class=m>").Append(T("Aucune optimisation appliquée.")).Append("</p>");
+            else
+            {
+                sb.Append("<table>");
+                foreach (var j in recent)
+                {
+                    var status = j.Status switch
+                    {
+                        Pulsar.Core.Optimization.OperationStatus.Applied => "Appliqué et vérifié",
+                        Pulsar.Core.Optimization.OperationStatus.Restored => "Annulé (état d'origine restauré)",
+                        Pulsar.Core.Optimization.OperationStatus.VerifyFailed => "Appliqué, vérification échouée",
+                        Pulsar.Core.Optimization.OperationStatus.SkippedNoBackup => "Ignoré (sauvegarde impossible)",
+                        _ => "Échec",
+                    };
+                    sb.Append("<tr><td class=m>").Append(j.Timestamp.LocalDateTime.ToString("g", Pulsar.Core.Localization.Loc.Culture)).Append("</td><td>")
+                      .Append(T(j.Title)).Append("</td><td class=").Append(j.Status is Pulsar.Core.Optimization.OperationStatus.Failed or Pulsar.Core.Optimization.OperationStatus.VerifyFailed ? "w" : "m").Append(">")
+                      .Append(T(status)).Append("</td></tr>");
+                }
+                sb.Append("</table>");
+            }
             try
             {
                 var results = new SqliteBenchmarkStore(SqliteBenchmarkStore.DefaultPath()).List().Take(15).ToList();
