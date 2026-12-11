@@ -958,6 +958,9 @@ public static class EnglishCatalog
         ("Désinstaller un programme", "Uninstall a program"),
         ("Dossier restant", "Leftover folder"),
         ("Mettre à la Corbeille", "Move to Recycle Bin"),
+        ("Surchauffe {0} : {1} °C", "Overheating {0}: {1} °C"),
+        ("Alerte de surchauffe", "Overheat alert"),
+        ("Pendant le jeu, l'overlay affiche une alerte rouge si le processeur dépasse 90 °C ou la carte graphique 85 °C pendant plusieurs secondes : au-delà, les composants baissent leur fréquence pour se protéger. Nécessite des capteurs de température lisibles.", "While gaming, the overlay shows a red alert if the processor goes above 90 °C or the graphics card above 85 °C for several seconds: beyond that, components lower their frequency to protect themselves. Requires readable temperature sensors."),
     };
 
     public static readonly (string Fr, string En)[] Fragments =

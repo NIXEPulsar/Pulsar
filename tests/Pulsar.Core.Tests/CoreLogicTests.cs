@@ -156,3 +156,25 @@ public class TipsTests
         foreach (var tip in Pulsar.Core.Analysis.Tips.All) Assert.Contains(tip, fr);
     }
 }
+
+public class ThermalAlertTests
+{
+    [Fact]
+    public void Alert_needs_several_hot_readings_and_clears_only_well_below_the_limit()
+    {
+        var t = new Pulsar.Core.Analysis.ThermalAlertTracker();
+        for (var i = 0; i < 4; i++) Assert.False(t.Update(95, 60).CpuHot);
+        Assert.True(t.Update(95, 60).CpuHot);
+        Assert.True(t.Update(87, 60).CpuHot);      // encore au-dessus de 90 - 5
+        Assert.False(t.Update(84, 60).CpuHot);     // redescendu nettement
+        Assert.False(t.Update(60, 80).GpuHot);
+    }
+
+    [Fact]
+    public void Missing_or_short_spikes_never_alert()
+    {
+        var t = new Pulsar.Core.Analysis.ThermalAlertTracker();
+        for (var i = 0; i < 10; i++) Assert.False(t.Update(null, null).Any);
+        for (var i = 0; i < 10; i++) Assert.False(t.Update(i % 2 == 0 ? 99 : 70, i % 2 == 0 ? 95 : 60).Any);
+    }
+}

@@ -46,6 +46,9 @@ public sealed class SettingsViewModel : PageViewModel
         AnimatedBackground = OnOff(s.AnimatedBackground);
         AnimatedBackground.Changed += v => Save(() => { ctx.Settings.Current.AnimatedBackground = (bool)v; Controls.ParticleBackground.SetEnabled((bool)v); });
 
+        ThermalAlert = OnOff(s.ThermalAlert);
+        ThermalAlert.Changed += v => Save(() => ctx.Settings.Current.ThermalAlert = (bool)v);
+
         AutoUpdateCheck = OnOff(s.AutoUpdateCheck);
         AutoUpdateCheck.Changed += v => Save(() => ctx.Settings.Current.AutoUpdateCheck = (bool)v);
 
@@ -118,6 +121,7 @@ public sealed class SettingsViewModel : PageViewModel
     public ChoiceGroup Notifications { get; }
     public ChoiceGroup AnimatedBackground { get; }
     public ChoiceGroup AutoUpdateCheck { get; }
+    public ChoiceGroup ThermalAlert { get; }
     /// <summary>Version installée, affichée dans la carte des mises à jour.</summary>
     public string VersionText => Pulsar.Core.Localization.Loc.F("Version installée : {0}", Services.UpdateService.CurrentVersion);
     public ChoiceGroup AutoGamingMode { get; }

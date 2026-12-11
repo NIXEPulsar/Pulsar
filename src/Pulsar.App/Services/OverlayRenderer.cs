@@ -15,7 +15,7 @@ public static class OverlayRenderer
 {
     private static string Na(string s) => s.Replace(SensorValue.UnavailableText, "N/A");
 
-    public static UIElement Build(OverlayProfile p, SensorSnapshot? s, FpsReading? fps, string? gameName, TimeSpan? session)
+    public static UIElement Build(OverlayProfile p, SensorSnapshot? s, FpsReading? fps, string? gameName, TimeSpan? session, ThermalState? heat = null)
     {
         var accent = new SolidColorBrush((Color)ColorConverter.ConvertFromString(p.AccentColor));
         var items = new List<(string Label, string Value, bool Strong)>();
@@ -58,6 +58,18 @@ public static class OverlayRenderer
             : new StackPanel();
         var horiz = p.Layout == OverlayProfile.LayoutHorizontal;
 
+        // Alerte de surchauffe : toujours visible, quelle que soit la disposition choisie.
+        if (heat is { Any: true })
+        {
+            var red = new SolidColorBrush(Color.FromRgb(0xFF, 0x6B, 0x6B));
+            void Warn(string part, double? c) => host.Children.Add(new Pulsar.App.Controls.LTextBlock
+            {
+                Text = "⚠ " + Pulsar.Core.Localization.Loc.F("Surchauffe {0} : {1} °C", part, c is { } v ? v.ToString("0") : "?"),
+                Foreground = red, FontSize = 13, FontWeight = FontWeights.Bold, Margin = horiz ? new Thickness(0, 0, 14, 0) : new Thickness(0, 0, 0, 3),
+            });
+            if (heat.CpuHot) Warn("CPU", heat.CpuCelsius);
+            if (heat.GpuHot) Warn("GPU", heat.GpuCelsius);
+        }
         if (gameName is not null && !horiz && !minimal)
             host.Children.Add(new Pulsar.App.Controls.LTextBlock { Text = gameName, Foreground = Brushes.Gray, FontSize = 11, Margin = new Thickness(0, 0, 0, 3) });
         foreach (var i in items) host.Children.Add(Cell(i, horiz));

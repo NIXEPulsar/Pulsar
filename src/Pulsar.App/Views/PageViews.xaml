@@ -769,6 +769,13 @@
                 </StackPanel></Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,16,16" Width="520" VerticalAlignment="Top"><StackPanel>
+                    <c:LTextBlock Text="Alerte de surchauffe" FontWeight="SemiBold" />
+                    <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"
+                               Text="Pendant le jeu, l'overlay affiche une alerte rouge si le processeur dépasse 90 °C ou la carte graphique 85 °C pendant plusieurs secondes : au-delà, les composants baissent leur fréquence pour se protéger. Nécessite des capteurs de température lisibles." />
+                    <ContentControl Content="{Binding ThermalAlert}" />
+                </StackPanel></Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,16,16" Width="520" VerticalAlignment="Top"><StackPanel>
                     <c:LTextBlock Text="Mises à jour automatiques" FontWeight="SemiBold" />
                     <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"
                                Text="PULSAR vérifie au démarrage, puis toutes les 6 heures, si une nouvelle version existe et vous la propose en haut de la fenêtre. Rien n'est installé sans votre clic, et le fichier est contrôlé (empreinte SHA-256) avant d'être lancé." />

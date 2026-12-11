@@ -42,6 +42,10 @@ public sealed class OverlayService : IDisposable
         }
     }
 
+    private readonly Pulsar.Core.Analysis.ThermalAlertTracker _thermal = new();
+    /// <summary>Alerte de surchauffe en cours (null si désactivée dans les réglages).</summary>
+    public Pulsar.Core.Analysis.ThermalState? Heat { get; private set; }
+
     public void Initialize()
     {
         var p = new HwndSourceParameters("PulsarHotkeys") { ParentWindow = new IntPtr(HWND_MESSAGE), Width = 0, Height = 0 };
@@ -50,7 +54,12 @@ public sealed class OverlayService : IDisposable
         RegisterConfiguredHotkey();
         _ctx.Fps.Started += () => _sessionStart = DateTime.Now;
         _ctx.Fps.Stopped += () => _sessionStart = null;
-        _ctx.Monitoring.Updated += s => { if (IsVisible) _window!.Render(s, LastFps, GameName, SessionElapsed); };
+        _ctx.Monitoring.Updated += s =>
+        {
+            // L'alerte suit les mesures même overlay masqué, pour être juste dès qu'il réapparaît.
+            Heat = _ctx.Settings.Current.ThermalAlert ? _thermal.Update(s.CpuTemperature.Value, s.GpuTemperature.Value) : null;
+            if (IsVisible) _window!.Render(s, LastFps, GameName, SessionElapsed, Heat);
+        };
     }
 
     /// <summary>(Ré)enregistre le raccourci des réglages. Un échec (raccourci déjà pris) est dit clairement.</summary>
@@ -99,7 +108,7 @@ public sealed class OverlayService : IDisposable
             _window.Moved += (l, t) => { ActiveProfile.Left = l; ActiveProfile.Top = t; SaveQuietly(); };
         }
         _window.ApplyProfile(ActiveProfile);
-        _window.Render(_ctx.Monitoring.Latest, LastFps, GameName, SessionElapsed);
+        _window.Render(_ctx.Monitoring.Latest, LastFps, GameName, SessionElapsed, Heat);
         _window.Show();
         _shownFlag = true;
         VisibilityChanged?.Invoke();
@@ -117,7 +126,7 @@ public sealed class OverlayService : IDisposable
     {
         if (_window is null || !IsVisible) return;
         _window.ApplyProfile(ActiveProfile);
-        _window.Render(_ctx.Monitoring.Latest, LastFps, GameName, SessionElapsed);
+        _window.Render(_ctx.Monitoring.Latest, LastFps, GameName, SessionElapsed, Heat);
     }
 
     public void SetMoveMode(bool on)
