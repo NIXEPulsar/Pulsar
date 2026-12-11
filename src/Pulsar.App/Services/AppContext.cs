@@ -138,6 +138,9 @@ public sealed class PulsarContext : IDisposable
         Engine.Register(new EthernetEeeOptimization());
         Engine.Register(new UsbSuspendOptimization());
         Engine.Register(new DeliveryOptimizationOptimization());
+        Engine.Register(new NetworkThrottlingOptimization());
+        Engine.Register(new NagleOptimization());
+        foreach (var tweak in NetAdapterTweaks.Create()) Engine.Register(tweak);
         Fps = new FpsCaptureService(dispatcher) { Allowed = () => License.IsPremium || OverlayTrial.TryUse() };
         Overlay = new OverlayService(this);
         Overlay.Initialize();

@@ -6,18 +6,22 @@ namespace Pulsar.Core.Tests;
 public class DemoLimitsTests
 {
     [Fact]
-    public void Only_the_game_mode_optimization_is_free()
+    public void Only_the_least_impactful_optimizations_are_free()
     {
-        Assert.True(DemoLimits.IsOptimizationFree("gaming.game-mode"));
-        Assert.False(DemoLimits.IsOptimizationFree("gaming.power-plan"));
-        Assert.False(DemoLimits.IsOptimizationFree(""));
+        foreach (var id in new[] { "gaming.game-mode", "system.tips-suggestions", "visual.menu-delay", "visual.transparency" })
+            Assert.True(DemoLimits.IsOptimizationFree(id), id);
+        // Les réglages qui changent vraiment les performances restent Premium.
+        foreach (var id in new[] { "power.high-performance", "visual.performance", "input.mouse-precision", "gaming.background-capture", "system.background-apps", "network.dns", "" })
+            Assert.False(DemoLimits.IsOptimizationFree(id), id);
     }
 
     [Fact]
-    public void Only_temp_files_cleanup_is_free()
+    public void Only_temp_files_and_crash_dumps_cleanups_are_free()
     {
         Assert.True(DemoLimits.IsCleanupFree("cleanup.temp-files"));
+        Assert.True(DemoLimits.IsCleanupFree("cleanup.crash-dumps"));
         Assert.False(DemoLimits.IsCleanupFree("cleanup.cache-chrome"));
+        Assert.False(DemoLimits.IsCleanupFree("cleanup.shader-cache"));
     }
 
     [Fact]

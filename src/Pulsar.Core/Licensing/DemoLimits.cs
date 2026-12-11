@@ -6,14 +6,21 @@ namespace Pulsar.Core.Licensing;
 /// </summary>
 public static class DemoLimits
 {
-    /// <summary>Le seul réglage de l'Optimizer appliquable gratuitement (simple, sûr, annulable) : il prouve que l'annulation fonctionne.</summary>
-    public const string FreeOptimizationId = "gaming.game-mode";
+    /// <summary>
+    /// Les réglages de l'Optimizer appliquables gratuitement : les moins impactants (confort et confidentialité), simples, sûrs et annulables.
+    /// Les réglages qui changent vraiment les performances (alimentation, effets visuels, souris, capture, réseau…) restent Premium.
+    /// </summary>
+    public static readonly IReadOnlyList<string> FreeOptimizationIds = new[]
+    {
+        "gaming.game-mode", "system.tips-suggestions", "visual.menu-delay", "visual.transparency",
+    };
 
-    /// <summary>Le seul nettoyage du Check-up appliquable gratuitement : les fichiers temporaires.</summary>
-    public const string FreeCleanupId = "cleanup.temp-files";
-    public static bool IsCleanupFree(string id) => string.Equals(id, FreeCleanupId, StringComparison.Ordinal);
+    /// <summary>Les nettoyages du Check-up appliquables gratuitement : fichiers temporaires et anciens rapports de plantage.</summary>
+    public static readonly IReadOnlyList<string> FreeCleanupIds = new[] { "cleanup.temp-files", "cleanup.crash-dumps" };
 
-    public static bool IsOptimizationFree(string id) => string.Equals(id, FreeOptimizationId, StringComparison.Ordinal);
+    public static bool IsCleanupFree(string id) => FreeCleanupIds.Contains(id, StringComparer.Ordinal);
+
+    public static bool IsOptimizationFree(string id) => FreeOptimizationIds.Contains(id, StringComparer.Ordinal);
 
     /// <summary>Durée d'essai de la mesure FPS et de l'overlay, par session de jeu.</summary>
     public static readonly TimeSpan OverlayTrial = TimeSpan.FromMinutes(10);

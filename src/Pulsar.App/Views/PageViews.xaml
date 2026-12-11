@@ -630,7 +630,7 @@
                     <Border Style="{StaticResource GlowCard}" Margin="0,0,12,12"><StackPanel>
                         <c:LTextBlock Text="Gaming Network" FontWeight="SemiBold" FontSize="16" />
                         <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,10"
-                                   Text="Applique uniquement ce qui est utile sur votre PC : économie d'énergie du Wi-Fi ou de la carte Ethernet désactivée, un DNS nettement plus rapide si le diagnostic en a trouvé un, fin du partage des mises à jour Windows sur Internet, et mise en pause des synchronisations et clients torrent en cours (OneDrive, Dropbox, qBittorrent…). Chaque réglage est listé avant que vous confirmiez." />
+                                   Text="Applique uniquement ce qui est utile sur votre PC : économie d'énergie du Wi-Fi ou de la carte Ethernet désactivée, un DNS nettement plus rapide si le diagnostic en a trouvé un, fin du partage des mises à jour Windows sur Internet, plafond réseau du multimédia supprimé, envoi immédiat des petits paquets (Nagle), et mise en pause des synchronisations et clients torrent en cours (OneDrive, Dropbox, qBittorrent…). Chaque réglage est listé avant que vous confirmiez." />
                         <Button Content="Appliquer Gaming Network" Command="{Binding GamingProfileCommand}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Padding="18,8" />
                     </StackPanel></Border>
                     <Border Style="{StaticResource GlowCard}" Margin="0,0,12,12"><StackPanel>
@@ -641,6 +641,27 @@
                     </StackPanel></Border>
                 </UniformGrid>
                 <c:LTextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" MinHeight="20" Margin="0,0,0,12" />
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16"><StackPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="APPLIQUER LA SÉLECTION" Command="{Binding ApplyTweaksCommand}" Padding="22,9" VerticalAlignment="Center" />
+                        <Button DockPanel.Dock="Right" Style="{StaticResource PillButton}" Content="Actualiser" Command="{Binding ReloadTweaksCommand}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                        <c:LTextBlock Text="Réglages de connexion" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,10"
+                               Text="Cochez ce que vous voulez appliquer : chaque réglage est expliqué (ⓘ), sauvegardé avant modification, vérifié après coup et annulable avec « Balanced Network ». Les réglages de carte réseau coupent la connexion 2 à 5 secondes." />
+                    <Border CornerRadius="10" Background="#14FFD166" BorderBrush="#66FFD166" BorderThickness="1" Padding="14,8" Margin="0,0,0,12" Visibility="{Binding IsDemo, Converter={StaticResource BoolToVis}}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Voir Premium" Command="{Binding UpgradeCommand}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                            <c:LTextBlock Text="Version démo : ces réglages sont visibles et expliqués, mais les appliquer demande PULSAR Premium." TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12" />
+                        </DockPanel>
+                    </Border>
+                    <c:LTextBlock Text="{Binding TweakMessage}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                    <ItemsControl ItemsSource="{Binding TweakItems}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding TweakSelectionText}" Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,0" />
+                </StackPanel></Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,16"><StackPanel>
                     <DockPanel>

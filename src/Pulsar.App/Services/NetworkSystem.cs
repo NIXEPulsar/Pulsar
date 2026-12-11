@@ -58,18 +58,21 @@ public static class NetworkSystem
     }
 
     /// <summary>Vrai si la fonction « Ethernet à économie d'énergie » (EEE) est activée sur la carte, faux si désactivée, null si la carte ne l'expose pas.</summary>
-    public static bool? ReadEthernetEee(string adapterName)
+    public static bool? ReadEthernetEee(string adapterName) => ReadAdvanced(adapterName, "*EEE") is { } v ? v == "1" : null;
+
+    /// <summary>Valeur d'une propriété avancée standard de la carte (« *LsoV2IPv4 », « *InterruptModeration »…), ou null si la carte ne l'expose pas.</summary>
+    public static string? ReadAdvanced(string adapterName, string keyword)
     {
         try
         {
             var name = adapterName.Replace("\\", "\\\\").Replace("'", "\\'");
             using var s = new ManagementObjectSearcher(@"root\StandardCimv2",
-                $"SELECT RegistryValue FROM MSFT_NetAdapterAdvancedProperty WHERE Name='{name}' AND RegistryKeyword='*EEE'");
+                $"SELECT RegistryValue FROM MSFT_NetAdapterAdvancedProperty WHERE Name='{name}' AND RegistryKeyword='{keyword}'");
             foreach (var o in s.Get())
-                if (o["RegistryValue"] is string[] { Length: > 0 } v) return v[0] == "1";
+                if (o["RegistryValue"] is string[] { Length: > 0 } v) return v[0];
         }
         catch (Exception ex) when (ex is ManagementException or UnauthorizedAccessException or InvalidCastException or COMException)
-        { App.Log("Lecture EEE : " + ex.Message); }
+        { App.Log("Lecture " + keyword + " : " + ex.Message); }
         return null;
     }
 

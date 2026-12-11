@@ -68,7 +68,7 @@ public sealed class CheckupViewModel : PageViewModel
             }
             var todo = Items.Count(i => i.IsRecommended);
             Message = todo == 0 ? Loc.T("Rien d'utile à nettoyer pour le moment.")
-                : !premium ? Loc.F("{0} nettoyage(s) possible(s). En version démo, seul celui des fichiers temporaires est gratuit.", todo)
+                : !premium ? Loc.F("{0} nettoyage(s) possible(s). En version démo, seuls les fichiers temporaires et les rapports de plantage sont gratuits.", todo)
                 : Loc.F("{0} nettoyage(s) possible(s), déjà cochés. Cliquez sur LANCER LE CHECK-UP.", todo);
         }
         catch (Exception ex)

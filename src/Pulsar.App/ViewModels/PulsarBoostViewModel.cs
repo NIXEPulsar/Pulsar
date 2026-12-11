@@ -156,7 +156,7 @@ public sealed class PulsarBoostViewModel : PageViewModel
     /// <summary>Vérification FPS : ce qui, sur ce PC, coûte réellement des images par seconde.</summary>
     public FpsCheckViewModel Fps { get; }
 
-    /// <summary>Version Démo : l'Optimizer montre tout ce qui est possible, mais n'applique que le réglage gratuit.</summary>
+    /// <summary>Version Démo : l'Optimizer montre tout ce qui est possible, mais n'applique que les réglages gratuits.</summary>
     public bool IsDemo => !_ctx.License.IsPremium;
     public ICommand UpgradeCommand { get; }
     private bool _analyzedPremium;
@@ -282,7 +282,7 @@ public sealed class PulsarBoostViewModel : PageViewModel
             var recommended = Items.Count(i => i.IsRecommended);
             var lockedCount = Items.Count(i => i.IsLocked && i.IsRecommended);
             Message = !_analyzedPremium && lockedCount > 0
-                ? Pulsar.Core.Localization.Loc.F("Version démo : {0} réglage(s) recommandé(s) sur ce PC. Le Mode Jeu de Windows est gratuit ; les {1} autre(s) demandent PULSAR Premium.", recommended, lockedCount)
+                ? Pulsar.Core.Localization.Loc.F("Version démo : {0} réglage(s) recommandé(s) sur ce PC. Quatre réglages légers sont gratuits ; les {1} autre(s), qui changent vraiment les performances, demandent PULSAR Premium.", recommended, lockedCount)
                 : recommended == 0
                 ? "Votre PC est déjà bien réglé : rien d'urgent. Vous pouvez tout de même cocher des réglages optionnels."
                 : Items.Count(i => i.IsSelected) == recommended
@@ -321,7 +321,7 @@ public sealed class PulsarBoostViewModel : PageViewModel
         var skipped = new List<string>();
         foreach (var item in Items.Where(i => i.IsSelected && i.CanSelect))
         {
-            if (!_ctx.License.IsPremium && !DemoLimits.IsOptimizationFree(item.Optimization.Id)) continue;   // version Démo : seul le réglage gratuit
+            if (!_ctx.License.IsPremium && !DemoLimits.IsOptimizationFree(item.Optimization.Id)) continue;   // version Démo : seuls les réglages gratuits
             if (item.Optimization is IChoiceOptimization co)
             {
                 var keys = item.Choices.Where(c => c.IsSelected).Select(c => c.Key).ToList();

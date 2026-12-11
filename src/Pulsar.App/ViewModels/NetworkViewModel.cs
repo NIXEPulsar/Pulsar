@@ -99,6 +99,14 @@ public sealed class NetworkViewModel : PageViewModel
         GamingProfileCommand = new RelayCommand(_ => _ = ApplyGamingProfileAsync(), _ => !_busy);
         BalancedProfileCommand = new RelayCommand(_ => _ = RestoreBalancedAsync(), _ => !_busy);
         BloatCommand = new RelayCommand(_ => _ = RunBloatAsync(), _ => !_busy);
+        ApplyTweaksCommand = new RelayCommand(_ => _ = ApplyTweaksAsync(), _ => !_busy && TweakItems.Any(i => i.IsSelected && i.CanSelect));
+        ReloadTweaksCommand = new RelayCommand(_ => _ = LoadTweaksAsync(), _ => !_busy);
+        UpgradeCommand = new RelayCommand(_ => _ctx.NavigateTo?.Invoke(PulsarContext.StoreTitle));
+        ctx.License.Changed += () => System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            OnPropertyChanged(nameof(IsDemo));
+            if (_tweaksLoaded && !_busy) _ = LoadTweaksAsync();
+        }));
     }
 
     public ICommand DiagnoseCommand { get; }
@@ -106,6 +114,22 @@ public sealed class NetworkViewModel : PageViewModel
     public ICommand GamingProfileCommand { get; }
     public ICommand BalancedProfileCommand { get; }
     public ICommand BloatCommand { get; }
+    public ICommand ApplyTweaksCommand { get; }
+    public ICommand ReloadTweaksCommand { get; }
+    public ICommand UpgradeCommand { get; }
+    public bool IsDemo => !_ctx.License.IsPremium;
+
+    /// <summary>Réglages de connexion à cocher (Premium) : carte réseau, pile TCP et Windows. Le DNS reste dans Gaming Network, après le diagnostic.</summary>
+    public ObservableCollection<OptimizationItemViewModel> TweakItems { get; } = new();
+    private static readonly string[] TweakIds =
+    {
+        "network.throttling", "network.nagle", "network.delivery-optimization", "network.wifi-power", "network.ethernet-eee",
+        "network.lso", "network.interrupt-moderation", "network.flow-control",
+    };
+    private bool _tweaksLoaded;
+    private string _tweakMessage = "";
+    public string TweakMessage { get => _tweakMessage; private set => Set(ref _tweakMessage, value); }
+    public string TweakSelectionText => Loc.F("{0} réglage(s) sélectionné(s)", TweakItems.Count(i => i.IsSelected && i.CanSelect));
 
     public ObservableCollection<NetworkFindingViewModel> Findings { get; } = new();
     public ObservableCollection<DnsRowViewModel> DnsRows { get; } = new();
@@ -143,7 +167,7 @@ public sealed class NetworkViewModel : PageViewModel
 
     protected override void OnActiveChanged()
     {
-        if (IsActive) { _net.Start(); _ = LoadConnectionsAsync(); }
+        if (IsActive) { _net.Start(); _ = LoadConnectionsAsync(); if (!_tweaksLoaded && !_busy) _ = LoadTweaksAsync(); }
         else _net.Stop();
     }
 
@@ -340,6 +364,71 @@ public sealed class NetworkViewModel : PageViewModel
             Message = Loc.T("Gaming Network a échoué : ") + ex.Message;
         }
         finally { Busy = false; BusyText = ""; }
+    }
+
+    private async Task LoadTweaksAsync()
+    {
+        _tweaksLoaded = true;
+        TweakMessage = Loc.T("Analyse des réglages de connexion…");
+        try
+        {
+            var premium = _ctx.License.IsPremium;
+            var results = await Task.Run(() => _ctx.Engine.AnalyzeAsync());
+            foreach (var old in TweakItems) old.PropertyChanged -= OnTweakChanged;
+            TweakItems.Clear();
+            foreach (var id in TweakIds)
+            {
+                var r = results.FirstOrDefault(x => x.Optimization.Id == id);
+                if (r.Optimization is null) continue;
+                var item = new OptimizationItemViewModel(r.Optimization, r.Result, null, locked: !premium);
+                item.IsSelected = item.CanSelect && item.IsRecommended;
+                item.PropertyChanged += OnTweakChanged;
+                TweakItems.Add(item);
+            }
+            var todo = TweakItems.Count(i => i.IsRecommended);
+            TweakMessage = premium ? Loc.F("{0} réglage(s) recommandé(s) sur ce PC.", todo)
+                                   : Loc.F("Version démo : {0} réglage(s) recommandé(s) sur ce PC. Les appliquer demande PULSAR Premium.", todo);
+        }
+        catch (Exception ex)
+        {
+            App.Log("Réglages de connexion (analyse) : " + ex);
+            TweakMessage = Loc.T("L'analyse des réglages de connexion a échoué : ") + ex.Message;
+        }
+        OnPropertyChanged(nameof(TweakSelectionText));
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    private void OnTweakChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(OptimizationItemViewModel.IsSelected)) return;
+        OnPropertyChanged(nameof(TweakSelectionText));
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    private async Task ApplyTweaksAsync()
+    {
+        if (!_ctx.License.IsPremium) { TweakMessage = Loc.T(PremiumOnly); _ctx.NavigateTo?.Invoke(PulsarContext.StoreTitle); return; }
+        var chosen = TweakItems.Where(i => i.IsSelected && i.CanSelect).Select(i => i.Optimization).ToList();
+        if (chosen.Count == 0) return;
+        var text = string.Join("\n\n", chosen.Select(o => $"• {o.Title}\n  {o.Consequences}")) +
+                   "\n\nChaque état d'origine est sauvegardé avant modification ; vous pouvez tout annuler avec « Balanced Network » ou dans Security & Recovery.";
+        if (!_ctx.Confirm("Réglages de connexion : appliquer ces réglages ?", text)) { TweakMessage = Loc.T("Aucune modification effectuée."); return; }
+        Busy = true;
+        BusyText = Loc.T("Application des réglages…");
+        try
+        {
+            var report = await Task.Run(() => _ctx.Engine.ApplyAsync(chosen, UserConfirmation.For(chosen)));
+            TweakMessage = Loc.F("Réglages de connexion : {0} appliqué(s) et vérifié(s), {1} problème(s). Pour annuler : « Balanced Network ».", report.AppliedCount, report.ProblemCount);
+        }
+        catch (Exception ex)
+        {
+            App.Log("Réglages de connexion : " + ex);
+            TweakMessage = Loc.T("L'application des réglages a échoué : ") + ex.Message;
+        }
+        finally { Busy = false; BusyText = ""; }
+        var keep = TweakMessage;
+        await LoadTweaksAsync();
+        TweakMessage = keep;
     }
 
     /// <summary>« Balanced Network » : restaure les réglages d'origine sauvegardés par Gaming Network (même après un redémarrage de PULSAR).</summary>

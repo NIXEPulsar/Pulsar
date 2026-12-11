@@ -81,7 +81,7 @@
                 <Border CornerRadius="10" Background="#14FFD166" BorderBrush="#66FFD166" BorderThickness="1" Padding="14,8" Margin="0,0,0,12" Visibility="{Binding IsDemo, Converter={StaticResource BoolToVis}}">
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Content="Voir Premium" Command="{Binding UpgradeCommand}" Margin="14,0,0,0" VerticalAlignment="Center" />
-                        <c:LTextBlock Text="Version démo : le nettoyage des fichiers temporaires est gratuit, les autres demandent PULSAR Premium." TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12" />
+                        <c:LTextBlock Text="Version démo : le nettoyage des fichiers temporaires et des rapports de plantage est gratuit, les autres demandent PULSAR Premium." TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12" />
                     </DockPanel>
                 </Border>
                 <TextBlock Text="{Binding Message}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
@@ -283,7 +283,7 @@
                     <Border CornerRadius="10" Background="#14FFD166" BorderBrush="#66FFD166" BorderThickness="1" Padding="14,8" Margin="0,0,0,12" Visibility="{Binding IsDemo, Converter={StaticResource BoolToVis}}">
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Content="Voir Premium" Command="{Binding UpgradeCommand}" Margin="14,0,0,0" VerticalAlignment="Center" />
-                            <c:LTextBlock Text="Version démo : les réglages avec un cadenas demandent PULSAR Premium. Le Mode Jeu de Windows est gratuit." TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12" />
+                            <c:LTextBlock Text="Version démo : les réglages avec un cadenas demandent PULSAR Premium. Quatre réglages légers sont gratuits (Mode Jeu, astuces de Windows, délai des menus, transparence)." TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12" />
                         </DockPanel>
                     </Border>
                     <c:LTextBlock Text="{Binding Message}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,12" />

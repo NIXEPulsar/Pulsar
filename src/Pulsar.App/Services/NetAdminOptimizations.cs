@@ -9,26 +9,41 @@ using Pulsar.Core.Optimization;
 namespace Pulsar.App.Services;
 
 /// <summary>
-/// Deux réglages Windows qui demandent les droits administrateur. Comme pour le DNS, PULSAR relance une instance sans interface qui exécute
-/// UNE action d'une liste fermée (« eee » ou « dodl »), avec des paramètres validés : aucune commande libre n'est jamais transmise.
+/// Réglages Windows de la carte réseau qui demandent les droits administrateur. Comme pour le DNS, PULSAR relance une instance sans interface qui exécute
+/// UNE action d'une liste fermée (« eee », « lso », « irq », « flow » ou « dodl »), avec des paramètres validés : aucune commande libre n'est jamais transmise.
 /// </summary>
 public static class NetAdminConfig
 {
     public const string HelperArgument = "--net-admin";
     public const int ExitOk = 0, ExitError = 3;
+    /// <summary>Actions « propriété avancée de la carte » : seuls ces mots-clés Windows standard peuvent être modifiés.</summary>
+    internal static readonly IReadOnlyDictionary<string, string[]> AdvancedKeywords = new Dictionary<string, string[]>
+    {
+        ["eee"] = new[] { "*EEE" },
+        ["lso"] = new[] { "*LsoV2IPv4", "*LsoV2IPv6" },
+        ["irq"] = new[] { "*InterruptModeration" },
+        ["flow"] = new[] { "*FlowControl" },
+    };
+
+    /// <summary>EEE, LSO et modération d'interruptions : 0 ou 1 ; contrôle de flux : 0 à 3.</summary>
+    internal static bool ValidAdvancedValue(string verb, string value) =>
+        verb == "flow" ? value is "0" or "1" or "2" or "3" : value is "0" or "1";
+
     internal const string PolicyKey = @"SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization";
     internal const string ConfigKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\DeliveryOptimization\Config";
 
-    /// <summary>Exécuté avec droits administrateur. args : --net-admin eee {nom de carte} {0|1}  ou  --net-admin dodl {remove|0|1|2|3|99|100}.</summary>
+    /// <summary>Exécuté avec droits administrateur. args : --net-admin {eee|lso|irq|flow} {nom de carte} {valeur}  ou  --net-admin dodl {remove|0|1|2|3|99|100}.</summary>
     public static int RunHelper(string[] args)
     {
         try
         {
-            if (args.Length == 4 && args[1] == "eee" && (args[3] is "0" or "1") && SafeAdapterName(args[2]))
+            if (args.Length == 4 && AdvancedKeywords.TryGetValue(args[1], out var keywords) && ValidAdvancedValue(args[1], args[3]) && SafeAdapterName(args[2]))
             {
                 var psi = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true };
                 psi.ArgumentList.Add("-NoProfile"); psi.ArgumentList.Add("-NonInteractive"); psi.ArgumentList.Add("-Command");
-                psi.ArgumentList.Add($"Set-NetAdapterAdvancedProperty -Name '{args[2]}' -RegistryKeyword '*EEE' -RegistryValue {args[3]} -ErrorAction Stop");
+                // Mots-clés issus d'une liste fermée, valeur validée, nom de carte vérifié : aucune commande libre.
+                psi.ArgumentList.Add(string.Join("; ", keywords.Select(k =>
+                    $"Set-NetAdapterAdvancedProperty -Name '{args[2]}' -RegistryKeyword '{k}' -RegistryValue {args[3]} -ErrorAction Stop")));
                 using var p = Process.Start(psi);
                 if (p is null) return ExitError;
                 if (!p.WaitForExit(60_000)) { try { p.Kill(); } catch (InvalidOperationException) { } return ExitError; }
