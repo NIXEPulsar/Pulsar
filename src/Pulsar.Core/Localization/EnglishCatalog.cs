@@ -967,6 +967,11 @@ public static class EnglishCatalog
         ("Annulé (état d'origine restauré)", "Undone (original state restored)"),
         ("Appliqué, vérification échouée", "Applied, verification failed"),
         ("Ignoré (sauvegarde impossible)", "Skipped (backup impossible)"),
+        ("Check-up automatique (Premium)", "Automatic check-up (Premium)"),
+        ("Une fois par semaine, pendant que PULSAR est ouvert ou dans la zone de notification, il nettoie seulement les fichiers temporaires et les anciens rapports de plantage. Rien d'autre n'est modifié ; chaque nettoyage apparaît dans Security & Recovery.", "Once a week, while PULSAR is open or in the notification area, it cleans only temporary files and old crash reports. Nothing else is changed; each cleanup appears in Security & Recovery."),
+        ("Dernier check-up automatique : {0}", "Last automatic check-up: {0}"),
+        ("Aucun check-up automatique pour l'instant.", "No automatic check-up yet."),
+        ("Check-up automatique terminé : {0} nettoyage(s), {1} libéré(s).", "Automatic check-up done: {0} cleanup(s), {1} freed."),
     };
 
     public static readonly (string Fr, string En)[] Fragments =

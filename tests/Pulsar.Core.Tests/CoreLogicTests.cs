@@ -178,3 +178,17 @@ public class ThermalAlertTests
         for (var i = 0; i < 10; i++) Assert.False(t.Update(i % 2 == 0 ? 99 : 70, i % 2 == 0 ? 95 : 60).Any);
     }
 }
+
+public class CheckupScheduleTests
+{
+    [Fact]
+    public void Runs_once_a_week_and_only_safe_cleanups()
+    {
+        var now = new DateTimeOffset(2026, 12, 11, 20, 0, 0, TimeSpan.Zero);
+        Assert.True(Pulsar.Core.Optimization.CheckupSchedule.IsDue(null, now));
+        Assert.False(Pulsar.Core.Optimization.CheckupSchedule.IsDue(now.AddDays(-3), now));
+        Assert.True(Pulsar.Core.Optimization.CheckupSchedule.IsDue(now.AddDays(-7), now));
+        Assert.True(Pulsar.Core.Optimization.CheckupSchedule.IsDue(now.AddDays(5), now));
+        Assert.Equal(new[] { "cleanup.temp-files", "cleanup.crash-dumps" }, Pulsar.Core.Optimization.CheckupSchedule.AutomaticIds);
+    }
+}

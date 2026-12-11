@@ -76,6 +76,9 @@ public sealed class AppSettings
     public bool AutoUpdateCheck { get; set; } = true;
     /// <summary>Alerte de surchauffe CPU / GPU affichée dans l'overlay.</summary>
     public bool ThermalAlert { get; set; } = true;
+    /// <summary>Check-up automatique hebdomadaire (Premium, désactivé par défaut).</summary>
+    public bool ScheduledCheckup { get; set; }
+    public DateTimeOffset? LastScheduledCheckup { get; set; }
     /// <summary>Propose de préparer Windows (Mode Gaming) quand un jeu connu démarre. Désactivé par défaut.</summary>
     public bool AutoGamingMode { get; set; }
 

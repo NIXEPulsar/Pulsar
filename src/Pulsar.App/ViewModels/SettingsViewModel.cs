@@ -62,6 +62,14 @@ public sealed class SettingsViewModel : PageViewModel
             Save(() => { ctx.Settings.Current.AutoGamingMode = (bool)v; ctx.UpdateWatcher(); ctx.NotifyAutoModesChanged(); });
         };
 
+        ScheduledCheckup = OnOff(s.ScheduledCheckup && ctx.License.IsPremium);
+        ScheduledCheckup.Changed += v =>
+        {
+            if ((bool)v && !ctx.License.IsPremium) { ScheduledCheckup.SetSilently(false); Message = PremiumOnly; return; }
+            Save(() => ctx.Settings.Current.ScheduledCheckup = (bool)v);
+            OnPropertyChanged(nameof(ScheduledCheckupText));
+        };
+
         AutoFps = OnOff(ctx.EffectiveAutoFps);
         ctx.AutoModesChanged += () =>
         {
@@ -122,6 +130,10 @@ public sealed class SettingsViewModel : PageViewModel
     public ChoiceGroup AnimatedBackground { get; }
     public ChoiceGroup AutoUpdateCheck { get; }
     public ChoiceGroup ThermalAlert { get; }
+    public ChoiceGroup ScheduledCheckup { get; }
+    public string ScheduledCheckupText => _ctx.Settings.Current.LastScheduledCheckup is { } last
+        ? Pulsar.Core.Localization.Loc.F("Dernier check-up automatique : {0}", last.LocalDateTime.ToString("g", Pulsar.Core.Localization.Loc.Culture))
+        : Pulsar.Core.Localization.Loc.T("Aucun check-up automatique pour l'instant.");
     /// <summary>Version installée, affichée dans la carte des mises à jour.</summary>
     public string VersionText => Pulsar.Core.Localization.Loc.F("Version installée : {0}", Services.UpdateService.CurrentVersion);
     public ChoiceGroup AutoGamingMode { get; }

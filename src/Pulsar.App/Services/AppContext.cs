@@ -87,6 +87,49 @@ public sealed class PulsarContext : IDisposable
         _updateTimer = new System.Threading.Timer(_ => { _ = Check(); }, null, TimeSpan.FromSeconds(30), TimeSpan.FromHours(6));
     }
 
+    private System.Threading.Timer? _checkupTimer;
+    private int _checkupRunning;
+
+    /// <summary>Check-up automatique : vérifié 3 minutes après le démarrage puis toutes les heures ; lancé une fois par semaine au plus.</summary>
+    public void StartScheduledCheckups()
+    {
+        _checkupTimer = new System.Threading.Timer(_ => { _ = RunScheduledCheckupAsync(); }, null, TimeSpan.FromMinutes(3), TimeSpan.FromHours(1));
+    }
+
+    private async Task RunScheduledCheckupAsync()
+    {
+        if (Interlocked.Exchange(ref _checkupRunning, 1) == 1) return;
+        try
+        {
+            var s = Settings.Current;
+            if (!s.ScheduledCheckup || !License.IsPremium || !CheckupSchedule.IsDue(s.LastScheduledCheckup, DateTimeOffset.Now)) return;
+            var analysis = await Engine.AnalyzeAsync().ConfigureAwait(false);
+            var todo = analysis.Where(r => CheckupSchedule.AutomaticIds.Contains(r.Optimization.Id) && r.Result.IsRecommended && !r.Result.AlreadyApplied)
+                               .Select(r => r.Optimization).ToList();
+            long FreeSpace()
+            {
+                try { return new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)!).AvailableFreeSpace; }
+                catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException) { return 0; }
+            }
+            var before = FreeSpace();
+            var applied = 0;
+            if (todo.Count > 0)
+            {
+                // L'utilisateur a activé ce check-up dans Settings : c'est sa confirmation, limitée à ces nettoyages sans risque.
+                var report = await Engine.ApplyAsync(todo, UserConfirmation.For(todo)).ConfigureAwait(false);
+                applied = report.AppliedCount;
+            }
+            s.LastScheduledCheckup = DateTimeOffset.Now;
+            try { Settings.Save(); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { App.Log("Réglages : " + ex.Message); }
+            var freed = Math.Max(0, FreeSpace() - before);
+            App.Log($"Check-up automatique : {applied} nettoyage(s), {freed} octets libérés.");
+            if (applied > 0 && s.NotificationsEnabled)
+                App.Tray?.Notify(Pulsar.Core.Localization.Loc.F("Check-up automatique terminé : {0} nettoyage(s), {1} libéré(s).", applied, Pulsar.Core.Analysis.ByteFormat.Format(freed)));
+        }
+        catch (Exception ex) { App.Log("Check-up automatique : " + ex); }
+        finally { Interlocked.Exchange(ref _checkupRunning, 0); }
+    }
+
     public void SetAutoGamingMode(bool on)
     {
         if (on && !License.IsPremium)
@@ -210,6 +253,7 @@ public sealed class PulsarContext : IDisposable
         void Safe(string name, Action a) { try { a(); } catch (Exception ex) { App.Log($"Fermeture ({name}) : {ex.Message}"); } }
         Safe("licence", () => _licenseTimer?.Dispose());
         Safe("mises à jour", () => _updateTimer?.Dispose());
+        Safe("check-up automatique", () => _checkupTimer?.Dispose());
         Safe("mesures réseau", Network.Dispose);
         Safe("mesure FPS", Fps.Dispose);
         Safe("surveillance des jeux", Watcher.Dispose);
