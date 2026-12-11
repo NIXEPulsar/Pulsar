@@ -14,7 +14,7 @@ public sealed record ThermalState(bool CpuHot, double? CpuCelsius, bool GpuHot, 
 /// </summary>
 public sealed class ThermalAlertTracker
 {
-    public const double CpuLimit = 90, GpuLimit = 85, Hysteresis = 5;
+    public const double CpuLimit = PcAnalyzer.CpuTempWarningC, GpuLimit = PcAnalyzer.GpuTempWarningC, Hysteresis = 5;
     public const int ReadingsToConfirm = 5;
 
     private int _cpuCount, _gpuCount;

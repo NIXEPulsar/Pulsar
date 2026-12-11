@@ -45,6 +45,57 @@ public sealed class MainViewModel : ViewModelBase
         };
     }
 
+    // ---- Recherche globale ----
+    private string _searchText = "";
+    private bool _searchOpen;
+    private List<Pulsar.Core.Analysis.SearchEntry>? _searchIndex;
+    public System.Collections.ObjectModel.ObservableCollection<Pulsar.Core.Analysis.SearchEntry> SearchResults { get; } = new();
+    public bool SearchOpen { get => _searchOpen; set => Set(ref _searchOpen, value); }
+    public bool IsSearchEmpty => string.IsNullOrEmpty(_searchText);
+    public bool SearchHasNoResult => !IsSearchEmpty && SearchResults.Count == 0 && _searchText.Trim().Length >= 2;
+    public string SearchText
+    {
+        get => _searchText;
+        set
+        {
+            if (!Set(ref _searchText, value ?? "")) return;
+            OnPropertyChanged(nameof(IsSearchEmpty));
+            SearchResults.Clear();
+            foreach (var r in Pulsar.Core.Analysis.SearchIndex.Find(_searchText, SearchIndexEntries())) SearchResults.Add(r);
+            OnPropertyChanged(nameof(SearchHasNoResult));
+            SearchOpen = SearchResults.Count > 0 || SearchHasNoResult;
+        }
+    }
+
+    /// <summary>Pages, fonctions et tous les réglages connus ; en anglais, le texte traduit est cherché aussi.</summary>
+    private List<Pulsar.Core.Analysis.SearchEntry> SearchIndexEntries()
+    {
+        if (_searchIndex is not null) return _searchIndex;
+        static string En(string s) => Pulsar.Core.Localization.Loc.IsEnglish ? " " + Pulsar.Core.Localization.Loc.T(s) : "";
+        var list = new List<Pulsar.Core.Analysis.SearchEntry>();
+        foreach (var p in Pages) list.Add(new(p.Title, p.Description, p.Title, En(p.Title) + En(p.Description)));
+        foreach (var f in Pulsar.Core.Analysis.SearchIndex.Features) list.Add(f with { Keywords = f.Keywords + En(f.Title) + En(f.Detail) });
+        foreach (var o in _ctx.Engine.Catalog)
+            list.Add(new(o.Title, o.Description, Pulsar.Core.Analysis.SearchIndex.PageFor(o.Id), En(o.Title) + En(o.Description)));
+        return _searchIndex = list;
+    }
+
+    public ICommand OpenSearchResultCommand => _openSearch ??= new RelayCommand(p =>
+    {
+        if (p is not Pulsar.Core.Analysis.SearchEntry e) return;
+        if (Pages.FirstOrDefault(x => x.Title == e.Page) is { } page)
+        {
+            if (SimpleMode && page.IsAdvanced) SimpleMode = false;   // la page cherchée doit apparaître dans la barre latérale
+            CurrentPage = page;
+        }
+        SearchOpen = false;
+        SearchText = "";
+    });
+    private ICommand? _openSearch;
+
+    /// <summary>Entrée dans le champ de recherche : ouvre le premier résultat.</summary>
+    public void OpenFirstSearchResult() { if (SearchResults.FirstOrDefault() is { } first) OpenSearchResultCommand.Execute(first); }
+
     public IReadOnlyList<PageViewModel> Pages { get; }
     public IReadOnlyList<PageViewModel> MainPages => Pages.Where(x => !x.IsSecondary && Visible(x)).ToList();
     public IReadOnlyList<PageViewModel> MorePages => Pages.Where(x => x.IsSecondary && Visible(x)).ToList();

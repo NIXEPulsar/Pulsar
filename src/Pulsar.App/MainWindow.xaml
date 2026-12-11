@@ -104,6 +104,58 @@
         <Grid Grid.Column="1" Margin="32,28">
             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
             <StackPanel Grid.Row="0">
+            <!-- Recherche globale : pages, fonctions et réglages (Ctrl+F). -->
+            <Grid HorizontalAlignment="Right" Width="380" Margin="0,0,0,12">
+                <TextBox x:Name="SearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Padding="34,7,10,7" VerticalContentAlignment="Center" PreviewKeyDown="OnSearchKey">
+                    <TextBox.Template>
+                        <ControlTemplate TargetType="TextBox">
+                            <Border x:Name="Bd" CornerRadius="10" Background="#0D1626" BorderBrush="#1F3A52" BorderThickness="1">
+                                <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" /></Trigger>
+                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="#2AA6C4" /></Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </TextBox.Template>
+                </TextBox>
+                <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Margin="12,0,0,0" IsHitTestVisible="False" />
+                <c:LTextBlock Text="Rechercher une fonction ou un réglage… (Ctrl+F)" Style="{StaticResource Muted}" FontSize="12.5" VerticalAlignment="Center" Margin="35,0,0,0" IsHitTestVisible="False"
+                              Visibility="{Binding IsSearchEmpty, Converter={StaticResource BoolToVis}}" />
+                <Popup IsOpen="{Binding SearchOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=SearchBox}" Placement="Bottom" VerticalOffset="6"
+                       StaysOpen="False" AllowsTransparency="True" Width="380" PopupAnimation="Fade">
+                    <Border CornerRadius="12" Background="#0D141E" BorderBrush="#2AA6C4" BorderThickness="1" Padding="6">
+                        <StackPanel>
+                            <c:LTextBlock Text="Aucun résultat." Style="{StaticResource Muted}" Margin="10,8" Visibility="{Binding SearchHasNoResult, Converter={StaticResource BoolToVis}}" />
+                            <ItemsControl ItemsSource="{Binding SearchResults}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Command="{Binding DataContext.OpenSearchResultCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Cursor="Hand" HorizontalContentAlignment="Stretch">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="R" CornerRadius="8" Padding="10,7" Background="Transparent">
+                                                        <ContentPresenter />
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="R" Property="Background" Value="#16283A" /></Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                            <DockPanel>
+                                                <c:LTextBlock DockPanel.Dock="Right" Text="{Binding Page}" Foreground="{StaticResource AccentBrush}" FontSize="11" VerticalAlignment="Top" Margin="10,2,0,0" />
+                                                <StackPanel>
+                                                    <c:LTextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                                    <c:LTextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="11.5" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </Popup>
+            </Grid>
             <Border Style="{StaticResource Card}" Margin="0,0,0,16" Background="#12263A"
                     Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVis}}">
                 <DockPanel>

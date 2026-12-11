@@ -74,6 +74,7 @@ public partial class MainWindow : Window
         KeyDown += (_, e) =>
         {
             if (e.Key == Key.F11) ToggleFullscreen();
+            else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.F) { SearchBox.Focus(); SearchBox.SelectAll(); e.Handled = true; }
             else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key is >= Key.D1 and <= Key.D9 && DataContext is MainViewModel mainVm)
             {
                 // Ctrl+1 à Ctrl+9 : pages visibles de la barre latérale, dans l'ordre.
@@ -89,6 +90,15 @@ public partial class MainWindow : Window
         // Sert à vérifier l'interface réelle dans l'intégration continue ; inactif en usage normal.
         var i = Array.IndexOf(App.Args, "--screenshots");
         if (i >= 0 && i + 1 < App.Args.Length) Loaded += (_, _) => _ = RunScreenshotModeAsync(App.Args[i + 1]);
+    }
+
+    /// <summary>Champ de recherche : Entrée ouvre le premier résultat, Échap efface.</summary>
+    private void OnSearchKey(object sender, KeyEventArgs e)
+    {
+        if (DataContext is not MainViewModel mainVm) return;
+        if (e.Key == Key.Enter) { mainVm.OpenFirstSearchResult(); Keyboard.ClearFocus(); e.Handled = true; }
+        else if (e.Key == Key.Escape) { mainVm.SearchText = ""; mainVm.SearchOpen = false; Keyboard.ClearFocus(); e.Handled = true; }
+        else if (e.Key == Key.Down && mainVm.SearchResults.Count > 0) mainVm.SearchOpen = true;
     }
 
     /// <summary>

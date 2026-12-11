@@ -192,3 +192,38 @@ public class CheckupScheduleTests
         Assert.Equal(new[] { "cleanup.temp-files", "cleanup.crash-dumps" }, Pulsar.Core.Optimization.CheckupSchedule.AutomaticIds);
     }
 }
+
+public class SearchIndexTests
+{
+    private static readonly Pulsar.Core.Analysis.SearchEntry[] Sample =
+    {
+        new("Réglages de connexion", "Nagle, LSO", "Network"),
+        new("Mode Jeu de Windows", "Priorité au jeu", "Optimizer", "game mode"),
+        new("Diagnostic réseau", "Ping et gigue", "Network"),
+    };
+
+    [Fact]
+    public void Ignores_accents_and_case_and_ranks_titles_first()
+    {
+        var r = Pulsar.Core.Analysis.SearchIndex.Find("RESEAU", Sample);
+        Assert.Equal("Diagnostic réseau", r[0].Title);
+        Assert.Equal("Mode Jeu de Windows", Pulsar.Core.Analysis.SearchIndex.Find("game mode", Sample).Single().Title);
+        Assert.Empty(Pulsar.Core.Analysis.SearchIndex.Find("x", Sample));
+        Assert.Empty(Pulsar.Core.Analysis.SearchIndex.Find("introuvable", Sample));
+    }
+
+    [Fact]
+    public void Settings_point_to_the_page_that_shows_them()
+    {
+        Assert.Equal("Network", Pulsar.Core.Analysis.SearchIndex.PageFor("network.nagle"));
+        Assert.Equal("Check-up", Pulsar.Core.Analysis.SearchIndex.PageFor("cleanup.temp-files"));
+        Assert.Equal("Optimizer", Pulsar.Core.Analysis.SearchIndex.PageFor("visual.performance"));
+    }
+
+    [Fact]
+    public void Every_feature_text_has_an_english_translation()
+    {
+        var fr = Pulsar.Core.Localization.EnglishCatalog.Entries.Select(e => e.Fr).ToHashSet();
+        foreach (var f in Pulsar.Core.Analysis.SearchIndex.Features) { Assert.Contains(f.Title, fr); Assert.Contains(f.Detail, fr); }
+    }
+}
