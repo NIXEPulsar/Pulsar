@@ -1,14 +1,40 @@
-// Envoi de courriels via Resend (https://resend.com). Sans clé configurée, rien n'est envoyé (et le dit).
+// Envoi de courriels. Deux services possibles, choisis par la clé présente :
+//  - Brevo (BREVO_API_KEY) : accepte un expéditeur simple vérifié (ex. une adresse Gmail), sans nom de domaine ;
+//  - Resend (RESEND_API_KEY) : demande un nom de domaine vérifié.
+// Sans clé ou sans MAIL_FROM, rien n'est envoyé (et le journal le dit). Retirer la clé Brevo suffit à revenir en arrière.
+
+/** « PULSAR <adresse@exemple.fr> » → { name, email } ; une adresse seule est acceptée aussi. */
+export function parseSender(from) {
+  const s = String(from || '').trim();
+  const m = s.match(/^(.*?)\s*<([^<>\s]+@[^<>\s]+)>$/);
+  if (m) return { name: m[1].replace(/^"|"$/g, '').trim() || 'PULSAR', email: m[2] };
+  return /^[^<>\s]+@[^<>\s]+$/.test(s) ? { name: 'PULSAR', email: s } : null;
+}
+
 export async function sendMail(env, { to, subject, text, html }) {
-  if (!env.RESEND_API_KEY || !env.MAIL_FROM) { console.warn('Courriel non envoyé : RESEND_API_KEY / MAIL_FROM absents.'); return false; }
+  const sender = parseSender(env.MAIL_FROM);
+  if (!sender || /@pulsar\.example$/i.test(sender.email)) { console.warn('Courriel non envoyé : MAIL_FROM absent ou encore à l\'exemple.'); return false; }
   try {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json' },
-      body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject, text, html }),
-    });
-    if (!res.ok) console.error('Resend a refusé le courriel :', res.status);
-    return res.ok;
+    if (env.BREVO_API_KEY) {
+      const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: { 'api-key': env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({ sender, to: [{ email: to }], subject, textContent: text, htmlContent: html }),
+      });
+      if (!res.ok) console.error('Brevo a refusé le courriel :', res.status, (await res.text()).slice(0, 300));
+      return res.ok;
+    }
+    if (env.RESEND_API_KEY) {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json' },
+        body: JSON.stringify({ from: `${sender.name} <${sender.email}>`, to: [to], subject, text, html }),
+      });
+      if (!res.ok) console.error('Resend a refusé le courriel :', res.status);
+      return res.ok;
+    }
+    console.warn('Courriel non envoyé : aucune clé BREVO_API_KEY ni RESEND_API_KEY.');
+    return false;
   } catch (e) { console.error('Courriel : échec réseau', e && e.message); return false; }
 }
 
