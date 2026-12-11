@@ -108,8 +108,7 @@ public sealed class PulsarContext : IDisposable
     public string BackupDirectory => Settings.Current.BackupDirectory ?? ViewModels.SettingsViewModel.DefaultBackupDirectory;
 
     /// <summary>Demande de confirmation avant toute action sensible. Remplaçable (tests).</summary>
-    public Func<string, string, bool> Confirm { get; set; } = (title, message) =>
-        MessageBox.Show(Pulsar.Core.Localization.Loc.T(message), Pulsar.Core.Localization.Loc.T(title), MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+    public Func<string, string, bool> Confirm { get; set; } = (title, message) => Views.PulsarDialog.Confirm(title, message);
     public Func<bool> IsWindowMinimized { get; set; } = () => false;
 
     /// <summary>Dernier profil matériel détecté (null tant que la détection n'a pas abouti).</summary>

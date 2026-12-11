@@ -196,9 +196,7 @@ public sealed class UninstallerViewModel : ViewModelBase
     private void Uninstall()
     {
         if (_selected is not { } s) return;
-        var ask = MessageBox.Show(Loc.F("Lancer le désinstalleur officiel de « {0} » ?\n\nPULSAR ne supprime rien lui-même à cette étape. Après la désinstallation, vous pourrez chercher les dossiers restants.", s.Name),
-            "PULSAR", MessageBoxButton.OKCancel, MessageBoxImage.Question);
-        if (ask != MessageBoxResult.OK) return;
+        if (!Views.PulsarDialog.Confirm(Loc.T("Désinstaller un programme"), Loc.F("Lancer le désinstalleur officiel de « {0} » ?\n\nPULSAR ne supprime rien lui-même à cette étape. Après la désinstallation, vous pourrez chercher les dossiers restants.", s.Name), Loc.T("Lancer"))) return;
         if (InstalledProgramsService.Uninstall(s.Program)) { _lastUninstalled = s.Program; Message = Loc.F("Désinstalleur de « {0} » lancé. Quand il a terminé, cliquez sur « Chercher les restes ».", s.Name); }
         else Message = Loc.T("Impossible de lancer le désinstalleur de ce programme.");
         CommandManager.InvalidateRequerySuggested();
@@ -218,9 +216,7 @@ public sealed class UninstallerViewModel : ViewModelBase
 
     private void Recycle(LeftoverItemViewModel item)
     {
-        var ask = MessageBox.Show(Loc.F("Envoyer ce dossier à la Corbeille ?\n\n{0}\n({1})\n\nVous pourrez le restaurer depuis la Corbeille.", item.Path, item.SizeText),
-            "PULSAR", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
-        if (ask != MessageBoxResult.OK) return;
+        if (!Views.PulsarDialog.Confirm(Loc.T("Dossier restant"), Loc.F("Envoyer ce dossier à la Corbeille ?\n\n{0}\n({1})\n\nVous pourrez le restaurer depuis la Corbeille.", item.Path, item.SizeText), Loc.T("Mettre à la Corbeille"))) return;
         if (InstalledProgramsService.SendToRecycleBin(item.Path)) { Leftovers.Remove(item); Message = Loc.T("Dossier envoyé à la Corbeille."); }
         else Message = Loc.T("Ce dossier n'a pas pu être supprimé (protégé ou utilisé).");
     }

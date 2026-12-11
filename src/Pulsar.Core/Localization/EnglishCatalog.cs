@@ -1361,5 +1361,10 @@ public static class EnglishCatalog
         ("3. Tout est sauvegardé : vous pouvez tout annuler dans Security & Recovery.", "3. Everything is backed up: you can undo it all in Security & Recovery."),
         ("Raccourcis : Ctrl+1 à Ctrl+9 pour changer de page, F11 pour le plein écran.", "Shortcuts: Ctrl+1 to Ctrl+9 to switch pages, F11 for full screen."),
         ("J'ai compris", "Got it"),
+        ("Confirmer", "Confirm"),
+        ("Lancer", "Launch"),
+        ("Désinstaller un programme", "Uninstall a program"),
+        ("Dossier restant", "Leftover folder"),
+        ("Mettre à la Corbeille", "Move to Recycle Bin"),
     };
 }
