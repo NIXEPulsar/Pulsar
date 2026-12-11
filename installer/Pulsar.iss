@@ -48,7 +48,7 @@ Name: "{group}\PULSAR"; Filename: "{app}\Pulsar.exe"
 Name: "{autodesktop}\PULSAR"; Filename: "{app}\Pulsar.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\Pulsar.exe"; Description: "Lancer PULSAR"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Pulsar.exe"; Description: "Lancer PULSAR"; Flags: nowait postinstall skipifsilent runascurrentuser
 ; Mise à jour depuis PULSAR (installation silencieuse) : l'application est relancée automatiquement.
 Filename: "{app}\Pulsar.exe"; Parameters: "--restarted"; Flags: nowait; Check: WizardSilent
 
