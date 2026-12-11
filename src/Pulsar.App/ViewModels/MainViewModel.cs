@@ -169,7 +169,7 @@ public sealed class MainViewModel : ViewModelBase
         if (info.Sha256.Length != 64)
         {
             // Empreinte inconnue : on n'installe rien automatiquement, la page de téléchargement du site s'ouvre.
-            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(_ctx.License.Config.Url("/"), null) { UseShellExecute = true }); }
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(_ctx.License.Config.Url("/")) { UseShellExecute = true }); }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { App.Log("Ouverture du site : " + ex.Message); }
             return;
         }
