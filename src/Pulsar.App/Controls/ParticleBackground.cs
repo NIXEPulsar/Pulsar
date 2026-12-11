@@ -47,18 +47,19 @@ public sealed class ParticleBackground : FrameworkElement
         {
             _window = Window.GetWindow(this);
             EnabledChanged += UpdateRunning;
-            if (_window is not null) { _window.Activated += OnWindowChanged; _window.Deactivated += OnWindowChanged; _window.StateChanged += OnWindowChanged; _window.IsVisibleChanged += OnWindowChanged; }
+            if (_window is not null) { _window.Activated += OnWindowChanged; _window.Deactivated += OnWindowChanged; _window.StateChanged += OnWindowChanged; _window.IsVisibleChanged += OnVisibleChanged; }
             UpdateRunning();
         };
         Unloaded += (_, _) =>
         {
             _timer.Stop();
             EnabledChanged -= UpdateRunning;
-            if (_window is not null) { _window.Activated -= OnWindowChanged; _window.Deactivated -= OnWindowChanged; _window.StateChanged -= OnWindowChanged; _window.IsVisibleChanged -= OnWindowChanged; }
+            if (_window is not null) { _window.Activated -= OnWindowChanged; _window.Deactivated -= OnWindowChanged; _window.StateChanged -= OnWindowChanged; _window.IsVisibleChanged -= OnVisibleChanged; }
         };
     }
 
     private void OnWindowChanged(object? s, EventArgs e) => UpdateRunning();
+    private void OnVisibleChanged(object s, DependencyPropertyChangedEventArgs e) => UpdateRunning();
 
     private bool ShouldRun => Enabled && SystemParameters.ClientAreaAnimation && _window is { IsVisible: true, IsActive: true } w && w.WindowState != WindowState.Minimized;
 
