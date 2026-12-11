@@ -74,7 +74,7 @@
                         <ControlTemplate TargetType="Button">
                             <Grid>
                                 <Ellipse Fill="#10262C" Stroke="{StaticResource AccentBrush}" StrokeThickness="1.5" />
-                                <TextBlock Text="{Binding AccountInitial}" FontWeight="Bold" FontSize="17" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <c:LTextBlock Text="{Binding AccountInitial}" FontWeight="Bold" FontSize="17" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Grid>
                         </ControlTemplate>
                     </Button.Template>
