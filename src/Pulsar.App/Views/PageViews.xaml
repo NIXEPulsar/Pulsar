@@ -134,6 +134,32 @@
                     </DockPanel>
                 </Border>
 
+                <!-- Bienvenue (jusqu'à ce que l'utilisateur la ferme) -->
+                <Border Style="{StaticResource GlowCard}" Margin="0,0,0,14" Padding="22,16" Visibility="{Binding ShowWelcome, Converter={StaticResource BoolToVis}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource PillButton}" Content="J'ai compris" Command="{Binding DismissWelcomeCommand}" VerticalAlignment="Top" Margin="16,0,0,0" />
+                        <StackPanel>
+                            <c:LTextBlock Text="Bienvenue dans PULSAR" FontSize="17" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,8" />
+                            <c:LTextBlock Text="1. Lancez l'analyse : PULSAR regarde votre PC et ne change rien sans votre accord." TextWrapping="Wrap" Margin="0,0,0,4" />
+                            <c:LTextBlock Text="2. Choisissez les réglages dans l'Optimizer : chacun est expliqué avant d'être appliqué." TextWrapping="Wrap" Margin="0,0,0,4" />
+                            <c:LTextBlock Text="3. Tout est sauvegardé : vous pouvez tout annuler dans Security &amp; Recovery." TextWrapping="Wrap" Margin="0,0,0,8" />
+                            <c:LTextBlock Text="Raccourcis : Ctrl+1 à Ctrl+9 pour changer de page, F11 pour le plein écran." Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <!-- Astuce du jour -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,14" Padding="18,12">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource PillButton}" Content="Astuce suivante" Command="{Binding NextTipCommand}" VerticalAlignment="Center" Margin="16,0,0,0" />
+                        <TextBlock DockPanel.Dock="Left" Text="&#xE82F;" FontFamily="{StaticResource IconFont}" FontSize="20" Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center" Margin="0,0,14,0" />
+                        <StackPanel VerticalAlignment="Center">
+                            <c:LTextBlock Text="Astuce du jour" Style="{StaticResource Muted}" FontSize="12" FontWeight="SemiBold" />
+                            <c:LTextBlock Text="{Binding TipText}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
                 <!-- 3 compteurs simples : réglages en place, points à améliorer, jeux -->
                 <UniformGrid Rows="1" Margin="0,0,-12,0">
                     <Border Style="{StaticResource Card}" Margin="0,0,12,14"><StackPanel>

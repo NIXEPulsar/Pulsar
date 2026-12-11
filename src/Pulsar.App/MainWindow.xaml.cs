@@ -74,6 +74,13 @@ public partial class MainWindow : Window
         KeyDown += (_, e) =>
         {
             if (e.Key == Key.F11) ToggleFullscreen();
+            else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key is >= Key.D1 and <= Key.D9 && DataContext is MainViewModel mainVm)
+            {
+                // Ctrl+1 à Ctrl+9 : pages visibles de la barre latérale, dans l'ordre.
+                var pages = mainVm.MainPages;
+                var index = e.Key - Key.D1;
+                if (index < pages.Count) { mainVm.NavigateCommand.Execute(pages[index]); e.Handled = true; }
+            }
             else if (e.Key == Key.Escape && _isFullscreen) ToggleFullscreen();
         };
         Closing += OnClosing;

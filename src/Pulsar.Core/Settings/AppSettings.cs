@@ -84,6 +84,8 @@ public sealed class AppSettings
     public string? BackupDirectory { get; set; }
     /// <summary>Vrai une fois l'analyse automatique du premier lancement effectuée.</summary>
     public bool FirstRunCompleted { get; set; }
+    /// <summary>Carte de bienvenue du Dashboard fermée par l'utilisateur.</summary>
+    public bool WelcomeDismissed { get; set; }
 
     public bool OverlayEnabled { get; set; }
     /// <summary>Raccourci d'affichage de l'overlay (modificateurs + touche).</summary>

@@ -86,6 +86,20 @@ public sealed class DashboardViewModel : PageViewModel
 
     public MetricViewModel CpuFreq { get; }
     public MetricViewModel GpuFreq { get; }
+    // ---- Bienvenue et astuce du jour ----
+    private int _tipIndex = Pulsar.Core.Analysis.Tips.IndexFor(DateTime.Now);
+    public string TipText => Pulsar.Core.Analysis.Tips.All[_tipIndex];
+    public ICommand NextTipCommand => _nextTip ??= new RelayCommand(_ => { _tipIndex = (_tipIndex + 1) % Pulsar.Core.Analysis.Tips.All.Count; OnPropertyChanged(nameof(TipText)); });
+    private ICommand? _nextTip;
+    public bool ShowWelcome => !_ctx.Settings.Current.WelcomeDismissed;
+    public ICommand DismissWelcomeCommand => _dismissWelcome ??= new RelayCommand(_ =>
+    {
+        _ctx.Settings.Current.WelcomeDismissed = true;
+        _ctx.Settings.Save();
+        OnPropertyChanged(nameof(ShowWelcome));
+    });
+    private ICommand? _dismissWelcome;
+
     public ICommand OpenGamingCommand { get; }
     public ICommand OpenOptimizerCommand { get; }
     public ICommand OpenRecoveryCommand { get; }

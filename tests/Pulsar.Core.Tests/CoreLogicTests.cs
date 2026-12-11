@@ -137,3 +137,22 @@ public sealed class PlausibilityTests
         Assert.Equal(64.0, v.Value!.Value);
     }
 }
+
+public class TipsTests
+{
+    [Fact]
+    public void Tip_of_the_day_is_stable_within_a_day_and_changes_the_next_day()
+    {
+        var d = new DateTime(2026, 12, 11, 8, 0, 0);
+        Assert.Equal(Pulsar.Core.Analysis.Tips.IndexFor(d), Pulsar.Core.Analysis.Tips.IndexFor(d.AddHours(14)));
+        Assert.NotEqual(Pulsar.Core.Analysis.Tips.IndexFor(d), Pulsar.Core.Analysis.Tips.IndexFor(d.AddDays(1)));
+        Assert.InRange(Pulsar.Core.Analysis.Tips.IndexFor(d), 0, Pulsar.Core.Analysis.Tips.All.Count - 1);
+    }
+
+    [Fact]
+    public void Every_tip_has_an_english_translation()
+    {
+        var fr = Pulsar.Core.Localization.EnglishCatalog.Entries.Select(e => e.Fr).ToHashSet();
+        foreach (var tip in Pulsar.Core.Analysis.Tips.All) Assert.Contains(tip, fr);
+    }
+}
