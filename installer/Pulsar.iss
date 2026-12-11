@@ -49,6 +49,8 @@ Name: "{autodesktop}\PULSAR"; Filename: "{app}\Pulsar.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\Pulsar.exe"; Description: "Lancer PULSAR"; Flags: nowait postinstall skipifsilent
+; Mise à jour depuis PULSAR (installation silencieuse) : l'application est relancée automatiquement.
+Filename: "{app}\Pulsar.exe"; Parameters: "--restarted"; Flags: nowait; Check: WizardSilent
 
 ; Les données de l'utilisateur (réglages, journal, sauvegardes, historique dans %AppData%\Pulsar) ne sont JAMAIS supprimées
 ; par la désinstallation : elles contiennent les sauvegardes qui permettent de restaurer les optimisations appliquées.

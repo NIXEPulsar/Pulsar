@@ -717,6 +717,13 @@
                                Text="Particules qui bougent derrière l'interface. Elles s'arrêtent automatiquement dès que PULSAR n'est plus au premier plan, donc aucun impact pendant une partie." />
                     <ContentControl Content="{Binding AnimatedBackground}" />
                 </StackPanel></Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,16,16" Width="520" VerticalAlignment="Top"><StackPanel>
+                    <c:LTextBlock Text="Mises à jour automatiques" FontWeight="SemiBold" />
+                    <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"
+                               Text="PULSAR vérifie au démarrage, puis toutes les 6 heures, si une nouvelle version existe et vous la propose en haut de la fenêtre. Rien n'est installé sans votre clic, et le fichier est contrôlé (empreinte SHA-256) avant d'être lancé." />
+                    <ContentControl Content="{Binding AutoUpdateCheck}" />
+                </StackPanel></Border>
             <Border Style="{StaticResource Card}" Margin="0,0,16,16" Width="520" VerticalAlignment="Top"><StackPanel>
                     <c:LTextBlock Text="Mode Gaming automatique" FontWeight="SemiBold" />
                     <c:LTextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"

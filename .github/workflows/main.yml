@@ -58,7 +58,7 @@ jobs:
       - name: Tests
         run: dotnet test tests/Pulsar.Core.Tests -c Release
       - name: Publish (un seul .exe autonome)
-        run: dotnet publish src/Pulsar.App -c Release -o publish
+        run: dotnet publish src/Pulsar.App -c Release -o publish "-p:Version=1.0.${{ github.run_number }}"
       - name: Auto-test réel (benchmarks courts + SQLite + outil FPS)
         shell: pwsh
         run: |
@@ -230,7 +230,7 @@ jobs:
           SITE_URL: ${{ vars.PULSAR_SITE_URL }}
         run: |
           @{ siteUrl = "$($env:SITE_URL)".TrimEnd('/'); publicKey = "" } | ConvertTo-Json | Set-Content -Encoding utf8 src/Pulsar.App/Resources/store.json
-          dotnet publish src/Pulsar.App -c Release -o publish-demo
+          dotnet publish src/Pulsar.App -c Release -o publish-demo "-p:Version=1.0.${{ github.run_number }}"
           if ($LASTEXITCODE -ne 0) { throw "Publication Démo échouée" }
           # Contrôle : la Démo ne doit pas pouvoir démarrer en mode diagnostic Premium.
           $env:PULSAR_VERSION = "1.0.$env:GITHUB_RUN_NUMBER"

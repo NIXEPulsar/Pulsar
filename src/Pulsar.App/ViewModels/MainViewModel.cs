@@ -27,6 +27,11 @@ public sealed class MainViewModel : ViewModelBase
         ctx.NavigateTo = title => { if (Pages.FirstOrDefault(x => x.Title == title) is { } page) CurrentPage = page; };
         ctx.AutoModesChanged += () => { OnPropertyChanged(nameof(GamingModeAuto)); OnPropertyChanged(nameof(GamingModeText)); OnPropertyChanged(nameof(AutoFpsText)); };
         DismissNotificationCommand = new RelayCommand(_ => Notification = null);
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        ctx.Updates.AvailableChanged += () => dispatcher?.BeginInvoke(new Action(RefreshUpdate));
+        InstallUpdateCommand = new RelayCommand(async _ => await InstallUpdateAsync());
+        DismissUpdateCommand = new RelayCommand(_ => { _updateDismissed = true; RefreshUpdate(); });
+        RefreshUpdate();
         OpenStoreCommand = new RelayCommand(_ => ctx.NavigateTo?.Invoke(PulsarContext.StoreTitle));
         ctx.License.Changed += () => System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() => { OnPropertyChanged(nameof(PlanText)); OnPropertyChanged(nameof(AccountTip)); }));
         ctx.Monitoring.Updated += s =>
@@ -124,6 +129,67 @@ public sealed class MainViewModel : ViewModelBase
     public string PlanText => Pulsar.Core.Localization.Loc.T(_ctx.License.IsPremium ? "Premium" : "Démo");
     public string AccountTip => AccountName + " · " + PlanText;
     public ICommand DismissNotificationCommand { get; }
+
+    // ---- Mise à jour dans l'application ----
+    private bool _updateDismissed, _updateBusy;
+    private string? _updateError;
+    private double _updateProgress;
+    private bool _installerLaunched;
+
+    public ICommand InstallUpdateCommand { get; }
+    public ICommand DismissUpdateCommand { get; }
+    private Pulsar.Core.Updates.UpdateInfo? PendingUpdate => _ctx.Updates.Available;
+    /// <summary>Bannière visible : une version plus récente existe et l'utilisateur n'a pas choisi « Plus tard » (ou une opération est en cours).</summary>
+    public bool HasUpdate => PendingUpdate is not null && (!_updateDismissed || _updateBusy || _installerLaunched);
+    public bool UpdateIdle => !_updateBusy && !_installerLaunched;
+    public string UpdateText
+    {
+        get
+        {
+            if (PendingUpdate is not { } u) return "";
+            if (_installerLaunched) return Pulsar.Core.Localization.Loc.T("Installation en cours : PULSAR va se fermer puis se rouvrir tout seul.");
+            if (_updateBusy) return Pulsar.Core.Localization.Loc.F("Téléchargement de la mise à jour {0}… {1} %", u.Version, (int)(_updateProgress * 100));
+            var text = Pulsar.Core.Localization.Loc.F("Nouvelle version {0} disponible (vous avez la {1}).", u.Version, Services.UpdateService.CurrentVersion);
+            return _updateError is null ? text : text + " " + Pulsar.Core.Localization.Loc.T(_updateError);
+        }
+    }
+    public string UpdateButtonText => PendingUpdate?.Sha256.Length == 64
+        ? (_updateError is null ? "Installer maintenant" : "Réessayer")
+        : "Ouvrir la page de téléchargement";
+
+    private void RefreshUpdate()
+    {
+        OnPropertyChanged(nameof(HasUpdate)); OnPropertyChanged(nameof(UpdateIdle));
+        OnPropertyChanged(nameof(UpdateText)); OnPropertyChanged(nameof(UpdateButtonText));
+    }
+
+    private async Task InstallUpdateAsync()
+    {
+        if (PendingUpdate is not { } info || _updateBusy || _installerLaunched) return;
+        if (info.Sha256.Length != 64)
+        {
+            // Empreinte inconnue : on n'installe rien automatiquement, la page de téléchargement du site s'ouvre.
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(_ctx.License.Config.Url("/"), null) { UseShellExecute = true }); }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { App.Log("Ouverture du site : " + ex.Message); }
+            return;
+        }
+        _updateBusy = true; _updateError = null; _updateProgress = 0; RefreshUpdate();
+        var progress = new Progress<double>(p => { _updateProgress = p; OnPropertyChanged(nameof(UpdateText)); });
+        try
+        {
+            if (await _ctx.Updates.DownloadAndInstallAsync(info, progress))
+            {
+                _installerLaunched = true; _updateBusy = false; RefreshUpdate();
+                // Laisse l'installateur démarrer, puis ferme PULSAR (il se relance seul à la fin de l'installation).
+                await Task.Delay(1500);
+                App.Quit();
+                return;
+            }
+        }
+        catch (Services.UpdateService.UpdateException ex) { _updateError = ex.Message; }
+        catch (Exception ex) { App.Log("Mise à jour : " + ex); _updateError = "La mise à jour a échoué. Réessayez plus tard."; }
+        _updateBusy = false; RefreshUpdate();
+    }
 
     private void Notify(string text)
     {

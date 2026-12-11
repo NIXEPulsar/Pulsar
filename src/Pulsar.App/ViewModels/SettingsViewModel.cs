@@ -46,6 +46,9 @@ public sealed class SettingsViewModel : PageViewModel
         AnimatedBackground = OnOff(s.AnimatedBackground);
         AnimatedBackground.Changed += v => Save(() => { ctx.Settings.Current.AnimatedBackground = (bool)v; Controls.ParticleBackground.SetEnabled((bool)v); });
 
+        AutoUpdateCheck = OnOff(s.AutoUpdateCheck);
+        AutoUpdateCheck.Changed += v => Save(() => ctx.Settings.Current.AutoUpdateCheck = (bool)v);
+
         Notifications = OnOff(s.NotificationsEnabled);
         Notifications.Changed += v => Save(() => ctx.Settings.Current.NotificationsEnabled = (bool)v);
 
@@ -114,6 +117,7 @@ public sealed class SettingsViewModel : PageViewModel
     public ChoiceGroup CloseBehavior { get; }
     public ChoiceGroup Notifications { get; }
     public ChoiceGroup AnimatedBackground { get; }
+    public ChoiceGroup AutoUpdateCheck { get; }
     public ChoiceGroup AutoGamingMode { get; }
     public ChoiceGroup AutoFps { get; }
     public ChoiceGroup Refresh { get; }

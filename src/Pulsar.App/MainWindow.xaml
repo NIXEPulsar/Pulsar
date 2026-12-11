@@ -103,6 +103,23 @@
         <!-- Contenu de la page courante : le modèle de vue choisit sa vue (Views/PageViews.xaml). -->
         <Grid Grid.Column="1" Margin="32,28">
             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+            <StackPanel Grid.Row="0">
+            <Border Style="{StaticResource Card}" Margin="0,0,0,16" Background="#12263A"
+                    Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVis}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                            Visibility="{Binding UpdateIdle, Converter={StaticResource BoolToVis}}"
+                            Command="{Binding DismissUpdateCommand}">
+                        <c:LTextBlock Text="Plus tard" />
+                    </Button>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                            Visibility="{Binding UpdateIdle, Converter={StaticResource BoolToVis}}"
+                            Command="{Binding InstallUpdateCommand}">
+                        <c:LTextBlock Text="{Binding UpdateButtonText}" FontWeight="SemiBold" />
+                    </Button>
+                    <c:LTextBlock Text="{Binding UpdateText}" Foreground="#7CC4FF" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </DockPanel>
+            </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,0,16" Background="#2A2113"
                     Visibility="{Binding HasNotification, Converter={StaticResource BoolToVis}}">
                 <DockPanel>
@@ -111,6 +128,7 @@
                     <c:LTextBlock Text="{Binding Notification}" Foreground="#FFB454" VerticalAlignment="Center" TextWrapping="Wrap" />
                 </DockPanel>
             </Border>
+            </StackPanel>
             <ContentControl x:Name="PageHost" Grid.Row="1" Content="{Binding DisplayPage}" RenderTransformOrigin="0.5,0">
                 <ContentControl.RenderTransform><TransformGroup><ScaleTransform x:Name="PageScale" ScaleX="1" ScaleY="1" /><TranslateTransform x:Name="PageShift" Y="0" /></TransformGroup></ContentControl.RenderTransform>
             </ContentControl>

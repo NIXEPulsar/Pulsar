@@ -72,6 +72,8 @@ public sealed class AppSettings
     public bool SimpleMode { get; set; }
     /// <summary>Fond de particules animé (mis en pause automatiquement quand la fenêtre n'est pas au premier plan).</summary>
     public bool AnimatedBackground { get; set; } = true;
+    /// <summary>Vérifie régulièrement si une nouvelle version existe et la propose (rien n'est installé sans clic).</summary>
+    public bool AutoUpdateCheck { get; set; } = true;
     /// <summary>Propose de préparer Windows (Mode Gaming) quand un jeu connu démarre. Désactivé par défaut.</summary>
     public bool AutoGamingMode { get; set; }
 

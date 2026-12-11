@@ -42,6 +42,8 @@ public sealed class PulsarContext : IDisposable
     /// <summary>Titre de la page de licence (cible des boutons « Activer » et « Acheter »).</summary>
     public const string StoreTitle = "Boutique et licence";
     public LicenseManager License { get; }
+    /// <summary>Mise à jour dans l'application (vérification auprès du site, téléchargement contrôlé, installation silencieuse).</summary>
+    public UpdateService Updates { get; }
     /// <summary>Les automatismes de jeu sont des fonctions Premium : sans licence valide, ils ne sont jamais actifs, quel que soit le réglage enregistré.</summary>
     public bool EffectiveAutoGamingMode => Settings.Current.AutoGamingMode && License.IsPremium;
     public bool EffectiveAutoFps => Settings.Current.AutoFps && License.IsPremium;
@@ -58,6 +60,31 @@ public sealed class PulsarContext : IDisposable
         }
         _ = Task.Run(Check);
         _licenseTimer = new System.Threading.Timer(_ => { _ = Check(); }, null, TimeSpan.FromHours(1), TimeSpan.FromHours(1));
+    }
+
+    private System.Threading.Timer? _updateTimer;
+
+    /// <summary>Cherche une nouvelle version 30 s après le démarrage puis toutes les 6 heures (si le réglage est actif). Silencieux : une infobulle seulement si la fenêtre est réduite.</summary>
+    public void StartUpdateChecks()
+    {
+        string? notified = null;
+        async Task Check()
+        {
+            try
+            {
+                if (!Settings.Current.AutoUpdateCheck) return;
+                await Updates.CheckAsync().ConfigureAwait(false);
+                if (Updates.Available is { } u && u.Version != notified)
+                {
+                    notified = u.Version;
+                    var win = System.Windows.Application.Current?.MainWindow;
+                    if (Settings.Current.NotificationsEnabled && win is not null && !win.IsVisible)
+                        App.Tray?.Notify(Pulsar.Core.Localization.Loc.F("Nouvelle version {0} disponible. Ouvrez PULSAR pour l'installer.", u.Version));
+                }
+            }
+            catch (Exception ex) { App.Log("Vérification de mise à jour : " + ex.Message); }
+        }
+        _updateTimer = new System.Threading.Timer(_ => { _ = Check(); }, null, TimeSpan.FromSeconds(30), TimeSpan.FromHours(6));
     }
 
     public void SetAutoGamingMode(bool on)
@@ -94,6 +121,7 @@ public sealed class PulsarContext : IDisposable
         Settings = settings;
         var dataDirForLicense = Path.GetDirectoryName(Path.GetFullPath(SettingsService.DefaultPath()))!;
         License = LicenseFactory.Create(dataDirForLicense);
+        Updates = new UpdateService(License.Config);
         License.Load();
         Detector = new WmiHardwareDetector();
         _sensors = new SystemSensorMonitor();
@@ -179,6 +207,7 @@ public sealed class PulsarContext : IDisposable
         // Chaque arrêt est isolé : l'échec de l'un ne doit jamais empêcher l'arrêt de la mesure FPS (assistant et PresentMon).
         void Safe(string name, Action a) { try { a(); } catch (Exception ex) { App.Log($"Fermeture ({name}) : {ex.Message}"); } }
         Safe("licence", () => _licenseTimer?.Dispose());
+        Safe("mises à jour", () => _updateTimer?.Dispose());
         Safe("mesures réseau", Network.Dispose);
         Safe("mesure FPS", Fps.Dispose);
         Safe("surveillance des jeux", Watcher.Dispose);
